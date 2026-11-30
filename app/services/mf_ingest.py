@@ -87,6 +87,8 @@ _MULTI_SPACE = re.compile(r"\s+")
 # Footnote markers AMCs append/prepend in disclosures ("^^INOX Renewable Ltd **").
 # Only stripped at the ends — inside a name they could belong to the name itself.
 _EDGE_MARKER_RE = re.compile(r"^(?:\s*(?:\^\^|\*\*))+|(?:(?:\^\^|\*\*)\s*)+$")
+# The same stray share-class letter in a displayed name; the suffix is kept without its dot.
+_DISPLAY_SUFFIX_LETTER_RE = re.compile(r"\b(ltd|limited)\b\.?\s+[a-z]$", re.IGNORECASE)
 
 _NAME_ALIASES: dict[str, str] = {
     "m.r.f.": "mrf",
@@ -96,8 +98,8 @@ _NAME_ALIASES: dict[str, str] = {
 
 
 def clean_instrument_name(name: str) -> str:
-    """Strip leading/trailing ^^ and ** footnote markers from a holding name."""
-    return _EDGE_MARKER_RE.sub("", name).strip()
+    """Strip ^^ and ** footnote markers and a stray share-class letter from a holding name."""
+    return _DISPLAY_SUFFIX_LETTER_RE.sub(r"\1", _EDGE_MARKER_RE.sub("", name).strip())
 
 
 def normalize_company_name(name: str) -> str:
