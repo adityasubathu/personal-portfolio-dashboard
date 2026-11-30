@@ -3,7 +3,7 @@
 ## 2026-11-30-19-52-29 — Mark FDs as emergency fund
 - Fixed deposits can now be marked as emergency fund from the Dashboard: a switch on each FD row and in the Add FD form, backed by `PUT /api/v1/manual-assets/fd/{id}/emergency-fund`. (2026-11-30-19-52-29 · cb6f2b6)
 - Sovereign Gold Bonds now get a live price and XIRR: Kite prices are fetched by instrument token when known, since SGB symbols differ between NSE and BSE. (2026-11-30-20-02-02 · 3e7aa95)
-- Price and NAV chart axis labels are now white in dark mode and black in light mode (were grey in both), switching live with the OS setting. (2026-11-30-20-04-53 · )
+- Price and NAV chart axis labels are now white in dark mode and black in light mode (were grey in both), switching live with the OS setting. (2026-11-30-20-04-53 · dae91d4)
 
 ## 2026-11-30-19-36-52 — Merge stray share-class names in disclosures
 - Fund disclosures now drop a stray letter after "Ltd" or "Limited", so `HEG Graphite Ltd. A` merges into `HEG Graphite Ltd`. (2026-11-30-19-36-52 · 85e94e0)
