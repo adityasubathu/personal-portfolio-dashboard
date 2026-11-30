@@ -412,6 +412,7 @@ The per-fund sector view collapses debt, cash, commodities and arbitrage/derivat
 | Endpoint | Description |
 |---|---|
 | `POST /fd` | Add fixed deposit |
+| `PUT /fd/{asset_id}/emergency-fund` | Mark or unmark an FD as emergency fund |
 | `POST /ppf` | Upsert PPF |
 | `POST /nps` | Upsert NPS |
 | `POST /cash` | Upsert cash balance (INR) |

@@ -4,6 +4,7 @@ import { useSummaryCards, useHoldings, useUpdateLtpMutation } from '../api/portf
 import {
   useManualAssets,
   useAddFdMutation,
+  useSetFdEmergencyFundMutation,
   useUpsertPpfMutation,
   useUpsertNpsMutation,
   useUpsertCashMutation,
@@ -32,6 +33,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
 import { Table as ShadTable, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
@@ -375,6 +377,7 @@ function ManualAssets() {
   const { privacyMode } = usePrivacy()
   const { data } = useManualAssets()
   const addFdMut = useAddFdMutation()
+  const setFdEmergencyMut = useSetFdEmergencyFundMutation()
   const ppfMut = useUpsertPpfMutation()
   const npsMut = useUpsertNpsMutation()
   const cashMut = useUpsertCashMutation()
@@ -392,7 +395,7 @@ function ManualAssets() {
   const [fdRate, setFdRate] = useState<number | string>('')
   const [fdStart, setFdStart] = useState('')
   const [fdMaturity, setFdMaturity] = useState('')
-  const [fdEmergency] = useState(false)
+  const [fdEmergency, setFdEmergency] = useState(false)
   // Simple asset form state — initialized empty; synced from server when data arrives
   const [ppfValue, setPpfValue] = useState<number | string>('')
   const [npsValue, setNpsValue] = useState<number | string>('')
@@ -411,7 +414,7 @@ function ManualAssets() {
     if (!fdLabel || !fdPrincipal || !fdRate || !fdStart || !fdMaturity) return
     try {
       await addFdMut.mutateAsync({ label: fdLabel, principal: Number(fdPrincipal), interest_rate: Number(fdRate), start_date: fdStart, maturity_date: fdMaturity, is_emergency_fund: fdEmergency })
-      setFdLabel(''); setFdPrincipal(''); setFdRate(''); setFdStart(''); setFdMaturity('')
+      setFdLabel(''); setFdPrincipal(''); setFdRate(''); setFdStart(''); setFdMaturity(''); setFdEmergency(false)
       notify.success('FD added.')
     } catch (e) { notify.error(String(e)) }
   }
@@ -495,6 +498,7 @@ function ManualAssets() {
                     <TableHead>Rate</TableHead>
                     <TableHead>Maturity</TableHead>
                     <TableHead>Current</TableHead>
+                    <TableHead>Emergency fund</TableHead>
                     <TableHead />
                   </TableRow>
                 </TableHeader>
@@ -509,6 +513,17 @@ function ManualAssets() {
                       <TableCell>{fd.interest_rate}%</TableCell>
                       <TableCell>{fd.maturity_date}</TableCell>
                       <TableCell><MoneyText value={fd.current_value} /></TableCell>
+                      <TableCell>
+                        <Switch
+                          size="sm"
+                          aria-label={`Mark ${fd.label} as emergency fund`}
+                          checked={fd.is_emergency_fund}
+                          disabled={setFdEmergencyMut.isPending}
+                          onCheckedChange={(checked) =>
+                            setFdEmergencyMut.mutateAsync({ id: fd.id, is_emergency_fund: checked }).catch((e) => notify.error(String(e)))
+                          }
+                        />
+                      </TableCell>
                       <TableCell>
                         <ConfirmActionButton size="icon-xs" variant="ghost" className="text-destructive hover:text-destructive" confirmTitle="Delete fixed deposit?" confirmDescription={`Delete ${fd.label}?`} onConfirm={() => deleteMut.mutateAsync(fd.id)}>
                           <Trash2 className="size-3" />
@@ -528,6 +543,7 @@ function ManualAssets() {
                   <div className="w-24 space-y-1"><Label className="text-xs">Rate %</Label><Input type="number" step={0.1} value={fdRate} onChange={(e) => setFdRate(e.target.value)} className="h-8" /></div>
                   <div className="w-36 space-y-1"><Label className="text-xs">Start</Label><Input type="date" value={fdStart} onChange={(e) => setFdStart(e.target.value)} className="h-8" /></div>
                   <div className="w-36 space-y-1"><Label className="text-xs">Maturity</Label><Input type="date" value={fdMaturity} onChange={(e) => setFdMaturity(e.target.value)} className="h-8" /></div>
+                  <div className="flex h-8 items-center gap-2"><Switch id="fd-emergency" size="sm" checked={fdEmergency} onCheckedChange={setFdEmergency} /><Label htmlFor="fd-emergency" className="text-xs">Emergency fund</Label></div>
                   <ShadButton size="sm" disabled={addFdMut.isPending} onClick={handleAddFd}>Add</ShadButton>
                 </div>
               </div>

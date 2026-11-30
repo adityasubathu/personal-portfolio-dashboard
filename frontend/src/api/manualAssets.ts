@@ -43,6 +43,17 @@ export function useAddFdMutation() {
   })
 }
 
+export function useSetFdEmergencyFundMutation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { id: number; is_emergency_fund: boolean }) => {
+      const form = new URLSearchParams({ is_emergency_fund: String(data.is_emergency_fund) })
+      return requestForm<ManualAssetsSummary>(`/api/v1/manual-assets/fd/${data.id}/emergency-fund`, form, 'PUT')
+    },
+    onSuccess: () => invalidateAll(qc),
+  })
+}
+
 export function useUpsertPpfMutation() {
   const qc = useQueryClient()
   return useMutation({

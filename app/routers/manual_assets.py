@@ -1,7 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, Form
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -32,6 +32,21 @@ async def add_fd(
         is_emergency_fund=is_emergency_fund,
     )
     db.add(asset)
+    await db.commit()
+    return await _summary(db)
+
+
+@router.put("/fd/{asset_id}/emergency-fund", response_model=ManualAssetsSummary)
+async def set_fd_emergency_fund(
+    asset_id: int,
+    is_emergency_fund: bool = Form(...),
+    db: AsyncSession = Depends(get_db),
+):
+    await db.execute(
+        update(ManualAsset)
+        .where(ManualAsset.id == asset_id, ManualAsset.asset_type == "FD")
+        .values(is_emergency_fund=is_emergency_fund)
+    )
     await db.commit()
     return await _summary(db)
 
