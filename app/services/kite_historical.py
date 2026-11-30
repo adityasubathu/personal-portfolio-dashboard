@@ -61,7 +61,7 @@ INDEX_INSTRUMENTS = [
     {"tradingsymbol": "NIFTY CONSR DURBL", "exchange": "NSE", "name": "Nifty Consumer Durables"},
     {"tradingsymbol": "NIFTY OIL AND GAS", "exchange": "NSE", "name": "Nifty Oil & Gas"},
 ]
-HISTORY_START = date(2015, 1, 1)  # Kite historical data available from ~2015
+HISTORY_START = date(2000, 1, 1)  # Kite historical data available from ~2015
 
 _cancel_event = asyncio.Event()
 

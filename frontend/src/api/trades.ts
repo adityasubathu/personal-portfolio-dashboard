@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { request, requestForm } from './client'
-import type { ImportBatch, ImportResponse, TradesListResponse } from '../types/trades'
+import type { ImportBatch, ImportResponse, QuantityDiscrepancy, TradesListResponse } from '../types/trades'
 
 export const tradeKeys = {
   list: (page: number, q: string) => ['trades', 'list', page, q] as const,
   imports: ['trades', 'imports'] as const,
+  discrepancies: ['trades', 'discrepancies'] as const,
 }
 
 function invalidateTradesAndPortfolio(qc: QueryClient) {
@@ -24,6 +25,13 @@ export function useImports() {
   return useQuery({
     queryKey: tradeKeys.imports,
     queryFn: () => request<ImportBatch[]>('/api/v1/trades/imports'),
+  })
+}
+
+export function useQuantityDiscrepancies() {
+  return useQuery({
+    queryKey: tradeKeys.discrepancies,
+    queryFn: () => request<QuantityDiscrepancy[]>('/api/v1/trades/discrepancies'),
   })
 }
 
