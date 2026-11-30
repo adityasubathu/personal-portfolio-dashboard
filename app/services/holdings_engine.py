@@ -344,12 +344,16 @@ async def recompute_holdings(db: AsyncSession) -> dict:
 def _fifo_ledger(trades: list[Trade]) -> dict:
     """
     Process a list of trades for a single instrument using FIFO.
-    Returns { quantity, average_price, total_cost, realised_pnl, total_buy, total_sell }.
+    Returns { quantity, average_price, total_cost, realised_pnl, total_buy, total_sell,
+    unmatched_sell, first_unmatched_sell_date }. unmatched_sell is SELL quantity that
+    found no open lot when it happened — usually a missing bonus/split credit or buy.
     """
     lots: deque[tuple[float, float]] = deque()
     realised_pnl = 0.0
     total_buy = 0.0
     total_sell = 0.0
+    unmatched_sell = 0.0
+    first_unmatched_sell_date: date | None = None
 
     for trade in trades:
         qty = float(trade.quantity)
@@ -372,6 +376,10 @@ def _fifo_ledger(trades: list[Trade]) -> dict:
                     realised_pnl += remaining_sell * (price - lot_price)
                     lots[0] = (lot_qty - remaining_sell, lot_price)
                     remaining_sell = 0
+            if remaining_sell > 1e-9:
+                unmatched_sell += remaining_sell
+                if first_unmatched_sell_date is None:
+                    first_unmatched_sell_date = trade.trade_date
 
     total_qty = sum(q for q, _ in lots)
     total_cost = sum(q * p for q, p in lots)
@@ -384,4 +392,56 @@ def _fifo_ledger(trades: list[Trade]) -> dict:
         "realised_pnl": round(realised_pnl, 6),
         "total_buy": total_buy,
         "total_sell": total_sell,
+        "unmatched_sell": unmatched_sell,
+        "first_unmatched_sell_date": first_unmatched_sell_date,
     }
+
+
+QUANTITY_CHECK_TYPES = ("STOCK", "ETF")
+
+
+def quantity_discrepancy(instrument: Instrument, ledger: dict) -> dict | None:
+    if ledger["unmatched_sell"] <= 1e-6:
+        return None
+    return {
+        "instrument_id": instrument.id,
+        "tradingsymbol": instrument.tradingsymbol,
+        "isin": instrument.isin,
+        "instrument_type": instrument.instrument_type,
+        "total_buy": round(ledger["total_buy"], 6),
+        "total_sell": round(ledger["total_sell"], 6),
+        "net": round(ledger["total_buy"] - ledger["total_sell"], 6),
+        "unmatched_sell": round(ledger["unmatched_sell"], 6),
+        "first_unmatched_sell_date": ledger["first_unmatched_sell_date"].isoformat(),
+    }
+
+
+async def list_quantity_discrepancies(db: AsyncSession) -> list[dict]:
+    """Stocks/ETFs with sells not covered by earlier buys. Read-only — never touches holdings."""
+    instruments = {
+        i.id: i
+        for i in (
+            await db.execute(select(Instrument).where(Instrument.instrument_type.in_(QUANTITY_CHECK_TYPES)))
+        ).scalars().all()
+    }
+    if not instruments:
+        return []
+
+    trades = (
+        await db.execute(
+            select(Trade)
+            .where(Trade.instrument_id.in_(instruments.keys()))
+            .order_by(Trade.instrument_id, Trade.trade_date, Trade.id)
+        )
+    ).scalars().all()
+
+    by_instrument: dict[int, list[Trade]] = {}
+    for t in trades:
+        by_instrument.setdefault(t.instrument_id, []).append(t)
+
+    rows = [
+        row
+        for instrument_id, instrument_trades in by_instrument.items()
+        if (row := quantity_discrepancy(instruments[instrument_id], _fifo_ledger(instrument_trades)))
+    ]
+    return sorted(rows, key=lambda r: r["tradingsymbol"])

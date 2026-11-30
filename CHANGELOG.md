@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-30-19-09-09 — Quantity discrepancies on the Import page
+- Added `/api/v1/trades/discrepancies`: stocks and ETFs whose sells were not covered by earlier buys, recomputed from trades on each call. (2026-11-30-19-09-09)
+
 ## 2026-11-27-23-15-31 — Fund disclosure changes
 - The Disclosures job now stores the last 3 months of raw portfolios for each held active equity fund, and classifies stocks that appear only in older ones. (2026-11-27-23-15-31 · f16ec3e)
 - Added `/api/v1/mf-breakdown/changes`: how each active equity fund moved between its two latest disclosures, split into manager trades and price drift, with a value-weighted roll-up. (2026-11-27-23-16-30 · 6592b5e)

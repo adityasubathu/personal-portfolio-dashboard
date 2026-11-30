@@ -9,9 +9,9 @@ from app.database import get_db
 from app.models.import_log import CSVImportLog
 from app.models.instrument import Instrument
 from app.models.trade import Trade
-from app.schemas.trades import ImportBatch, ImportResponse, TradesListResponse
+from app.schemas.trades import ImportBatch, ImportResponse, QuantityDiscrepancy, TradesListResponse
 from app.services.csv_importer import import_csv
-from app.services.holdings_engine import recompute_holdings
+from app.services.holdings_engine import list_quantity_discrepancies, recompute_holdings
 from app.services.trades import list_trades_grouped
 from app.services.xirr import recompute_and_store_xirr
 
@@ -122,6 +122,11 @@ async def list_imports(db: AsyncSession = Depends(get_db)):
         )
         for log in logs
     ]
+
+
+@router.get("/discrepancies", response_model=list[QuantityDiscrepancy])
+async def quantity_discrepancies(db: AsyncSession = Depends(get_db)):
+    return await list_quantity_discrepancies(db)
 
 
 @router.delete("/import/{batch_id}")

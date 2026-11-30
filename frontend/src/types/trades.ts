@@ -66,6 +66,18 @@ export interface Violation {
   net: number
 }
 
+export interface QuantityDiscrepancy {
+  instrument_id: number
+  tradingsymbol: string
+  isin: string | null
+  instrument_type: string
+  total_buy: number
+  total_sell: number
+  net: number
+  unmatched_sell: number
+  first_unmatched_sell_date: string
+}
+
 export interface ImportBatch {
   id: number
   batch_id: string

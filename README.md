@@ -360,6 +360,7 @@ One run of a long operation (`kind`: `mf_nav_history`, `kite_price_history`, `ki
 | `POST /split-credit` | Add synthetic BUY for splits/bonus |
 | `GET /imports` | Last 20 imports |
 | `DELETE /import/{batch_id}` | Rollback import + recompute |
+| `GET /discrepancies` | Stocks/ETFs with sells not covered by earlier buys (FIFO), recomputed on each call |
 | `GET /` | Paginated trades with search |
 | `GET /instruments` | Instruments that have trades |
 

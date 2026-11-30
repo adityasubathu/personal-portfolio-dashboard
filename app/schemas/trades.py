@@ -64,6 +64,18 @@ class Violation(BaseModel):
     net: float
 
 
+class QuantityDiscrepancy(BaseModel):
+    instrument_id: int
+    tradingsymbol: str
+    isin: Optional[str] = None
+    instrument_type: str
+    total_buy: float
+    total_sell: float
+    net: float
+    unmatched_sell: float
+    first_unmatched_sell_date: str
+
+
 class ImportResponse(BaseModel):
     results: list[ImportFileResult]
     holdings_count: int
