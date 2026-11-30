@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { Trash2, Upload } from 'lucide-react'
-import { useImports, useImportMutation, useRollbackMutation, useSplitCreditMutation } from '../api/trades'
+import { useImports, useImportMutation, useQuantityDiscrepancies, useRollbackMutation, useSplitCreditMutation } from '../api/trades'
 import { useTradedInstruments } from '../api/portfolio'
-import type { ImportResponse } from '../types/trades'
+import type { ImportResponse, QuantityDiscrepancy } from '../types/trades'
+import { QuantityDiscrepancies } from '@/components/QuantityDiscrepancies'
+import { shortDate } from '@/lib/format'
 import { PageHeader } from '../components/PageHeader'
 import { PageShell } from '@/components/PageShell'
 import { Section } from '@/components/Section'
@@ -32,16 +34,6 @@ function ImportResult({ result }: { result: ImportResponse }) {
           </AlertDescription>
         </Alert>
       ))}
-      {result.violations.length > 0 && (
-        <Alert className="border-warning/40 bg-warning/10">
-          <AlertTitle>Holding violations</AlertTitle>
-          <AlertDescription>
-            {result.violations.map((v, i) => (
-              <p key={i}>{v.tradingsymbol}: sold {v.total_sell} vs bought {v.total_buy} (net {v.net})</p>
-            ))}
-          </AlertDescription>
-        </Alert>
-      )}
     </div>
   )
 }
@@ -54,11 +46,13 @@ export function Import() {
   const splitMut = useSplitCreditMutation()
   const { data: imports } = useImports()
   const { data: instruments } = useTradedInstruments()
+  const discrepancies = useQuantityDiscrepancies()
 
   const [splitInstrId, setSplitInstrId] = useState<string>('')
   const [splitDate, setSplitDate] = useState('')
   const [splitQty, setSplitQty] = useState('')
   const [splitResult, setSplitResult] = useState<string | null>(null)
+  const [splitHint, setSplitHint] = useState<string | null>(null)
 
   async function handleUpload() {
     const files = fileRef.current?.files
@@ -84,19 +78,25 @@ export function Import() {
   async function handleSplitCredit() {
     if (!splitInstrId || !splitDate || !splitQty) return
     try {
-      const r = await splitMut.mutateAsync({
+      await splitMut.mutateAsync({
         instrument_id: Number(splitInstrId),
         trade_date: splitDate,
         quantity: Number(splitQty),
       })
-      setSplitResult(
-        r.violations.length
-          ? `Done. ${r.violations.length} violation(s) detected.`
-          : 'Split credit recorded.',
-      )
+      setSplitResult('Credit recorded.')
+      setSplitHint(null)
     } catch (e) {
       setSplitResult(`Error: ${e}`)
     }
+  }
+
+  function handleFix(d: QuantityDiscrepancy) {
+    setSplitInstrId(String(d.instrument_id))
+    setSplitQty(String(d.unmatched_sell))
+    setSplitDate('')
+    setSplitResult(null)
+    setSplitHint(`Date must be before ${shortDate(d.first_unmatched_sell_date)} — use the bonus/split record date.`)
+    document.getElementById('split-date')?.focus()
   }
 
   return (
@@ -104,6 +104,14 @@ export function Import() {
       <PageHeader title="Import Trades" />
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <QuantityDiscrepancies
+          className="lg:col-span-2"
+          rows={discrepancies.data}
+          isLoading={discrepancies.isLoading}
+          error={discrepancies.error}
+          onFix={handleFix}
+        />
+
         <Section title="Upload CSV">
           <div className="flex items-center gap-2">
             <input
@@ -150,6 +158,7 @@ export function Import() {
               Record
             </Button>
           </div>
+          {splitHint && <p className="mt-2 text-xs text-warning">{splitHint}</p>}
           {splitResult && <p className="mt-2 text-xs text-muted-foreground">{splitResult}</p>}
         </Section>
 

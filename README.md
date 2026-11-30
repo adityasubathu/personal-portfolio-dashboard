@@ -183,7 +183,8 @@ portfolio-mac-arm/
 │       │   ├── JobDialog.tsx    # Opens on any page when the URL has ?job=<id>; live log, Halt/Login for Kite; closing marks the job read
 │       │   ├── NotificationTray.tsx # Header bell: popover listing every background job (live status, unread dot, × delete, Clear all)
 │       │   ├── InfoPopover.tsx  # Click-to-open explainer popover; default info-icon trigger
-│       │   └── MoneyText.tsx    # ₹ formatted text with colorize/compact/showSign props
+│       │   ├── MoneyText.tsx    # ₹ formatted text with colorize/compact/showSign props
+│       │   └── QuantityDiscrepancies.tsx # Import page table of uncovered sells with a Fix action that prefills the split/bonus credit form
 │       ├── pages/
 │       │   ├── Dashboard.tsx    # Summary cards + holdings table + manual assets CRUD
 │       │   ├── NavHistory.tsx   # Portfolio value + Unit NAV charts, OHLC fetch SSE, manual OHLC upload, manually tracked NAV funds (no sync sections — those are header jobs)
@@ -195,7 +196,7 @@ portfolio-mac-arm/
 │       │   ├── PriceChart.tsx   # Candlestick chart with trade markers
 │       │   ├── NavChart.tsx     # Fund NAV area chart + compare mode (normalised % change)
 │       │   ├── Trades.tsx       # Debounced search + paginated trade list
-│       │   ├── Import.tsx       # CSV upload, import history, rollback, split-credit
+│       │   ├── Import.tsx       # CSV upload, quantity discrepancies, import history, rollback, split-credit
 │       │   ├── Kite.tsx         # Config form, OAuth login, token status, one-click sync
 │   │   ├── MarketSentiment.tsx # Nifty 50 / Nifty 500 sentiment (persisted toggle): 3-horizon table, flags banner, breadth table + ratio chart, sector trends table (CAGR + vs-benchmark, clickable trend chips), candlestick + overlays, oscillator + volatility panels; Refresh starts the `kite_index_history` job
 │       │   ├── CapitalGains.tsx # Realized gains by FY: FIFO lots grouped by tax bucket, set-off, §112A exemption, attention items
@@ -453,7 +454,7 @@ The per-fund sector view collapses debt, cash, commodities and arbitrage/derivat
 ## Key Workflows
 
 ### Trade Import
-Upload CSV → detect format (Kite legacy/current, generic) → normalize columns → validate rows → find/create instruments (by ISIN/symbol, with alias resolution for renamed tickers) → insert trades → recompute FIFO holdings → commit. Rollback via `DELETE /import/{batch_id}`.
+Upload CSV → detect format (Kite legacy/current, generic) → normalize columns → validate rows → find/create instruments (by ISIN/symbol, with alias resolution for renamed tickers) → insert trades → recompute FIFO holdings → commit. Rollback via `DELETE /import/{batch_id}`. The Import page always shows stocks/ETFs whose sells aren't covered by earlier buys (`GET /trades/discrepancies`); Fix prefills the split/bonus credit form, and the credit must be dated before the first uncovered sell.
 
 ### Kite Sync
 OAuth login → exchange token (expires 06:00 IST next day) → fetch holdings + positions → find/create instruments → reconcile quantities (block on mismatch) → upsert holdings → log sync.
