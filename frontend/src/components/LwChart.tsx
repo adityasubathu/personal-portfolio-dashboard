@@ -193,7 +193,6 @@ export function LwChart({
       height,
       layout: {
         background: { color: 'transparent' },
-        textColor: '#374151',
       },
       grid: {
         vertLines: { color: '#b0b6bf', style: LineStyle.Dotted },
@@ -392,6 +391,16 @@ export function LwChart({
       mainSeriesRef.current = null
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seriesType])
+
+  // Axis text follows the OS colour scheme: white in dark mode, black in light
+  useEffect(() => {
+    const darkQuery = matchMedia('(prefers-color-scheme: dark)')
+    const applyTextColor = () =>
+      chartRef.current?.applyOptions({ layout: { textColor: darkQuery.matches ? '#ffffff' : '#000000' } })
+    applyTextColor()
+    darkQuery.addEventListener('change', applyTextColor)
+    return () => darkQuery.removeEventListener('change', applyTextColor)
   }, [seriesType])
 
   // Update data + markers
