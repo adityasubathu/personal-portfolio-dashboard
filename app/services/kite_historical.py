@@ -18,6 +18,7 @@ avoids a (instrument_id, price_date) unique-constraint collision with the
 NAV rows we already store for the premium.
 """
 import asyncio
+import time
 from datetime import date, timedelta
 
 import httpx
@@ -34,6 +35,7 @@ from app.services.kite_sync import assert_token_valid, get_config
 
 EQUITY_TYPES = ("STOCK", "BOND", "ETF", "INDEX")
 KITE_DAY_CANDLE_CAP = 1800  # Kite caps `day` interval at 2000; leave headroom.
+INSTRUMENT_INTERVAL_S = 0.5  # start at most 2 instruments/s; Kite historical allows 3 req/s.
 
 INDEX_INSTRUMENTS = [
     {"tradingsymbol": "NIFTY 50",          "exchange": "NSE", "name": "Nifty 50"},
@@ -64,6 +66,12 @@ INDEX_INSTRUMENTS = [
 HISTORY_START = date(2000, 1, 1)  # Kite historical data available from ~2015
 
 _cancel_event = asyncio.Event()
+
+
+async def _wait_turn(last_start: float) -> float:
+    """Sleep until INSTRUMENT_INTERVAL_S has passed since `last_start`; return the new start time."""
+    await asyncio.sleep(max(0.0, last_start + INSTRUMENT_INTERVAL_S - time.monotonic()))
+    return time.monotonic()
 
 
 def cancel_sync() -> None:
@@ -391,6 +399,7 @@ async def sync_price_history(db: AsyncSession, on_progress=None) -> dict:
     total_rows_added = 0
     latest_price_date: date | None = None
 
+    last_start = 0.0
     for idx, instr in enumerate(instruments, 1):
         if _cancel_event.is_set():
             if on_progress:
@@ -404,7 +413,7 @@ async def sync_price_history(db: AsyncSession, on_progress=None) -> dict:
                 await on_progress(f"[{idx}/{len(instruments)}] {sym} — skipped (no token)")
             continue
 
-        await asyncio.sleep(0.5)
+        last_start = await _wait_turn(last_start)
         outcome = await _sync_one(db, config, instr, backfill_start=HISTORY_START)
 
         if outcome.get("error"):
@@ -471,6 +480,7 @@ async def sync_index_history(db: AsyncSession, on_progress=None) -> dict:
 
     total_rows = 0
     instruments_synced = 0
+    last_start = 0.0
     for idx, instr in enumerate(instruments, 1):
         if _cancel_event.is_set():
             if on_progress:
@@ -483,7 +493,7 @@ async def sync_index_history(db: AsyncSession, on_progress=None) -> dict:
                 await on_progress(f"[{idx}/{len(instruments)}] {sym} — skipped (no token)")
             continue
 
-        await asyncio.sleep(0.5)
+        last_start = await _wait_turn(last_start)
         outcome = await _sync_one(db, config, instr, backfill_start=HISTORY_START)
 
         if outcome.get("error"):
