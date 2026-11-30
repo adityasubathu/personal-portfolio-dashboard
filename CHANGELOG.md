@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-11-30-19-36-52 — Merge stray share-class names in disclosures
-- Fund disclosures now drop a stray letter after "Ltd" or "Limited", so `HEG Graphite Ltd. A` merges into `HEG Graphite Ltd`. (2026-11-30-19-36-52 · PENDING)
+- Fund disclosures now drop a stray letter after "Ltd" or "Limited", so `HEG Graphite Ltd. A` merges into `HEG Graphite Ltd`. (2026-11-30-19-36-52 · 85e94e0)
 
 ## 2026-11-30-19-26-00 — Faster Kite price sync
 - The Kite prices job now starts up to 2 instruments per second (was about 1), spacing starts 0.5s apart instead of sleeping 0.5s on top of each fetch. (2026-11-30-19-26-00 · 951bdcc)
