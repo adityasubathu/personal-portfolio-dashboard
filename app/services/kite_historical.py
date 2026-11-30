@@ -36,6 +36,7 @@ from app.services.kite_sync import assert_token_valid, get_config
 EQUITY_TYPES = ("STOCK", "BOND", "ETF", "INDEX")
 KITE_DAY_CANDLE_CAP = 1800  # Kite caps `day` interval at 2000; leave headroom.
 INSTRUMENT_INTERVAL_S = 0.5  # start at most 2 instruments/s; Kite historical allows 3 req/s.
+UPSERT_BATCH_ROWS = 2000  # asyncpg allows at most 32767 bind params per statement (7 per row here).
 
 INDEX_INSTRUMENTS = [
     {"tradingsymbol": "NIFTY 50",          "exchange": "NSE", "name": "Nifty 50"},
@@ -63,7 +64,7 @@ INDEX_INSTRUMENTS = [
     {"tradingsymbol": "NIFTY CONSR DURBL", "exchange": "NSE", "name": "Nifty Consumer Durables"},
     {"tradingsymbol": "NIFTY OIL AND GAS", "exchange": "NSE", "name": "Nifty Oil & Gas"},
 ]
-HISTORY_START = date(2000, 1, 1)  # Kite historical data available from ~2015
+HISTORY_START = date(2000, 1, 1)
 
 _cancel_event = asyncio.Event()
 
@@ -234,30 +235,33 @@ async def _earliest_stored_price_date(db: AsyncSession, instrument_id: int) -> d
 
 async def _upsert_candles(db: AsyncSession, instrument_id: int, candles: list[dict]) -> int:
     """Write day candles to price_history, overwriting any existing row for the date."""
-    stmt = pg_insert(PriceHistory).values(
-        [
-            {
-                "instrument_id": instrument_id,
-                "price_date": c["date"],
-                "open": c.get("open"),
-                "high": c.get("high"),
-                "low": c.get("low"),
-                "close": c["close"],
-            }
-            for c in candles
-        ]
-    )
-    stmt = stmt.on_conflict_do_update(
-        index_elements=["instrument_id", "price_date"],
-        set_={
-            "open": stmt.excluded.open,
-            "high": stmt.excluded.high,
-            "low": stmt.excluded.low,
-            "close": stmt.excluded.close,
-        },
-    )
-    result = await db.execute(stmt)
-    return result.rowcount or 0
+    rows_written = 0
+    for i in range(0, len(candles), UPSERT_BATCH_ROWS):
+        stmt = pg_insert(PriceHistory).values(
+            [
+                {
+                    "instrument_id": instrument_id,
+                    "price_date": c["date"],
+                    "open": c.get("open"),
+                    "high": c.get("high"),
+                    "low": c.get("low"),
+                    "close": c["close"],
+                }
+                for c in candles[i : i + UPSERT_BATCH_ROWS]
+            ]
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["instrument_id", "price_date"],
+            set_={
+                "open": stmt.excluded.open,
+                "high": stmt.excluded.high,
+                "low": stmt.excluded.low,
+                "close": stmt.excluded.close,
+            },
+        )
+        result = await db.execute(stmt)
+        rows_written += result.rowcount or 0
+    return rows_written
 
 
 async def _fetch_range(

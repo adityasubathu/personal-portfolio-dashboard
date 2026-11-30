@@ -2,6 +2,7 @@
 
 ## 2026-11-30-19-26-00 — Faster Kite price sync
 - The Kite prices job now starts up to 2 instruments per second (was about 1), spacing starts 0.5s apart instead of sleeping 0.5s on top of each fetch. (2026-11-30-19-26-00 · 951bdcc)
+- Kite history for long-running instruments no longer fails to save: candles are written in batches of 2000 to stay under Postgres's bind-parameter limit. (2026-11-30-19-26-35 · )
 
 ## 2026-11-30-19-09-09 — Quantity discrepancies on the Import page
 - Added `/api/v1/trades/discrepancies`: stocks and ETFs whose sells were not covered by earlier buys, recomputed from trades on each call. (2026-11-30-19-09-09 · 76d7d2b)
