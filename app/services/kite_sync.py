@@ -34,19 +34,10 @@ async def update_ltp(db: AsyncSession) -> dict:
     )
     rows = result.all()
 
-    # Only non-MF instruments with both exchange and tradingsymbol set
-    eligible = [
-        (h, instr) for h, instr in rows
-        if instr.instrument_type != "MF"
-        and instr.exchange
-        and instr.tradingsymbol
-    ]
-
-    if not eligible:
+    key_to_holding = ltp_request_keys(rows)
+    if not key_to_holding:
         return {"updated": 0, "timestamp": now_ist().isoformat(), "errors": []}
-
-    instruments = [f"{instr.exchange}:{instr.tradingsymbol}" for _, instr in eligible]
-    key_to_holding = {f"{instr.exchange}:{instr.tradingsymbol}": h for h, instr in eligible}
+    instruments = list(key_to_holding)
 
     errors: list[str] = []
     ltp_map: dict[str, tuple[float, datetime | None]] = {}
@@ -74,6 +65,21 @@ async def update_ltp(db: AsyncSession) -> dict:
         pass
 
     return {"updated": updated, "timestamp": fallback_ts.isoformat(), "errors": errors}
+
+
+def ltp_request_keys(rows) -> dict[str, Holding]:
+    """Map each non-MF holding to the key used in a Kite quote request: the instrument token
+    when resolved, else "exchange:tradingsymbol". Tokens matter for bonds, whose symbol differs
+    by exchange (SGBFEB32IV on BSE is SGBFEB32IV-GB on NSE)."""
+    keys: dict[str, Holding] = {}
+    for h, instr in rows:
+        if instr.instrument_type == "MF":
+            continue
+        if instr.kite_instrument_token:
+            keys[str(instr.kite_instrument_token)] = h
+        elif instr.exchange and instr.tradingsymbol:
+            keys[f"{instr.exchange}:{instr.tradingsymbol}"] = h
+    return keys
 
 
 async def refresh_ltp_and_xirr(db: AsyncSession, on_progress) -> dict | None:
