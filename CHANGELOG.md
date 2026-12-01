@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-01-08-26-50 — TATAMOTORS prices after the demerger
-- TATAMOTORS now gets daily prices from Kite via TMPV's instrument token, with Kite's 0.6885 demerger scaling undone so they match traded prices; history stops at 2025-10-13. (2026-12-01-08-26-50 · <commit-id>)
+- TATAMOTORS now gets daily prices from Kite via TMPV's instrument token, with Kite's 0.6885 demerger scaling undone so they match traded prices; history stops at 2025-10-13. (2026-12-01-08-26-50 · 245e189)
 
 ## 2026-11-30-19-52-29 — Mark FDs as emergency fund
 - Fixed deposits can now be marked as emergency fund from the Dashboard: a switch on each FD row and in the Add FD form, backed by `PUT /api/v1/manual-assets/fd/{id}/emergency-fund`. (2026-11-30-19-52-29 · cb6f2b6)
