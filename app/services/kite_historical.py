@@ -19,6 +19,7 @@ NAV rows we already store for the premium.
 """
 import asyncio
 import time
+from typing import NamedTuple
 from datetime import date, timedelta
 
 import httpx
@@ -65,6 +66,45 @@ INDEX_INSTRUMENTS = [
     {"tradingsymbol": "NIFTY OIL AND GAS", "exchange": "NSE", "name": "Nifty Oil & Gas"},
 ]
 HISTORY_START = date(2000, 1, 1)
+
+
+class LegacySeries(NamedTuple):
+    """A symbol that no longer trades but whose history Kite still serves under
+    a successor's token, scaled by a corporate-action factor. Candles after
+    `last_date` belong to the successor and are dropped."""
+    token: int
+    last_date: date
+    kite_adjustment_factor: float
+
+
+LEGACY_SERIES: dict[str, LegacySeries] = {
+    # Demerger, ex-date 2025-10-14: renamed TMPV (same token), CV arm listed as TMCV.
+    # Kite scales pre-demerger candles by the 68.85% cost split (verified 2026-12
+    # against every TATAMOTORS fill from 2022-02 to 2025-04).
+    "TATAMOTORS": LegacySeries(token=884737, last_date=date(2025, 10, 13), kite_adjustment_factor=0.6885),
+}
+
+
+def _restore_legacy_prices(symbol: str | None, candles: list[dict]) -> list[dict]:
+    """Undo Kite's corporate-action scaling for LEGACY_SERIES symbols so stored
+    prices match what actually traded; other symbols pass through unchanged."""
+    legacy = LEGACY_SERIES.get((symbol or "").strip().upper())
+    if legacy is None:
+        return candles
+    factor = legacy.kite_adjustment_factor
+    return [
+        {
+            **c,
+            **{
+                k: round(c[k] / factor, 2)
+                for k in ("open", "high", "low", "close")
+                if c.get(k) is not None
+            },
+        }
+        for c in candles
+        if c["date"] <= legacy.last_date
+    ]
+
 
 _cancel_event = asyncio.Event()
 
@@ -128,7 +168,8 @@ async def resolve_instrument_tokens(db: AsyncSession) -> dict:
     for instr in needed:
         sym = (instr.tradingsymbol or "").strip()
         exch = (instr.exchange or "NSE").strip()
-        tok = by_key.get((sym, exch)) or by_key.get((sym, "BSE"))
+        legacy = LEGACY_SERIES.get(sym.upper())
+        tok = legacy.token if legacy else by_key.get((sym, exch)) or by_key.get((sym, "BSE"))
         if tok is None:
             unresolved.append(f"{sym or '?'} ({exch})")
             continue
@@ -346,6 +387,7 @@ async def _sync_one(
                 return {"rows_added": 0, "latest_price_date": None, "error": f"kite: {err}"}
             all_candles.extend(back_candles)
 
+    all_candles = _restore_legacy_prices(instrument.tradingsymbol, all_candles)
     if not all_candles:
         # Kite returned zero candles across the requested window. Common for
         # G-secs and illiquid bonds — surface that explicitly so the caller can
@@ -525,6 +567,10 @@ async def _resolve_ticker_token(
     if instrument.kite_instrument_token:
         return instrument.kite_instrument_token, None
 
+    legacy = LEGACY_SERIES.get((instrument.tradingsymbol or "").strip().upper())
+    if legacy:
+        return legacy.token, None
+
     dump = await kite_client.get_instruments_dump()
     sym = (instrument.tradingsymbol or "").strip()
     exch_pref = (instrument.exchange or "NSE").strip()
@@ -634,6 +680,7 @@ async def fetch_ohlc_for_ticker(
             "requested_end": end.isoformat(),
         }
 
+    all_candles = _restore_legacy_prices(instrument.tradingsymbol, all_candles)
     if not all_candles:
         return {
             "symbol": instrument.tradingsymbol,
