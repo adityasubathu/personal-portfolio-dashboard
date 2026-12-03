@@ -2,7 +2,7 @@
 
 ## 2026-12-03-17-39-25 — NAV history survives a price-history re-sync
 - Kite prices for ADANIENT, ADANIPOWER, HDFCBANK, INDUSTOWER, ITC, LICI, MOTHERSON, RELIANCE, TATAMOTORS and VEDL are now stored as actually traded, undoing Kite's back-adjustment for later bonuses, splits and demergers, so a full re-sync no longer understates NAV history. (2026-12-03-17-39-25 · fb239a5)
-- The Kite prices job now lists price mismatches, meaning symbols where one of your fills falls outside that day's stored low–high. The list appears in the job log, summary and dialog, so a corporate action Kite has rescaled no longer skews NAV history silently. (2026-12-03-17-40-38 · STAGE2)
+- The Kite prices job now lists price mismatches, meaning symbols where one of your fills falls outside that day's stored low–high. The list appears in the job log, summary and dialog, so a corporate action Kite has rescaled no longer skews NAV history silently. (2026-12-03-17-40-38 · 64faf8c)
 
 ## 2026-12-03-11-51-53 — MF LTP no longer stuck behind NAV history
 - The mfapi.in / FinAPI NAV sync no longer loses some funds' LTP updates: it still fetches in parallel but now writes to the database one fund at a time. Before, funds sharing one DB session could randomly keep an older LTP while their NAV history moved on. (2026-12-03-11-51-53 · 12db19b)
