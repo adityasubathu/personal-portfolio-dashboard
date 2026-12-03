@@ -3,7 +3,7 @@ import asyncio
 import time
 from datetime import date
 
-from app.services.kite_historical import INSTRUMENT_INTERVAL_S, LEGACY_SERIES, _restore_legacy_prices, _wait_turn
+from app.services.kite_historical import INSTRUMENT_INTERVAL_S, KITE_ADJUSTMENTS, LEGACY_SERIES, _restore_traded_prices, _wait_turn
 
 
 def test_starts_are_spaced_by_interval():
@@ -35,7 +35,7 @@ def _candle(d: date, price: float) -> dict:
 
 def test_legacy_prices_divided_by_kite_factor():
     # Kite's 2024-03-14 TATAMOTORS close; the user's fills that day were 965.40–967.50.
-    [c] = _restore_legacy_prices("TATAMOTORS", [_candle(date(2024, 3, 14), 666.3)])
+    [c] = _restore_traded_prices("TATAMOTORS", [_candle(date(2024, 3, 14), 666.3)])
     assert c["close"] == 967.76
     assert c["open"] == c["high"] == c["low"] == 967.76
     assert c["volume"] == 1
@@ -44,26 +44,52 @@ def test_legacy_prices_divided_by_kite_factor():
 def test_legacy_candles_after_last_date_dropped():
     last = LEGACY_SERIES["TATAMOTORS"].last_date
     candles = [_candle(last, 454.95), _candle(date(2025, 10, 14), 395.45)]
-    out = _restore_legacy_prices("TATAMOTORS", candles)
+    out = _restore_traded_prices("TATAMOTORS", candles)
     assert [c["date"] for c in out] == [last]
 
 
 def test_legacy_symbol_match_ignores_case_and_whitespace():
-    [c] = _restore_legacy_prices(" tatamotors ", [_candle(date(2024, 3, 14), 666.3)])
+    [c] = _restore_traded_prices(" tatamotors ", [_candle(date(2024, 3, 14), 666.3)])
     assert c["close"] == 967.76
 
 
 def test_legacy_missing_ohlc_fields_stay_none():
     candle = {"date": date(2024, 3, 14), "open": None, "high": None, "low": None, "close": 666.3}
-    [c] = _restore_legacy_prices("TATAMOTORS", [candle])
+    [c] = _restore_traded_prices("TATAMOTORS", [candle])
     assert c["open"] is None and c["close"] == 967.76
 
 
 def test_non_legacy_symbol_passes_through_unchanged():
     candles = [_candle(date(2026, 1, 1), 100.0)]
-    assert _restore_legacy_prices("RELIANCE", candles) is candles
-    assert _restore_legacy_prices(None, candles) is candles
+    assert _restore_traded_prices("INFY", candles) is candles
+    assert _restore_traded_prices(None, candles) is candles
 
 
 def test_tatamotors_uses_tmpv_token():
     assert LEGACY_SERIES["TATAMOTORS"].token == 884737
+
+
+def test_bonus_before_ex_date_restored():
+    [c] = _restore_traded_prices("RELIANCE", [_candle(date(2024, 10, 25), 1316.0)])
+    assert c["close"] == 2632.0
+
+
+def test_candle_on_ex_date_untouched():
+    [c] = _restore_traded_prices("RELIANCE", [_candle(date(2024, 10, 28), 1334.35)])
+    assert c["close"] == 1334.35
+
+
+def test_multiple_actions_compound():
+    early, late = _restore_traded_prices("VEDL", [_candle(date(2024, 8, 1), 225.0), _candle(date(2025, 9, 1), 225.0)])
+    assert early["close"] == round(225.0 / (0.95655 * 0.96445 * 0.5234), 2)
+    assert late["close"] == round(225.0 / 0.5234, 2)
+
+
+def test_split_restored():
+    [c] = _restore_traded_prices("ADANIPOWER", [_candle(date(2025, 6, 10), 119.2)])
+    assert c["close"] == 596.0
+
+
+def test_adjustments_keyed_upper_case():
+    assert all(k == k.strip().upper() for k in KITE_ADJUSTMENTS)
+    assert all(actions == sorted(actions, key=lambda a: a.ex_date) for actions in KITE_ADJUSTMENTS.values())

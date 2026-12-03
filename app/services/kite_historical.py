@@ -19,6 +19,7 @@ NAV rows we already store for the premium.
 """
 import asyncio
 import time
+from math import prod
 from typing import NamedTuple
 from datetime import date, timedelta
 
@@ -70,40 +71,80 @@ HISTORY_START = date(2000, 1, 1)
 
 class LegacySeries(NamedTuple):
     """A symbol that no longer trades but whose history Kite still serves under
-    a successor's token, scaled by a corporate-action factor. Candles after
-    `last_date` belong to the successor and are dropped."""
+    a successor's token. Candles after `last_date` belong to the successor and
+    are dropped; Kite's scaling of the rest is undone via KITE_ADJUSTMENTS."""
     token: int
     last_date: date
-    kite_adjustment_factor: float
 
 
 LEGACY_SERIES: dict[str, LegacySeries] = {
     # Demerger, ex-date 2025-10-14: renamed TMPV (same token), CV arm listed as TMCV.
-    # Kite scales pre-demerger candles by the 68.85% cost split (verified 2026-12
-    # against every TATAMOTORS fill from 2022-02 to 2025-04).
-    "TATAMOTORS": LegacySeries(token=884737, last_date=date(2025, 10, 13), kite_adjustment_factor=0.6885),
+    "TATAMOTORS": LegacySeries(token=884737, last_date=date(2025, 10, 13)),
 }
 
 
-def _restore_legacy_prices(symbol: str | None, candles: list[dict]) -> list[dict]:
-    """Undo Kite's corporate-action scaling for LEGACY_SERIES symbols so stored
-    prices match what actually traded; other symbols pass through unchanged."""
-    legacy = LEGACY_SERIES.get((symbol or "").strip().upper())
-    if legacy is None:
+class CorporateAction(NamedTuple):
+    """Kite multiplies every candle dated before `ex_date` by `kite_factor`."""
+    ex_date: date
+    kite_factor: float
+
+
+# Kite back-adjusts history for bonuses, splits, demergers and large dividends,
+# but trades are stored at real quantities (bonuses as SPLIT_CREDIT buys), so
+# stored prices must be as-traded. Only actions after the user's first trade in
+# the symbol are listed. Factors verified 2026-12-03 against NSE bhavcopy closes;
+# TATAMOTORS against every fill from 2022-02 to 2025-04.
+KITE_ADJUSTMENTS: dict[str, list[CorporateAction]] = {
+    "ADANIENT": [CorporateAction(date(2025, 11, 17), 0.96949)],
+    "ADANIPOWER": [CorporateAction(date(2025, 9, 22), 0.2)],
+    "HDFCBANK": [CorporateAction(date(2025, 8, 26), 0.5)],
+    "INDUSTOWER": [CorporateAction(date(2026, 8, 10), 0.96373)],
+    "ITC": [
+        CorporateAction(date(2025, 1, 6), 0.86491),
+        CorporateAction(date(2026, 2, 4), 0.97946),
+        CorporateAction(date(2026, 5, 27), 0.97349),
+    ],
+    "LICI": [
+        CorporateAction(date(2026, 5, 29), 0.5),
+        CorporateAction(date(2026, 6, 25), 0.97709),
+    ],
+    "MOTHERSON": [CorporateAction(date(2025, 7, 18), 0.66667)],
+    "RELIANCE": [CorporateAction(date(2024, 10, 28), 0.5)],
+    "TATAMOTORS": [CorporateAction(date(2025, 10, 14), 0.6885)],
+    "VEDL": [
+        CorporateAction(date(2024, 9, 10), 0.95655),
+        CorporateAction(date(2025, 8, 26), 0.96445),
+        CorporateAction(date(2026, 4, 30), 0.5234),
+    ],
+}
+
+
+def _restore_traded_prices(symbol: str | None, candles: list[dict]) -> list[dict]:
+    """Undo Kite's corporate-action scaling so stored prices match what actually
+    traded, and drop a LEGACY_SERIES symbol's candles after its last day.
+    Symbols in neither table pass through unchanged (same list object)."""
+    key = (symbol or "").strip().upper()
+    legacy = LEGACY_SERIES.get(key)
+    actions = KITE_ADJUSTMENTS.get(key, [])
+    if legacy is None and not actions:
         return candles
-    factor = legacy.kite_adjustment_factor
-    return [
-        {
-            **c,
-            **{
-                k: round(c[k] / factor, 2)
-                for k in ("open", "high", "low", "close")
-                if c.get(k) is not None
-            },
-        }
-        for c in candles
-        if c["date"] <= legacy.last_date
-    ]
+    if legacy is not None:
+        candles = [c for c in candles if c["date"] <= legacy.last_date]
+    return [_unscale(c, actions) for c in candles]
+
+
+def _unscale(candle: dict, actions: list[CorporateAction]) -> dict:
+    divisor = prod(a.kite_factor for a in actions if candle["date"] < a.ex_date)
+    if divisor == 1:
+        return candle
+    return {
+        **candle,
+        **{
+            k: round(candle[k] / divisor, 2)
+            for k in ("open", "high", "low", "close")
+            if candle.get(k) is not None
+        },
+    }
 
 
 _cancel_event = asyncio.Event()
@@ -387,7 +428,7 @@ async def _sync_one(
                 return {"rows_added": 0, "latest_price_date": None, "error": f"kite: {err}"}
             all_candles.extend(back_candles)
 
-    all_candles = _restore_legacy_prices(instrument.tradingsymbol, all_candles)
+    all_candles = _restore_traded_prices(instrument.tradingsymbol, all_candles)
     if not all_candles:
         # Kite returned zero candles across the requested window. Common for
         # G-secs and illiquid bonds — surface that explicitly so the caller can
@@ -680,7 +721,7 @@ async def fetch_ohlc_for_ticker(
             "requested_end": end.isoformat(),
         }
 
-    all_candles = _restore_legacy_prices(instrument.tradingsymbol, all_candles)
+    all_candles = _restore_traded_prices(instrument.tradingsymbol, all_candles)
     if not all_candles:
         return {
             "symbol": instrument.tradingsymbol,
