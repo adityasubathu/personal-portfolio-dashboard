@@ -12,7 +12,7 @@ the user never has to enter codes manually. Funds not present in AMFI's feed
 are reported back as unresolved.
 """
 import asyncio
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import httpx
 from sqlalchemy import delete, func, or_, select
@@ -127,61 +127,34 @@ async def fetch_history_finapi(
     return rows
 
 
-async def _sync_one(
-    db: AsyncSession,
-    client: httpx.AsyncClient,
-    instrument: Instrument,
-    holding: Holding | None,
-    source: str = "mfapi",
-) -> dict:
-    """Sync history for a single MF/ETF instrument. `holding` may be None for
-    sold-out positions — we still want the NAV history, just skip the
-    holding-level price refresh. Returns {rows_added, latest_nav_date, error?}."""
-    latest_existing: date | None = (
+async def _fetch_rows(client: httpx.AsyncClient, instrument: Instrument, source: str, start: date | None) -> list[dict]:
+    if source == "finapi":
+        return await fetch_history_finapi(client, instrument.amfi_scheme_code, instrument.isin, start_date=start)
+    return await fetch_history(client, instrument.amfi_scheme_code, start_date=start)
+
+
+async def _store_rows(db: AsyncSession, instrument: Instrument, holding: Holding | None, rows: list[dict]) -> dict:
+    """Upsert fetched NAV rows and refresh the holding from the newest stored NAV.
+    `holding` may be None for sold-out positions. Returns {rows_added, latest_nav_date}."""
+    rows_added = 0
+    if rows:
+        stmt = pg_insert(NavHistory).values(
+            [{"instrument_id": instrument.id, "nav_date": r["nav_date"], "nav": r["nav"]} for r in rows]
+        ).on_conflict_do_nothing(index_elements=["instrument_id", "nav_date"])
+        rows_added = (await db.execute(stmt)).rowcount or 0
+
+    latest_row = (
         await db.execute(
-            select(func.max(NavHistory.nav_date)).where(NavHistory.instrument_id == instrument.id)
+            select(NavHistory)
+            .where(NavHistory.instrument_id == instrument.id)
+            .order_by(NavHistory.nav_date.desc())
+            .limit(1)
         )
     ).scalar_one_or_none()
-
-    start = None
-    if latest_existing:
-        # startDate is inclusive on both sources; we already have latest_existing, so ask from the next day.
-        from datetime import timedelta
-        start = latest_existing + timedelta(days=1)
-
-    try:
-        if source == "finapi":
-            rows = await fetch_history_finapi(client, instrument.amfi_scheme_code, instrument.isin, start_date=start)
-        else:
-            rows = await fetch_history(client, instrument.amfi_scheme_code, start_date=start)
-    except httpx.HTTPError as e:
-        return {"rows_added": 0, "latest_nav_date": None, "error": f"{source}: {e}"}
-
-    if not rows:
-        latest_row = (
-            await db.execute(
-                select(NavHistory)
-                .where(NavHistory.instrument_id == instrument.id)
-                .order_by(NavHistory.nav_date.desc())
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        if latest_row:
-            _apply_to_holding(instrument, holding, latest_row.nav_date, float(latest_row.nav))
-            return {"rows_added": 0, "latest_nav_date": latest_row.nav_date.isoformat()}
-        return {"rows_added": 0, "latest_nav_date": None}
-
-    stmt = pg_insert(NavHistory).values(
-        [{"instrument_id": instrument.id, "nav_date": r["nav_date"], "nav": r["nav"]} for r in rows]
-    ).on_conflict_do_nothing(index_elements=["instrument_id", "nav_date"])
-    result = await db.execute(stmt)
-    rows_added = result.rowcount or 0
-
-    rows_by_date = sorted(rows, key=lambda r: r["nav_date"], reverse=True)
-    newest = rows_by_date[0]
-    _apply_to_holding(instrument, holding, newest["nav_date"], newest["nav"])
-
-    return {"rows_added": rows_added, "latest_nav_date": newest["nav_date"].isoformat()}
+    if latest_row is None:
+        return {"rows_added": rows_added, "latest_nav_date": None}
+    _apply_to_holding(instrument, holding, latest_row.nav_date, float(latest_row.nav))
+    return {"rows_added": rows_added, "latest_nav_date": latest_row.nav_date.isoformat()}
 
 
 def _apply_to_holding(instrument: Instrument, holding: Holding | None, nav_date: date, nav: float) -> None:
@@ -220,11 +193,17 @@ async def sync_nav_history(db: AsyncSession, source: str = "mfapi", on_progress=
     }
     rows = [(holdings_by_instr.get(i.id), i) for i in instr_rows]
 
-    per_fund: list[dict] = []
-    failed: list[str] = []
-    total_rows_added = 0
-    latest_nav_date: date | None = None
+    latest_by_instr: dict[int, date] = dict(
+        (
+            await db.execute(
+                select(NavHistory.instrument_id, func.max(NavHistory.nav_date))
+                .where(NavHistory.instrument_id.in_([i.id for i in instr_rows]))
+                .group_by(NavHistory.instrument_id)
+            )
+        ).all()
+    )
 
+    failed: list[str] = []
     total = len(rows)
     done = 0
 
@@ -234,37 +213,53 @@ async def sync_nav_history(db: AsyncSession, source: str = "mfapi", on_progress=
         if on_progress:
             await on_progress(f"[{done}/{total}] {msg}")
 
+    # Only the HTTP fetches run concurrently. The session is touched strictly
+    # sequentially afterwards: sharing one AsyncSession across gathered tasks
+    # silently drops holding updates made while another task's autoflush is running.
     async with httpx.AsyncClient(follow_redirects=True, headers={"User-Agent": "portfolio-mac-arm/1.0"}) as client:
         # mfapi.in is rate-limited; cap concurrency modestly. finapi's free tier
         # is 30 req/min per endpoint, so go sequential to stay well within it.
         sem = asyncio.Semaphore(1 if source == "finapi" else 4)
 
-        async def _run(h: Holding | None, i: Instrument) -> None:
-            nonlocal total_rows_added, latest_nav_date
+        async def _fetch(i: Instrument) -> list[dict] | None:
+            label = i.tradingsymbol or i.amfi_scheme_code or "?"
             if not i.amfi_scheme_code:
-                failed.append(f"{i.tradingsymbol or '?'}: no AMFI scheme_code (ISIN not in AMFI feed)")
-                await _report(f"{i.tradingsymbol or i.amfi_scheme_code or '?'} — failed")
-                return
-            async with sem:
-                outcome = await _sync_one(db, client, i, h, source=source)
-            if outcome.get("error"):
-                failed.append(f"{i.tradingsymbol or i.amfi_scheme_code}: {outcome['error']}")
-                await _report(f"{i.tradingsymbol or i.amfi_scheme_code or '?'} — failed")
-                return
-            total_rows_added += outcome["rows_added"]
-            per_fund.append({
-                "symbol": i.tradingsymbol or i.amfi_scheme_code,
-                "rows_added": outcome["rows_added"],
-                "latest_nav_date": outcome["latest_nav_date"],
-                "held": h is not None,
-            })
-            await _report(f"{i.tradingsymbol or i.amfi_scheme_code} — +{outcome['rows_added']} row(s)")
-            if outcome["latest_nav_date"]:
-                d = date.fromisoformat(outcome["latest_nav_date"])
-                if latest_nav_date is None or d > latest_nav_date:
-                    latest_nav_date = d
+                failed.append(f"{label}: no AMFI scheme_code (ISIN not in AMFI feed)")
+                await _report(f"{label} — failed")
+                return None
+            latest = latest_by_instr.get(i.id)
+            # startDate is inclusive on both sources; ask from the day after the latest stored NAV.
+            start = latest + timedelta(days=1) if latest else None
+            try:
+                async with sem:
+                    fetched = await _fetch_rows(client, i, source, start)
+            except httpx.HTTPError as e:
+                failed.append(f"{label}: {source}: {e}")
+                await _report(f"{label} — failed")
+                return None
+            await _report(f"{label} — fetched {len(fetched)} row(s)")
+            return fetched
 
-        await asyncio.gather(*[_run(h, i) for h, i in rows])
+        fetched_rows = await asyncio.gather(*[_fetch(i) for _, i in rows])
+
+    per_fund: list[dict] = []
+    total_rows_added = 0
+    latest_nav_date: date | None = None
+    for (h, i), fetched in zip(rows, fetched_rows):
+        if fetched is None:
+            continue
+        outcome = await _store_rows(db, i, h, fetched)
+        total_rows_added += outcome["rows_added"]
+        per_fund.append({
+            "symbol": i.tradingsymbol or i.amfi_scheme_code,
+            "rows_added": outcome["rows_added"],
+            "latest_nav_date": outcome["latest_nav_date"],
+            "held": h is not None,
+        })
+        if outcome["latest_nav_date"]:
+            d = date.fromisoformat(outcome["latest_nav_date"])
+            if latest_nav_date is None or d > latest_nav_date:
+                latest_nav_date = d
 
     await db.commit()
 
