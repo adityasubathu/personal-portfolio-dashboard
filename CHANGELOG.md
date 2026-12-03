@@ -1,8 +1,8 @@
 # Changelog
 
 ## 2026-12-03-11-51-53 — MF LTP no longer stuck behind NAV history
-- The mfapi.in / FinAPI NAV sync no longer loses some funds' LTP updates: it still fetches in parallel but now writes to the database one fund at a time. Before, funds sharing one DB session could randomly keep an older LTP while their NAV history moved on.
-- MF LTP on the holdings table and summary cards is now the newer of the stored LTP and the latest NAV history row, so it can't fall behind the previous close.
+- The mfapi.in / FinAPI NAV sync no longer loses some funds' LTP updates: it still fetches in parallel but now writes to the database one fund at a time. Before, funds sharing one DB session could randomly keep an older LTP while their NAV history moved on. (2026-12-03-11-51-53 · 12db19b)
+- MF LTP on the holdings table and summary cards is now the newer of the stored LTP and the latest NAV history row, so it can't fall behind the previous close. (2026-12-03-11-51-53 · d83bac2)
 
 ## 2026-12-01-08-26-50 — TATAMOTORS prices after the demerger
 - TATAMOTORS now gets daily prices from Kite via TMPV's instrument token, with Kite's 0.6885 demerger scaling undone so they match traded prices; history stops at 2025-10-13. (2026-12-01-08-26-50 · 245e189)
