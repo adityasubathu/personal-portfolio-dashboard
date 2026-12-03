@@ -83,7 +83,7 @@ async def get_direct_holdings(
     mf_id_list = [i for i in instr_ids if i in mf_instr_ids]
     prev_close_map: dict[int, tuple[float, date]] = {}
     today_open_map: dict[int, float] = {}
-    ohlc_ltp_map: dict[int, tuple[float, date]] = {}
+    latest_price_map: dict[int, tuple[float, date]] = {}
 
     if non_mf_ids:
         sub = select(
@@ -104,7 +104,7 @@ async def get_direct_holdings(
 
         for iid, entries in by_instr.items():
             entries.sort(key=lambda e: e.price_date, reverse=True)
-            ohlc_ltp_map[iid] = (float(entries[0].close), entries[0].price_date)
+            latest_price_map[iid] = (float(entries[0].close), entries[0].price_date)
             if entries[0].open is not None:
                 today_open_map[iid] = float(entries[0].open)
             if len(entries) >= 2:
@@ -128,6 +128,7 @@ async def get_direct_holdings(
 
         for iid, entries in by_mf.items():
             entries.sort(key=lambda e: e.nav_date, reverse=True)
+            latest_price_map[iid] = (float(entries[0].nav), entries[0].nav_date)
             if len(entries) >= 2:
                 prev_close_map[iid] = (float(entries[1].nav), entries[1].nav_date)
 
@@ -154,21 +155,17 @@ async def get_direct_holdings(
     enriched: list[dict] = []
     for h, instr in raw:
         cost = float(h.total_cost or 0)
-        ohlc_entry = ohlc_ltp_map.get(instr.id)
-        if instr.instrument_type != "MF":
-            holding_ltp = float(h.last_price) if h.last_price else None
-            holding_date = h.last_price_at.date() if h.last_price_at else None
-            if ohlc_entry:
-                ohlc_close, ohlc_date = ohlc_entry
-                if holding_ltp is not None and holding_date is not None and holding_date >= ohlc_date:
-                    ltp, ltp_as_of = holding_ltp, h.last_price_at
-                else:
-                    ltp, ltp_as_of = ohlc_close, ohlc_date
-            else:
+        ohlc_entry = latest_price_map.get(instr.id)
+        holding_ltp = float(h.last_price) if h.last_price else None
+        holding_date = h.last_price_at.date() if h.last_price_at else None
+        if ohlc_entry:
+            ohlc_close, ohlc_date = ohlc_entry
+            if holding_ltp is not None and holding_date is not None and holding_date >= ohlc_date:
                 ltp, ltp_as_of = holding_ltp, h.last_price_at
+            else:
+                ltp, ltp_as_of = ohlc_close, ohlc_date
         else:
-            ltp = float(h.last_price) if h.last_price else None
-            ltp_as_of = h.last_price_at
+            ltp, ltp_as_of = holding_ltp, h.last_price_at
         value = float(h.quantity) * ltp if ltp else cost
         pnl = value - cost
         pnl_pct = (pnl / cost * 100) if cost > 0 else None

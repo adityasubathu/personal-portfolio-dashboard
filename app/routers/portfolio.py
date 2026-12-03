@@ -45,7 +45,7 @@ async def summary_cards(db: AsyncSession = Depends(get_db)):
     rows = result.all()
 
     non_mf_ids = [instr.id for _, instr in rows if instr.instrument_type != "MF"]
-    ohlc_ltp_map: dict[int, tuple[float, date]] = {}
+    latest_price_map: dict[int, tuple[float, date]] = {}
     if non_mf_ids:
         sub = select(
             PriceHistory.instrument_id,
@@ -57,14 +57,28 @@ async def summary_cards(db: AsyncSession = Depends(get_db)):
             ).label("rn"),
         ).where(PriceHistory.instrument_id.in_(non_mf_ids)).subquery()
         for r in (await db.execute(select(sub).where(sub.c.rn == 1))).all():
-            ohlc_ltp_map[r.instrument_id] = (float(r.close), r.price_date)
+            latest_price_map[r.instrument_id] = (float(r.close), r.price_date)
+
+    mf_ids = [instr.id for _, instr in rows if instr.instrument_type == "MF"]
+    if mf_ids:
+        nav_sub = select(
+            NavHistory.instrument_id,
+            NavHistory.nav,
+            NavHistory.nav_date,
+            func.row_number().over(
+                partition_by=NavHistory.instrument_id,
+                order_by=NavHistory.nav_date.desc(),
+            ).label("rn"),
+        ).where(NavHistory.instrument_id.in_(mf_ids)).subquery()
+        for r in (await db.execute(select(nav_sub).where(nav_sub.c.rn == 1))).all():
+            latest_price_map[r.instrument_id] = (float(r.nav), r.nav_date)
 
     total_cost = sum(float(h.total_cost or 0) for h, _ in rows)
     total_value = 0.0
     for h, instr in rows:
         cost = float(h.total_cost or 0)
-        if instr.instrument_type != "MF" and instr.id in ohlc_ltp_map:
-            ohlc_close, ohlc_date = ohlc_ltp_map[instr.id]
+        if instr.id in latest_price_map:
+            ohlc_close, ohlc_date = latest_price_map[instr.id]
             holding_ltp = float(h.last_price) if h.last_price else None
             holding_date = h.last_price_at.date() if h.last_price_at else None
             if holding_ltp is not None and holding_date is not None and holding_date >= ohlc_date:
