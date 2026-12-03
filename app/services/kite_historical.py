@@ -19,6 +19,7 @@ NAV rows we already store for the premium.
 """
 import asyncio
 import time
+from collections import defaultdict
 from math import prod
 from typing import NamedTuple
 from datetime import date, timedelta
@@ -456,6 +457,55 @@ async def _sync_one(
     return {"rows_added": rows_added, "latest_price_date": newest["date"].isoformat()}
 
 
+FILL_RANGE_TOLERANCE = 0.01  # a fill may sit 1% outside the day's low–high before it counts
+
+
+async def find_price_mismatches(db: AsyncSession) -> list[str]:
+    """Symbols where a fill lies outside that day's stored price range — the sign
+    that Kite rescaled history for a corporate action missing from KITE_ADJUSTMENTS."""
+    rows = (
+        await db.execute(
+            select(Instrument.tradingsymbol, Trade.trade_date, Trade.price, PriceHistory.low, PriceHistory.high)
+            .join(Instrument, Instrument.id == Trade.instrument_id)
+            .join(
+                PriceHistory,
+                (PriceHistory.instrument_id == Trade.instrument_id)
+                & (PriceHistory.price_date == Trade.trade_date),
+            )
+            .where(
+                Instrument.instrument_type.in_(("STOCK", "BOND", "ETF")),
+                Trade.price > 0,
+                PriceHistory.low.is_not(None),
+                PriceHistory.high.is_not(None),
+            )
+            .order_by(Instrument.tradingsymbol, Trade.trade_date)
+        )
+    ).all()
+    return describe_price_mismatches(
+        [(symbol, d, float(price), float(low), float(high)) for symbol, d, price, low, high in rows]
+    )
+
+
+def describe_price_mismatches(fills: list[tuple[str, date, float, float, float]]) -> list[str]:
+    """One line per symbol with at least one (symbol, date, price, low, high) fill
+    outside [low, high] widened by FILL_RANGE_TOLERANCE, in input order."""
+    total: dict[str, int] = defaultdict(int)
+    misses: dict[str, list[tuple[date, float, float, float]]] = defaultdict(list)
+    for symbol, d, price, low, high in fills:
+        total[symbol] += 1
+        if not low * (1 - FILL_RANGE_TOLERANCE) <= price <= high * (1 + FILL_RANGE_TOLERANCE):
+            misses[symbol].append((d, price, low, high))
+    lines = []
+    for symbol, outside in misses.items():
+        d, price, low, high = outside[0]
+        lines.append(
+            f"{symbol}: {len(outside)} of {total[symbol]} fills outside Kite's day range "
+            f"(e.g. {d.isoformat()} fill {price:.2f} vs {low:.2f}–{high:.2f}) — "
+            "Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS"
+        )
+    return lines
+
+
 async def sync_price_history(db: AsyncSession, on_progress=None) -> dict:
     """Main entry point. Covers every STOCK/BOND the user has ever traded (not
     just current holdings). Resolves any missing tokens, then fetches history
@@ -539,6 +589,11 @@ async def sync_price_history(db: AsyncSession, on_progress=None) -> dict:
     except Exception:
         pass
 
+    price_mismatches = await find_price_mismatches(db)
+    if on_progress:
+        for line in price_mismatches:
+            await on_progress(f"⚠ {line}")
+
     return {
         "instruments_synced": len(per_instrument),
         "rows_added": total_rows_added,
@@ -548,6 +603,7 @@ async def sync_price_history(db: AsyncSession, on_progress=None) -> dict:
         "failed": failed,
         "no_data": no_data,
         "per_instrument": per_instrument,
+        "price_mismatches": price_mismatches,
     }
 
 

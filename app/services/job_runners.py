@@ -92,8 +92,13 @@ async def run_kite_price_history(params: dict, on_progress: OnProgress, set_stat
 def summarize_kite_price_history(result: dict) -> str:
     r = result["result"]
     failed = len(r.get("failed") or [])
+    mismatches = len(r.get("price_mismatches") or [])
     text = f"{r.get('instruments_synced', 0)} instruments · {r.get('rows_added', 0)} rows · latest {r.get('latest_price_date') or '—'}"
-    return text + (f" · {failed} failed" if failed else "")
+    if failed:
+        text += f" · {failed} failed"
+    if mismatches:
+        text += f" · {mismatches} price mismatch{'es' if mismatches > 1 else ''}"
+    return text
 
 
 async def run_kite_index_history(params: dict, on_progress: OnProgress, set_status: SetStatus) -> dict:

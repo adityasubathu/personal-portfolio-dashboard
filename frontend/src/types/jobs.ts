@@ -37,6 +37,7 @@ export interface KitePriceHistoryResult {
     latest_price_date: string | null
     failed: string[]
     no_data: string[]
+    price_mismatches?: string[]
   }
   index: { instruments_synced: number; rows_added: number } | null
   ltp: { updated: number } | null

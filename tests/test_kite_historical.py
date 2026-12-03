@@ -3,7 +3,7 @@ import asyncio
 import time
 from datetime import date
 
-from app.services.kite_historical import INSTRUMENT_INTERVAL_S, KITE_ADJUSTMENTS, LEGACY_SERIES, _restore_traded_prices, _wait_turn
+from app.services.kite_historical import INSTRUMENT_INTERVAL_S, KITE_ADJUSTMENTS, LEGACY_SERIES, _restore_traded_prices, _wait_turn, describe_price_mismatches
 
 
 def test_starts_are_spaced_by_interval():
@@ -93,3 +93,33 @@ def test_split_restored():
 def test_adjustments_keyed_upper_case():
     assert all(k == k.strip().upper() for k in KITE_ADJUSTMENTS)
     assert all(actions == sorted(actions, key=lambda a: a.ex_date) for actions in KITE_ADJUSTMENTS.values())
+
+
+def test_fills_inside_range_not_reported():
+    fills = [("INFY", date(2024, 1, 2), 1500.0, 1490.0, 1510.0), ("INFY", date(2024, 1, 3), 1490.0, 1490.0, 1510.0)]
+    assert describe_price_mismatches(fills) == []
+
+
+def test_fill_within_tolerance_not_reported():
+    assert describe_price_mismatches([("INFY", date(2024, 1, 2), 1510.0 * 1.009, 1490.0, 1510.0)]) == []
+
+
+def test_fill_outside_range_reported():
+    fills = [
+        ("RELIANCE", date(2024, 4, 12), 2959.5, 1450.0, 1480.0),
+        ("RELIANCE", date(2024, 11, 11), 1275.0, 1260.0, 1290.0),
+    ]
+    [line] = describe_price_mismatches(fills)
+    assert line.startswith("RELIANCE: 1 of 2 fills outside Kite's day range (e.g. 2024-04-12 fill 2959.50 vs 1450.00–1480.00)")
+
+
+def test_one_line_per_symbol_in_input_order():
+    fills = [
+        ("HDFCBANK", date(2025, 1, 2), 1700.0, 850.0, 860.0),
+        ("HDFCBANK", date(2025, 1, 3), 1710.0, 855.0, 865.0),
+        ("VEDL", date(2024, 8, 1), 450.0, 225.0, 230.0),
+    ]
+    lines = describe_price_mismatches(fills)
+    assert len(lines) == 2
+    assert lines[0].startswith("HDFCBANK: 2 of 2")
+    assert lines[1].startswith("VEDL: 1 of 1")

@@ -16,15 +16,34 @@ function failedLines(job: JobDetail): string[] {
   return []
 }
 
-function JobResult({ job }: { job: JobDetail }) {
-  const lines = failedLines(job)
+function mismatchLines(job: JobDetail): string[] {
+  if (job.kind !== 'kite_price_history') return []
+  return (job.result as KitePriceHistoryResult | null)?.result.price_mismatches ?? []
+}
+
+function WarningLines({ title, lines }: { title: string; lines: string[] }) {
   if (!lines.length) return null
   return (
     <div className="space-y-0.5">
-      <p className="text-xs font-semibold text-warning">{lines.length} failed</p>
+      <p className="text-xs font-semibold text-warning">{title}</p>
       {lines.map((line) => (
         <p key={line} className="text-xs text-warning">• {line}</p>
       ))}
+    </div>
+  )
+}
+
+function JobResult({ job }: { job: JobDetail }) {
+  const failed = failedLines(job)
+  const mismatches = mismatchLines(job)
+  if (!failed.length && !mismatches.length) return null
+  return (
+    <div className="space-y-2">
+      <WarningLines title={`${failed.length} failed`} lines={failed} />
+      <WarningLines
+        title={`${mismatches.length} price mismatch${mismatches.length > 1 ? 'es' : ''}`}
+        lines={mismatches}
+      />
     </div>
   )
 }

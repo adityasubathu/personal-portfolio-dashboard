@@ -41,6 +41,14 @@ class TestSummarizeKitePriceHistory:
         result = {"result": {"instruments_synced": 3, "rows_added": 0, "latest_price_date": None, "failed": ["X"]}, "index": None, "ltp": None}
         assert summarize_kite_price_history(result) == "3 instruments · 0 rows · latest — · 1 failed"
 
+    def test_price_mismatches(self):
+        result = {"result": {"instruments_synced": 5, "rows_added": 120, "latest_price_date": "2026-11-10", "failed": [], "price_mismatches": ["A", "B"]}, "index": None, "ltp": None}
+        assert summarize_kite_price_history(result) == "5 instruments · 120 rows · latest 2026-11-10 · 2 price mismatches"
+
+    def test_single_mismatch_with_failure(self):
+        result = {"result": {"instruments_synced": 3, "rows_added": 0, "latest_price_date": None, "failed": ["X"], "price_mismatches": ["A"]}, "index": None, "ltp": None}
+        assert summarize_kite_price_history(result) == "3 instruments · 0 rows · latest — · 1 failed · 1 price mismatch"
+
 
 class TestKiteIndexHistory:
     def test_registered_as_haltable_job(self):
