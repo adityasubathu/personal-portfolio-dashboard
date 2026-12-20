@@ -1,14 +1,15 @@
 use axum::extract::State;
 use axum::response::Redirect;
-use axum::routing::{get, put};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use serde::Deserialize;
 
 use crate::error::AppResult;
 use crate::extract::{FormFields, Query};
-use crate::schemas::kite::KiteStatus;
+use crate::schemas::kite::{KiteStatus, KiteSyncResult};
 use crate::services::kite_sync;
 use crate::state::AppState;
+use crate::time::{iso_datetime, now_ist};
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -17,6 +18,7 @@ pub fn router() -> Router<AppState> {
             put(save_config).delete(delete_config),
         )
         .route("/api/v1/kite/auth/callback", get(auth_callback))
+        .route("/api/v1/kite/sync", post(trigger_sync))
         .route("/api/v1/kite/status", get(kite_status))
 }
 
@@ -39,6 +41,21 @@ async fn save_config(
 async fn delete_config(State(state): State<AppState>) -> AppResult<Json<KiteStatus>> {
     kite_sync::delete_config(&state.pool).await?;
     Ok(Json(kite_sync::status(&state.pool).await?))
+}
+
+/// Always 200: any failure becomes a `FAILED` result carrying the error text.
+async fn trigger_sync(State(state): State<AppState>) -> Json<KiteSyncResult> {
+    Json(match kite_sync::sync(&state.pool, &state.kite).await {
+        Ok(result) => result,
+        Err(error) => KiteSyncResult {
+            synced_at: iso_datetime(now_ist()),
+            status: "FAILED".into(),
+            holdings_count: 0,
+            positions_count: 0,
+            error_message: Some(error.to_string()),
+            discrepancies: Vec::new(),
+        },
+    })
 }
 
 async fn kite_status(State(state): State<AppState>) -> AppResult<Json<KiteStatus>> {

@@ -2,12 +2,17 @@
 //! `app/routers/kite.py`.
 
 use chrono::{Duration, NaiveDateTime, Timelike};
-use sqlx::PgPool;
+use rust_decimal::Decimal;
+use serde_json::Value;
+use sqlx::{PgConnection, PgPool};
 
 use crate::error::{AppError, AppResult};
 use crate::models::kite::{KiteConfig, KiteSyncLog};
-use crate::schemas::kite::{KiteLastSync, KiteStatus};
-use crate::services::kite_client::{self, KiteClient};
+use crate::num::{exact_decimal, py_round};
+use crate::schemas::kite::{KiteDiscrepancy, KiteLastSync, KiteStatus, KiteSyncResult};
+use crate::services::instrument_registry::find_or_create;
+use crate::services::kite_client::{self, KiteClient, py_float_or_zero, truthy};
+use crate::services::kite_reconcile::compute_discrepancies;
 use crate::time::{iso_datetime, now_ist};
 
 const CONFIG_COLUMNS: &str =
@@ -39,6 +44,19 @@ pub fn token_problem(config: &KiteConfig, now: NaiveDateTime) -> Option<&'static
 /// `is_token_valid` (also the router's `_is_token_valid`).
 pub fn is_token_valid(config: &KiteConfig) -> bool {
     token_problem(config, now_ist()).is_none()
+}
+
+/// `get_config` + `assert_token_valid`: the configuration with a usable token, or Python's
+/// `ValueError` text as `AppError::Invalid`. Returns the config and its access token.
+pub async fn usable_config(pool: &PgPool) -> AppResult<(KiteConfig, String)> {
+    let config = find_config(pool).await?.ok_or_else(|| {
+        AppError::Invalid("Kite not configured. Add API key and secret first.".into())
+    })?;
+    if let Some(problem) = token_problem(&config, now_ist()) {
+        return Err(AppError::Invalid(problem.into()));
+    }
+    let token = config.access_token.clone().unwrap_or_default();
+    Ok((config, token))
 }
 
 /// `next_token_expiry`: Kite tokens expire at 06:00 IST, today if before 06:00, else tomorrow.
@@ -169,6 +187,258 @@ pub async fn complete_login(
     Ok(format!("{frontend}/kite?login=success"))
 }
 
+/// A holding joined with its instrument (the `select(Holding, Instrument)` rows Python reads).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct HoldingRow {
+    pub holding_id: i32,
+    pub quantity: Decimal,
+    pub isin: Option<String>,
+    pub tradingsymbol: Option<String>,
+    pub exchange: Option<String>,
+    pub instrument_type: String,
+    pub kite_instrument_token: Option<i32>,
+}
+
+/// Every holding with an instrument, in the database's order (no `ORDER BY`, like Python).
+pub async fn holding_rows(conn: &mut PgConnection) -> AppResult<Vec<HoldingRow>> {
+    Ok(sqlx::query_as(
+        "SELECT holdings.id AS holding_id, holdings.quantity, instruments.isin, \
+         instruments.tradingsymbol, instruments.exchange, instruments.instrument_type, \
+         instruments.kite_instrument_token \
+         FROM holdings JOIN instruments ON holdings.instrument_id = instruments.id",
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
+/// `sync`: fetches Kite holdings and positions and reconciles them with local holdings. Any
+/// discrepancy is logged as `MISMATCH` and nothing else is written; otherwise prices are
+/// written to the holdings (creating Kite-only ones) and `SUCCESS` is logged. A failed fetch
+/// is `FAILED`; if only the positions fetch failed, the holdings are still written (Python
+/// skips the reconciliation then). Everything runs in one transaction.
+pub async fn sync(pool: &PgPool, kite: &KiteClient) -> AppResult<KiteSyncResult> {
+    let (config, token) = usable_config(pool).await?;
+    let mut holdings_data = Vec::new();
+    let mut positions_data = Vec::new();
+    let mut errors = Vec::new();
+    match kite.get_holdings(&config.api_key, &token).await {
+        Ok(holdings) => {
+            holdings_data = holdings;
+            match kite.get_positions(&config.api_key, &token).await {
+                Ok(positions) => positions_data = positions,
+                Err(e) => errors.push(format!("equity: {e}")),
+            }
+        }
+        Err(e) => errors.push(format!("equity: {e}")),
+    }
+
+    let synced_at = now_ist();
+    let equity_ok = !errors.iter().any(|e| e.starts_with("equity:"));
+    let hint: String = {
+        let chars: Vec<char> = token.chars().collect();
+        chars[chars.len().saturating_sub(6)..].iter().collect()
+    };
+    let mut tx = pool.begin().await?;
+    let discrepancies = if equity_ok {
+        compute_discrepancies(&mut tx, &holdings_data).await?
+    } else {
+        Vec::new()
+    };
+    let (status, error_message) = if !discrepancies.is_empty() {
+        ("MISMATCH", Some(discrepancy_summary(&discrepancies)))
+    } else {
+        if !holdings_data.is_empty() || !positions_data.is_empty() {
+            upsert_holdings(&mut tx, &holdings_data, synced_at).await?;
+            upsert_positions(&mut tx, &positions_data, synced_at).await?;
+        }
+        let message = (!errors.is_empty()).then(|| errors.join("; "));
+        (if equity_ok { "SUCCESS" } else { "FAILED" }, message)
+    };
+    sqlx::query(
+        "INSERT INTO kite_sync_log (synced_at, status, holdings_count, positions_count, \
+         error_message, access_token_hint) VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(synced_at)
+    .bind(status)
+    .bind(holdings_data.len() as i32)
+    .bind(positions_data.len() as i32)
+    .bind(&error_message)
+    .bind(hint)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(KiteSyncResult {
+        synced_at: iso_datetime(synced_at),
+        status: status.into(),
+        holdings_count: holdings_data.len(),
+        positions_count: positions_data.len(),
+        error_message,
+        discrepancies,
+    })
+}
+
+/// `_discrepancy_summary`.
+fn discrepancy_summary(discrepancies: &[KiteDiscrepancy]) -> String {
+    let count = |kind: &str| discrepancies.iter().filter(|d| d.kind == kind).count();
+    let mut parts = Vec::new();
+    match count("new_on_kite") {
+        0 => {}
+        n => parts.push(format!("{n} new on Kite")),
+    }
+    match count("missing_from_kite") {
+        0 => {}
+        n => parts.push(format!("{n} missing from Kite")),
+    }
+    match count("quantity_mismatch") {
+        0 => {}
+        n => parts.push(format!("{n} quantity mismatch(es)")),
+    }
+    format!("Out of sync: {}", parts.join(", "))
+}
+
+/// Python's `h.get(key, default)` for a text field: a missing key gives `default`, `null` gives
+/// `None`.
+fn text_field<'a>(row: &'a Value, key: &str, default: &'a str) -> AppResult<Option<&'a str>> {
+    match row.get(key) {
+        None => Ok(Some(default)),
+        Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s)),
+        Some(_) => Err(AppError::Invalid(format!("Kite {key} is not a string"))),
+    }
+}
+
+/// Python's `h.get("isin") or None`.
+fn isin_field(row: &Value) -> AppResult<Option<&str>> {
+    match row.get("isin") {
+        Some(Value::String(s)) if !s.is_empty() => Ok(Some(s)),
+        Some(v) if truthy(v) => Err(AppError::Invalid("Kite isin is not a string".into())),
+        _ => Ok(None),
+    }
+}
+
+fn number(row: &Value, key: &str) -> AppResult<f64> {
+    py_float_or_zero(row.get(key)).map_err(AppError::Invalid)
+}
+
+/// `_kite_instrument_type`.
+fn kite_instrument_type(row: &Value) -> &'static str {
+    let isin = row.get("isin").and_then(Value::as_str).unwrap_or("");
+    if isin.starts_with("INF") {
+        return "ETF";
+    }
+    let symbol = row
+        .get("tradingsymbol")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_uppercase();
+    if symbol.starts_with("SGB") || symbol.starts_with("734") || symbol.ends_with("-GB") {
+        return "BOND";
+    }
+    "STOCK"
+}
+
+async fn find_instrument(
+    conn: &mut PgConnection,
+    isin: Option<&str>,
+    symbol: Option<&str>,
+    exchange: Option<&str>,
+    instrument_type: &str,
+) -> AppResult<i32> {
+    find_or_create(conn, isin, symbol, exchange, instrument_type, None)
+        .await?
+        .map_err(|e| AppError::Invalid(e.to_string()))
+}
+
+/// `_upsert_holdings`: every Kite holding (any quantity) gets its instrument and a holding row;
+/// a holding Kite reports that the trades never created is created with Kite's quantity.
+async fn upsert_holdings(
+    conn: &mut PgConnection,
+    holdings: &[Value],
+    synced_at: NaiveDateTime,
+) -> AppResult<()> {
+    for h in holdings {
+        let isin = isin_field(h)?;
+        let symbol = text_field(h, "tradingsymbol", "")?;
+        let exchange = text_field(h, "exchange", "NSE")?;
+        let last_price = number(h, "last_price")?;
+        let pnl = number(h, "pnl")?;
+        let quantity = number(h, "quantity")?;
+        let avg_price = number(h, "average_price")?;
+        let instrument_id =
+            find_instrument(conn, isin, symbol, exchange, kite_instrument_type(h)).await?;
+        let existing: Option<i32> =
+            sqlx::query_scalar("SELECT id FROM holdings WHERE holdings.instrument_id = $1")
+                .bind(instrument_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        match existing {
+            None => {
+                sqlx::query(
+                    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, \
+                     last_price, last_price_at, unrealised_pnl, kite_synced, kite_synced_at, \
+                     updated_at) VALUES ($1, $2::numeric, $3::numeric, $4::numeric, $5::numeric, \
+                     $6, $7::numeric, true, $6, $8)",
+                )
+                .bind(instrument_id)
+                .bind(exact_decimal(quantity))
+                .bind(exact_decimal(avg_price))
+                .bind(exact_decimal(py_round(quantity * avg_price, 6)))
+                .bind(exact_decimal(last_price))
+                .bind(synced_at)
+                .bind(exact_decimal(pnl))
+                .bind(now_ist())
+                .execute(&mut *conn)
+                .await?;
+            }
+            Some(id) => {
+                sqlx::query(
+                    "UPDATE holdings SET last_price = $2::numeric, last_price_at = $3, \
+                     unrealised_pnl = $4::numeric, kite_synced = true, kite_synced_at = $3, \
+                     updated_at = $5 WHERE id = $1",
+                )
+                .bind(id)
+                .bind(exact_decimal(last_price))
+                .bind(synced_at)
+                .bind(exact_decimal(pnl))
+                .bind(now_ist())
+                .execute(&mut *conn)
+                .await?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `_upsert_positions`: open positions (quantity ≠ 0) update the price of an existing holding;
+/// their instrument is created if unknown.
+async fn upsert_positions(
+    conn: &mut PgConnection,
+    positions: &[Value],
+    synced_at: NaiveDateTime,
+) -> AppResult<()> {
+    for p in positions {
+        if number(p, "quantity")? == 0.0 {
+            continue;
+        }
+        let isin = isin_field(p)?;
+        let symbol = text_field(p, "tradingsymbol", "")?;
+        let exchange = text_field(p, "exchange", "NSE")?;
+        let last_price = number(p, "last_price")?;
+        let instrument_id = find_instrument(conn, isin, symbol, exchange, "STOCK").await?;
+        sqlx::query(
+            "UPDATE holdings SET last_price = $2::numeric, last_price_at = $3, updated_at = $4 \
+             WHERE instrument_id = $1",
+        )
+        .bind(instrument_id)
+        .bind(exact_decimal(last_price))
+        .bind(synced_at)
+        .bind(now_ist())
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -214,6 +484,54 @@ mod tests {
             None
         );
         assert_eq!(token_problem(&config(Some("t"), None), now), None);
+    }
+
+    #[test]
+    fn instrument_type_from_kite_row() {
+        use serde_json::json;
+        for (row, expected) in [
+            (
+                json!({"isin": "INF204KB17I5", "tradingsymbol": "GOLDBEES"}),
+                "ETF",
+            ),
+            (
+                json!({"isin": "", "tradingsymbol": "sgbfeb32iv-gb"}),
+                "BOND",
+            ),
+            (json!({"tradingsymbol": "734GS2064"}), "BOND"),
+            (json!({"isin": null, "tradingsymbol": "XYZ-GB"}), "BOND"),
+            (
+                json!({"isin": "INE002A01018", "tradingsymbol": "RELIANCE"}),
+                "STOCK",
+            ),
+            (json!({}), "STOCK"),
+        ] {
+            assert_eq!(kite_instrument_type(&row), expected, "{row}");
+        }
+    }
+
+    #[test]
+    fn discrepancy_summary_counts_in_python_order() {
+        let d = |kind| KiteDiscrepancy {
+            kind,
+            symbol: "X".into(),
+            isin: "I".into(),
+            kite_qty: None,
+            local_qty: None,
+        };
+        assert_eq!(
+            discrepancy_summary(&[
+                d("quantity_mismatch"),
+                d("new_on_kite"),
+                d("quantity_mismatch"),
+                d("missing_from_kite"),
+            ]),
+            "Out of sync: 1 new on Kite, 1 missing from Kite, 2 quantity mismatch(es)"
+        );
+        assert_eq!(
+            discrepancy_summary(&[d("new_on_kite")]),
+            "Out of sync: 1 new on Kite"
+        );
     }
 
     #[test]

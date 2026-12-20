@@ -6,6 +6,7 @@
 - The Rust backend has a Kite Connect client (token exchange, holdings, positions, quotes, instruments dump, historical candles) with httpx-compatible error messages. (2026-12-20-23-46-24)
 - The Kite client is tested against a wiremock Kite serving synthetic Kite Connect payloads. (2026-12-20-23-46-54)
 - The Rust backend now serves the Kite config, status and login callback routes. (2026-12-20-23-47-52)
+- The Rust backend now serves Kite holdings sync with reconciliation against local holdings. (2026-12-20-23-48-26)
 
 ## 2026-12-20-22-33-08 — Rust backend stage 5: holdings and trade import
 - The Rust backend has the FIFO holdings ledger and serves the quantity-discrepancy check. (2026-12-20-22-33-08)

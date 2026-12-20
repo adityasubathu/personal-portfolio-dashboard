@@ -17,6 +17,10 @@ pub enum AppError {
     Upstream(String),
     #[error("{0}")]
     Internal(String),
+    /// 400 with body `{"error": msg}`: a Python `ValueError` answered with
+    /// `JSONResponse({"error": str(e)}, status_code=400)`.
+    #[error("{0}")]
+    Invalid(String),
 }
 
 impl AppError {
@@ -28,6 +32,7 @@ impl AppError {
             Self::Unprocessable(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Upstream(_) => StatusCode::BAD_GATEWAY,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Invalid(_) => StatusCode::BAD_REQUEST,
         }
     }
 }
@@ -38,7 +43,11 @@ impl IntoResponse for AppError {
         if status == StatusCode::INTERNAL_SERVER_ERROR {
             tracing::error!(error = %self, "internal error");
         }
-        (status, Json(json!({ "detail": self.to_string() }))).into_response()
+        let body = match &self {
+            Self::Invalid(message) => json!({ "error": message }),
+            _ => json!({ "detail": self.to_string() }),
+        };
+        (status, Json(body)).into_response()
     }
 }
 
