@@ -460,7 +460,7 @@ async def seed_demo_data(db: AsyncSession) -> None:
         ph_rows = [
             {
                 "instrument_id": instr.id,
-                "price_date": r["date"],
+                "price_date": date.fromisoformat(r["date"]),
                 "open": r.get("open"),
                 "high": r.get("high"),
                 "low": r.get("low"),
@@ -491,7 +491,7 @@ async def seed_demo_data(db: AsyncSession) -> None:
         rows = _load_json(os.path.join(_NAV_DIR, f"{isin}.json"))
         if not rows:
             continue
-        nh_rows = [{"instrument_id": instr.id, "nav_date": r["date"], "nav": r["nav"]} for r in rows]
+        nh_rows = [{"instrument_id": instr.id, "nav_date": date.fromisoformat(r["date"]), "nav": r["nav"]} for r in rows]
         if nh_rows:
             stmt = pg_insert(NavHistory).values(nh_rows).on_conflict_do_nothing(
                 constraint="uq_nav_history_instr_date"
@@ -518,9 +518,6 @@ async def seed_demo_data(db: AsyncSession) -> None:
                 category=cat,
                 isin=holding_isin,
                 **levels,
-            ).on_conflict_do_update(
-                constraint="uq_mf_breakdown_scheme_name_type",
-                set_={"holdings_pct": pct, "category": cat, "isin": holding_isin, **levels},
             )
             await db.execute(stmt)
             bd_count += 1
