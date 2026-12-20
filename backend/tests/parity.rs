@@ -2462,6 +2462,70 @@ async fn write_parity_kite_history() {
     replay.finish(failures).await;
 }
 
+/// Parses an SSE body into `[{event, data}]`, the `done` data as JSON (comments and pings are
+/// dropped), like `parse_sse` in `gen_kite_history_expected.py`.
+fn parse_sse(body: &str) -> Vec<Value> {
+    let mut events = Vec::new();
+    for block in body.replace("\r\n", "\n").split("\n\n") {
+        let mut name = "message";
+        let mut data = Vec::new();
+        for line in block.split('\n') {
+            if let Some(value) = line.strip_prefix("event: ") {
+                name = value;
+            } else if let Some(value) = line.strip_prefix("data: ") {
+                data.push(value);
+            }
+        }
+        if data.is_empty() {
+            continue;
+        }
+        let payload = data.join("\n");
+        let data = if name == "done" {
+            serde_json::from_str(&payload)
+                .unwrap_or_else(|err| panic!("done data {payload}: {err}"))
+        } else {
+            Value::String(payload)
+        };
+        events.push(serde_json::json!({"event": name, "data": data}));
+    }
+    events
+}
+
+/// Stage 7: `GET /portfolio/fetch-ohlc/stream` with Kite mocked, compared with
+/// `tests/fixtures/kite/fetch_ohlc_expected.json` (recorded from Python by
+/// `gen_kite_history_expected.py`): status, every SSE event in order, and tables.
+#[tokio::test]
+#[ignore]
+async fn write_parity_kite_fetch_ohlc() {
+    let replay = KiteReplay::load("fetch_ohlc_").await;
+    let mut failures = Vec::new();
+    for scenario in replay.scenarios() {
+        let name = scenario["name"].as_str().unwrap();
+        let server = replay.start(&scenario).await;
+        let base = server.uri();
+        let rust = replay.spawn_rust(&base).await;
+        let res = replay
+            .client
+            .get(format!("{rust}{}", scenario["path"].as_str().unwrap()))
+            .send()
+            .await
+            .expect("request failed");
+        let status = res.status().as_u16();
+        let events = parse_sse(&res.text().await.unwrap());
+        let mut got = serde_json::json!({"status": status, "events": events});
+        strip_keys(&mut got, &ignore_keys(&scenario));
+        normalize_recorded(&mut got, Some(&base));
+
+        let mut diffs = Vec::new();
+        let mut want = replay.expected[name].clone();
+        want.as_object_mut().unwrap().remove("tables");
+        compare("$", &want, &got, DEFAULT_TOL, &mut diffs);
+        replay.compare_tables(&scenario, &base, &mut diffs).await;
+        failures.extend(report(name, &diffs));
+    }
+    replay.finish(failures).await;
+}
+
 #[cfg(test)]
 mod compare_tests {
     use super::*;

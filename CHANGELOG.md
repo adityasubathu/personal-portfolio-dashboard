@@ -5,6 +5,7 @@
 - The Rust backend ports the Kite price and index history syncs (token resolution, windowed candle fetch, upsert), ready for stage 8's jobs. (2026-12-21-00-41-57)
 - A parity test replays 9 Kite price/index sync scenarios against a mocked Kite and compares them with results recorded from the Python backend. (2026-12-21-00-43-11)
 - The Rust backend can stream a job's progress as server-sent events and refresh LTPs and XIRR after a price fetch. (2026-12-21-00-43-35)
+- The Rust backend now serves the Fetch OHLC stream; the whole /api/v1/portfolio router is Rust. (2026-12-21-00-44-50)
 
 ## 2026-12-20-23-44-30 — Rust backend stage 6: Kite core, USD/INR, manual assets
 - The Rust backend now serves the manual-assets summary (FD values, USD conversion at the stored USD/INR rate). (2026-12-20-23-44-30)

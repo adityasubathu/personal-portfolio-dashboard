@@ -1,0 +1,410 @@
+{
+ "tables": {
+  "instruments": {
+   "sql": "(SELECT tradingsymbol, exchange, instrument_type, name, isin, kite_instrument_token FROM instruments)",
+   "ignore": []
+  },
+  "price_history": {
+   "sql": "(SELECT i.tradingsymbol, p.price_date, p.open, p.high, p.low, p.close FROM price_history p JOIN instruments i ON i.id = p.instrument_id WHERE p.price_date < '2024-07-08' OR p.price_date > '2026-07-07' OR p.price_date IN ('2024-08-05', '2024-10-25', '2024-10-28', '2026-07-06'))",
+   "ignore": []
+  },
+  "price_history_counts": {
+   "sql": "(SELECT i.tradingsymbol, i.exchange, count(*) AS n, min(p.price_date) AS first_date, max(p.price_date) AS last_date FROM price_history p JOIN instruments i ON i.id = p.instrument_id GROUP BY i.tradingsymbol, i.exchange)",
+   "ignore": []
+  },
+  "holdings": {
+   "sql": "(SELECT i.tradingsymbol, h.quantity, h.last_price, h.unrealised_pnl FROM holdings h LEFT JOIN instruments i ON i.id = h.instrument_id)",
+   "ignore": []
+  },
+  "usdinr_rate": {
+   "sql": "(SELECT key, regexp_replace(value_json, '\"fetched_at\": \"[^\"]*\"', '\"fetched_at\": \"?\"') AS value_json FROM app_config WHERE key = 'usdinr_rate')",
+   "ignore": []
+  }
+ },
+ "scenarios": [
+  {
+   "name": "fetch ohlc",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=reliance&start_date=2024-08-01&end_date=30-11-2024",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/738561/day",
+     "status": 200,
+     "file": "hist_reliance.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "instruments",
+    "price_history",
+    "holdings",
+    "usdinr_rate"
+   ]
+  },
+  {
+   "name": "fetch ohlc cached token, open end",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "UPDATE instruments SET kite_instrument_token = 738561 WHERE tradingsymbol = 'RELIANCE'",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=RELIANCE&start_date=2026-12-01&end_date=&skip_token_check=true",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/738561/day",
+     "status": 200,
+     "file": "hist_reliance.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "price_history"
+   ]
+  },
+  {
+   "name": "fetch ohlc skip without cached token",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=INFY&start_date=2024-01-01&end_date=2024-06-30&skip_token_check=1",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/408065/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "instruments",
+    "price_history_counts"
+   ]
+  },
+  {
+   "name": "fetch ohlc three windows",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=PERSISTENT&start_date=2015-01-01&end_date=2024-11-30",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/4701441/day",
+     "status": 200,
+     "file": "hist_generic.json",
+     "query_from": "2015-01-01"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/4701441/day",
+     "status": 200,
+     "file": "hist_window2.json",
+     "query_from": "2019-12-06"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/4701441/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "price_history",
+    "price_history_counts"
+   ]
+  },
+  {
+   "name": "fetch ohlc kite 403",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "UPDATE instruments SET kite_instrument_token = 738561 WHERE tradingsymbol = 'RELIANCE'",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=RELIANCE&start_date=2024-08-01&end_date=2024-11-30",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/738561/day",
+     "status": 403,
+     "file": "error_token.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "price_history_counts"
+   ]
+  },
+  {
+   "name": "fetch ohlc not in dump",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=tataelxsi&start_date=2024-08-01&end_date=2024-11-30",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "instruments"
+   ]
+  },
+  {
+   "name": "fetch ohlc legacy symbol",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "INSERT INTO instruments (tradingsymbol, exchange, instrument_type, name, created_at, updated_at) VALUES ('TATAMOTORS', 'NSE', 'STOCK', 'Tata Motors', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, source, created_at) SELECT id, '2024-03-14', 'BUY', 10, 966.5, 'csv', now() FROM instruments WHERE tradingsymbol = 'TATAMOTORS'",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=TATAMOTORS&start_date=2024-03-01&end_date=2025-12-31",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/884737/day",
+     "status": 200,
+     "file": "hist_tatamotors.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "instruments",
+    "price_history"
+   ]
+  },
+  {
+   "name": "fetch ohlc expired token",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2020-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=RELIANCE&start_date=2024-08-01&end_date=2024-11-30",
+   "upstream": [],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": []
+  },
+  {
+   "name": "fetch ohlc dump down",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=HDFCBANK&start_date=2024-08-01&end_date=2024-11-30",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 500,
+     "file": null
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "instruments"
+   ]
+  },
+  {
+   "name": "fetch ohlc picks the most traded listing",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "INSERT INTO instruments (tradingsymbol, exchange, instrument_type, name, created_at, updated_at) VALUES ('INFY', 'BSE', 'STOCK', 'Infosys BSE', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, source, created_at) SELECT i.id, d, 'BUY', 1, 1500, 'csv', now() FROM instruments i, (VALUES (DATE '2024-05-02'), (DATE '2024-05-03'), (DATE '2024-05-06')) AS v(d) WHERE i.tradingsymbol = 'INFY' AND i.exchange = 'BSE' ORDER BY d",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "path": "/api/v1/portfolio/fetch-ohlc/stream?ticker=INFY&start_date=2024-05-01&end_date=2024-05-31",
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/quote",
+     "status": 200,
+     "file": "quote.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/408065/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    }
+   ],
+   "ignore_keys": [
+    "timestamp"
+   ],
+   "tables": [
+    "instruments",
+    "price_history_counts"
+   ]
+  }
+ ]
+}

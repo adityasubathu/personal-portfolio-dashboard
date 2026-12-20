@@ -10,6 +10,7 @@ use std::time::Duration;
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::Serialize;
+use serde_json::{Value, json};
 use sqlx::{Connection, PgConnection, PgPool};
 use tokio::time::Instant;
 
@@ -928,6 +929,181 @@ pub async fn sync_index_history(
         instruments_synced,
         rows_added,
     })
+}
+
+/// `_resolve_ticker_token`: the instrument's cached token, else its `LEGACY_SERIES` token, else
+/// the dump's token for (symbol, exchange — default NSE), then NSE, then BSE. `Ok(Err(..))` is
+/// the "not found" message; a failed dump download is an error.
+async fn resolve_ticker_token(
+    kite: &KiteClient,
+    instrument: &Instrument,
+) -> AppResult<Result<i64, String>> {
+    if let Some(token) = instrument.kite_instrument_token.filter(|t| *t != 0) {
+        return Ok(Ok(i64::from(token)));
+    }
+    if let Some(legacy) = legacy_series(&symbol_key(instrument.tradingsymbol.as_deref())) {
+        return Ok(Ok(legacy.token));
+    }
+
+    let dump = kite
+        .get_instruments_dump()
+        .await
+        .map_err(AppError::Upstream)?;
+    let symbol = instrument.tradingsymbol.as_deref().unwrap_or("").trim();
+    let preferred = instrument.exchange.as_deref().unwrap_or("NSE").trim();
+    let by_key = tokens_by_symbol_and_exchange(&dump);
+    let lookup = |exchange: &str| {
+        by_key
+            .get(&(symbol.to_string(), exchange.to_string()))
+            .copied()
+    };
+    Ok(
+        first_truthy(&[lookup(preferred), lookup("NSE"), lookup("BSE")])
+            .ok_or_else(|| format!("'{symbol}' not found in Kite's instruments dump")),
+    )
+}
+
+/// `fetch_ohlc_for_ticker`: day candles from Kite for one traded ticker between `start_date`
+/// and `end_date` (default today), written to `price_history`. Problems the user can fix come
+/// back as `{"error": …}` results; a missing config or token, or a failed dump download, is an
+/// error. The result is a JSON object because its shape varies, as in Python.
+pub async fn fetch_ohlc_for_ticker(
+    pool: &PgPool,
+    kite: &KiteClient,
+    ticker: &str,
+    start_date: NaiveDate,
+    end_date: Option<NaiveDate>,
+    skip_token_check: bool,
+    progress: &Progress,
+) -> AppResult<Value> {
+    let ticker_clean = ticker.trim().to_uppercase();
+    if ticker_clean.is_empty() {
+        return Ok(json!({"error": "Ticker is required"}));
+    }
+    let end = end_date.unwrap_or_else(today);
+    if end < start_date {
+        return Ok(json!({
+            "error": format!("End date {} is before start date {}", iso_date(end), iso_date(start_date))
+        }));
+    }
+
+    // The ticker must belong to an instrument with at least one trade.
+    let mut candidates: Vec<Instrument> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {INSTRUMENT_COLUMNS} FROM instruments \
+         WHERE instruments.id IN (SELECT DISTINCT trades.instrument_id FROM trades) \
+         AND upper(instruments.tradingsymbol) = $1"
+    )))
+    .bind(&ticker_clean)
+    .fetch_all(pool)
+    .await?;
+    if candidates.is_empty() {
+        return Ok(json!({
+            "error": format!(
+                "No traded instrument found with ticker '{ticker_clean}'. \
+                 Add a trade for this symbol first, or use manual CSV upload."
+            )
+        }));
+    }
+    // Several listings (e.g. NSE and BSE): the one with the most trades, ties in database order.
+    if candidates.len() > 1 {
+        let ids: Vec<i32> = candidates.iter().map(|c| c.id).collect();
+        let counts: HashMap<Option<i32>, i64> = sqlx::query_as(
+            "SELECT trades.instrument_id, count(*) AS count_1 FROM trades \
+             WHERE trades.instrument_id = ANY($1) GROUP BY trades.instrument_id",
+        )
+        .bind(&ids)
+        .fetch_all(pool)
+        .await?
+        .into_iter()
+        .collect();
+        candidates
+            .sort_by_key(|c| std::cmp::Reverse(counts.get(&Some(c.id)).copied().unwrap_or(0)));
+    }
+    let instrument = &candidates[0];
+    let symbol = instrument.tradingsymbol.as_deref();
+    progress.log(format!(
+        "Instrument: {} (id={})",
+        symbol.unwrap_or("None"),
+        instrument.id
+    ));
+
+    let (config, access_token) = usable_config(pool).await?;
+    let token = match instrument.kite_instrument_token.filter(|t| *t != 0) {
+        Some(token) if skip_token_check => {
+            progress.log(format!("Using cached token {token} (dump check skipped)"));
+            i64::from(token)
+        }
+        _ => {
+            progress.log(if skip_token_check {
+                "No cached token — falling back to Kite dump resolution…"
+            } else {
+                "Resolving instrument token from Kite dump…"
+            });
+            let token = match resolve_ticker_token(kite, instrument).await? {
+                Ok(token) => token,
+                Err(error) => return Ok(json!({"error": error, "symbol": symbol})),
+            };
+            if !has_token(instrument) {
+                store_tokens(&mut *pool.acquire().await?, vec![(instrument.id, token)]).await?;
+            }
+            progress.log(format!("Token resolved: {token}"));
+            token
+        }
+    };
+
+    let candles = match fetch_range(
+        kite,
+        &config.api_key,
+        &access_token,
+        token,
+        start_date,
+        end,
+        progress,
+    )
+    .await
+    {
+        Ok(candles) => candles,
+        Err(error) => {
+            return Ok(json!({
+                "error": format!("Kite fetch failed: {error}"),
+                "symbol": symbol,
+                "requested_start": iso_date(start_date),
+                "requested_end": iso_date(end),
+            }));
+        }
+    };
+
+    let candles = restore_traded_prices(symbol, candles);
+    if candles.is_empty() {
+        return Ok(json!({
+            "symbol": symbol,
+            "isin": instrument.isin,
+            "requested_start": iso_date(start_date),
+            "requested_end": iso_date(end),
+            "rows_added": 0,
+            "rows_in_response": 0,
+            "actual_start": null,
+            "actual_end": null,
+            "no_data": true,
+        }));
+    }
+
+    let mut tx = pool.begin().await?;
+    let rows_added = upsert_candles(&mut tx, instrument.id, &candles).await?;
+    tx.commit().await?;
+    let first = candles.iter().map(|c| c.date).min().map(iso_date);
+    let last = candles.iter().map(|c| c.date).max().map(iso_date);
+    Ok(json!({
+        "symbol": symbol,
+        "isin": instrument.isin,
+        "requested_start": iso_date(start_date),
+        "requested_end": iso_date(end),
+        "rows_added": rows_added,
+        "rows_in_response": candles.len(),
+        "actual_start": first,
+        "actual_end": last,
+        "no_data": false,
+    }))
 }
 
 #[cfg(test)]

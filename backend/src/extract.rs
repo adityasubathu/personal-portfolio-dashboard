@@ -112,7 +112,7 @@ fn parse_float(name: &str, raw: &str) -> AppResult<f64> {
 }
 
 /// pydantic's `bool` from text: `1/0`, `true/false`, `yes/no`, `on/off`, `t/f`, `y/n`, any case.
-fn parse_bool(name: &str, raw: &str) -> AppResult<bool> {
+pub fn parse_bool(name: &str, raw: &str) -> AppResult<bool> {
     match raw.to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" | "t" | "y" => Ok(true),
         "0" | "false" | "no" | "off" | "f" | "n" => Ok(false),

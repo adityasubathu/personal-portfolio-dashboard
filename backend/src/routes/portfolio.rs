@@ -1,15 +1,19 @@
 use axum::extract::{DefaultBodyLimit, State};
+use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{Map, json};
 
 use crate::error::{AppError, AppResult};
-use crate::extract::{Multipart, Query, form_int};
+use crate::extract::{Multipart, Query, form_int, parse_bool};
 use crate::schemas::kite::LtpUpdate;
 use crate::schemas::portfolio::{
     DirectHoldingsResponse, HoldingsQuery, InstrumentListItem, NavPoint, SummaryCards,
 };
 use crate::services::manual_ohlc::{self, IngestResult};
-use crate::services::{holdings_engine, kite_sync, nav_history, portfolio};
+use crate::services::{holdings_engine, kite_historical, kite_sync, nav_history, portfolio};
+use crate::sse::{sse_error, sse_stream};
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -22,6 +26,10 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/v1/portfolio/upload-ohlc",
             post(upload_ohlc).layer(DefaultBodyLimit::disable()),
+        )
+        .route(
+            "/api/v1/portfolio/fetch-ohlc/stream",
+            get(fetch_ohlc_stream),
         )
 }
 
@@ -92,4 +100,59 @@ async fn upload_ohlc(
     Ok(Json(
         manual_ohlc::ingest_csv(&state.pool, instrument_id, &file).await?,
     ))
+}
+
+#[derive(Deserialize)]
+struct FetchOhlcQuery {
+    ticker: String,
+    start_date: String,
+    #[serde(default)]
+    end_date: String,
+    skip_token_check: Option<String>,
+}
+
+/// SSE: Kite candles for one ticker, then an LTP and XIRR refresh. Unparseable dates are a lone
+/// failed `done` event (HTTP 200); a missing `ticker`/`start_date` or a bad flag is a 422.
+async fn fetch_ohlc_stream(
+    State(state): State<AppState>,
+    Query(query): Query<FetchOhlcQuery>,
+) -> AppResult<Response> {
+    let skip_token_check = match query.skip_token_check.as_deref() {
+        Some(raw) => parse_bool("skip_token_check", raw)?,
+        None => false,
+    };
+    let Some(start) = manual_ohlc::parse_date(&query.start_date) else {
+        return Ok(sse_error(format!(
+            "Unrecognised start date: '{}'",
+            query.start_date
+        )));
+    };
+    let mut end = None;
+    if !query.end_date.trim().is_empty() {
+        let Some(parsed) = manual_ohlc::parse_date(&query.end_date) else {
+            return Ok(sse_error(format!(
+                "Unrecognised end date: '{}'",
+                query.end_date
+            )));
+        };
+        end = Some(parsed);
+    }
+
+    Ok(sse_stream(move |progress| async move {
+        let result = kite_historical::fetch_ohlc_for_ticker(
+            &state.pool,
+            &state.kite,
+            &query.ticker,
+            start,
+            end,
+            skip_token_check,
+            &progress,
+        )
+        .await?;
+        let ltp = kite_sync::refresh_ltp_and_xirr(&state.pool, &state.kite, &progress).await?;
+        Ok(Map::from_iter([
+            ("result".to_string(), result),
+            ("ltp".to_string(), json!(ltp)),
+        ]))
+    }))
 }
