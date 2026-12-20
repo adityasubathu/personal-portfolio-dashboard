@@ -6,6 +6,7 @@
 - The Rust backend has the capital-gains tax classification (CII, fund orientation, FY helpers, tax buckets). (2026-12-20-19-19-11)
 - The Rust backend now also ports capital-gains FIFO matching, grandfathering, indexation, set-off and the §112A exemption. (2026-12-20-19-19-25)
 - The Rust backend now serves the Capital Gains page (available FYs and per-FY report). (2026-12-20-19-19-46)
+- The parity harness covers capital gains for every listed FY, NAV history and 18 setup-data cases; README lists the new routes. (2026-12-20-19-21-51)
 
 ## 2026-12-20-18-33-24 — Rust backend stage 3: market sentiment
 - The Rust backend has pandas-exact ports of the EWM and rolling-window kernels and the moving-average and momentum indicators, tested against pandas reference fixtures. (2026-12-20-18-33-24)

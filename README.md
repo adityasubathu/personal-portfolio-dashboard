@@ -75,6 +75,7 @@ The backend is being rewritten from Python to Rust, one group of routes at a tim
 | `GET /api/v1/charts/{instruments,nav-instruments,price/{id},nav/{id}}` | 2 |
 | `GET /api/v1/trades`, `GET /api/v1/trades/imports`, `GET /api/v1/trades/template` | 2 |
 | `GET /api/v1/market-sentiment/{summary,series,breadth,sector-trends}` | 3 |
+| `GET /api/v1/capital-gains/years`, `GET /api/v1/capital-gains/{fy}`, `GET /api/v1/portfolio/nav-history` | 4 |
 
 Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
 
@@ -91,7 +92,7 @@ PYTHON_BACKEND_URL=http://localhost:8001 BIND_ADDR=127.0.0.1:8002 cargo run
 docker compose -f docker-compose.parity.yml up -d --build --wait
 cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored --test-threads=1
 ```
-`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
+`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
 
 ---
 
@@ -109,13 +110,13 @@ portfolio-mac-arm/
 │   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client); lazy PgPool
 │   │   ├── error.rs             # AppError → {"detail": ...}
 │   │   ├── extract.rs           # Path/Query extractors that reject with 422 like FastAPI
-│   │   ├── num.rs / time.rs     # Python-compatible float(), round(), sum() and numpy round(); IST clock and isoformat()
+│   │   ├── num.rs / time.rs     # Python-compatible float(), round(), sum() (incl. the int 0 of an empty sum) and numpy round(); IST clock and isoformat()
 │   │   ├── models/              # sqlx row structs (nullability follows the live schema)
 │   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
-│   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment)
+│   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment, portfolio, capital_gains)
 │   │   ├── services/            # business logic and SQL, one file per Python service/router
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
-│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values)
+│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates)
 ├── app/
 │   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (alembic upgrade + demo seed), router registration
 │   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE

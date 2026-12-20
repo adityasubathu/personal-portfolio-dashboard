@@ -22,8 +22,10 @@ struct ReadCase {
 
 /// One read case per item of `list_path` (fetched from Python): `{id}` in `path` is replaced by
 /// the item's `id`. Instrument ids change on every demo reset, so they cannot be hard-coded.
+/// With `items_key`, the items are the array under that key and are strings used as they are.
 struct ExpandCase {
     list_path: &'static str,
+    items_key: Option<&'static str>,
     path: &'static str,
     rel_tol: f64,
 }
@@ -112,22 +114,42 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/market-sentiment/series?days=0&index=bogus"),
     read("/api/v1/market-sentiment/breadth"),
     read("/api/v1/market-sentiment/sector-trends"),
+    // Stage 4 — capital gains and NAV history
+    read("/api/v1/capital-gains/years"),
+    read("/api/v1/capital-gains/2019-20"),
+    read("/api/v1/capital-gains/2024"),
+    read("/api/v1/capital-gains/%202025-26"),
+    read("/api/v1/capital-gains/+2025-26"),
+    read("/api/v1/capital-gains/abcd"),
+    read("/api/v1/capital-gains/0000-01"),
+    read("/api/v1/capital-gains/9999-00"),
+    read("/api/v1/portfolio/nav-history"),
 ];
 
 const EXPAND_CASES: &[ExpandCase] = &[
     ExpandCase {
         list_path: "/api/v1/charts/instruments",
+        items_key: None,
         path: "/api/v1/charts/price/{id}",
         rel_tol: DEFAULT_TOL,
     },
     ExpandCase {
         list_path: "/api/v1/charts/instruments",
+        items_key: None,
         path: "/api/v1/charts/nav/{id}",
         rel_tol: DEFAULT_TOL,
     },
     ExpandCase {
         list_path: "/api/v1/charts/nav-instruments",
+        items_key: None,
         path: "/api/v1/charts/nav/{id}",
+        rel_tol: DEFAULT_TOL,
+    },
+    // Stage 4 — every FY that /years lists
+    ExpandCase {
+        list_path: "/api/v1/capital-gains/years",
+        items_key: Some("fys"),
+        path: "/api/v1/capital-gains/{id}",
         rel_tol: DEFAULT_TOL,
     },
 ];
@@ -212,8 +234,159 @@ macro_rules! keep_last_rows {
 const NO_INDEX_HISTORY: &[&str] = &["DELETE FROM price_history WHERE instrument_id IN \
      (SELECT id FROM instruments WHERE instrument_type = 'INDEX')"];
 
+/// Stage 4: trades, instruments and closes that reach every capital-gains branch the demo seed
+/// does not: grandfathering with and without a 31 Jan 2018 close, indexation, the §112A cap,
+/// set-off, a missing cost basis, intraday netting, a sell before FY 2020-21, every asset
+/// category, and an instrument whose symbol is empty. The NAV walk then starts in 2016 and
+/// crosses the unit-NAV base date with a Nifty 50 close on the Friday before it.
+const CG_HISTORY: &[&str] = &[
+    "INSERT INTO instruments (tradingsymbol, exchange, instrument_type, name) VALUES \
+     ('LIQUIDBEES', 'NSE', 'ETF', 'Nippon India ETF Liquid BeES'), \
+     ('MULTIASSETX', 'BSE', 'MF', 'ICICI Prudential Multi Asset Fund'), \
+     ('MAGNUMX', 'BSE', 'MF', 'SBI Magnum Fund'), \
+     ('HDFCGOLDX', 'BSE', 'MF', 'HDFC Gold Fund'), \
+     ('', 'NSE', 'STOCK', 'Empty Symbol Ltd')",
+    "INSERT INTO price_history (instrument_id, price_date, close) \
+     SELECT i.id, v.d::date, v.c FROM (VALUES \
+     ('RELIANCE', 'STOCK', '2018-01-31', 950), ('NIFTY 50', 'INDEX', '2022-10-20', 17500), \
+     ('NIFTY 50', 'INDEX', '2022-11-04', 18100), ('NIFTY 50', 'INDEX', '2022-11-07', 18200), \
+     ('NIFTY 50', 'INDEX', '2023-06-01', 18600)) AS v(sym, typ, d, c) \
+     JOIN instruments i ON i.tradingsymbol = v.sym AND i.instrument_type = v.typ",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source) \
+     SELECT i.id, v.d::date, v.t, v.q, v.p, v.b, 'TEST' FROM (VALUES \
+     ('RELIANCE', '2017-06-01', 'BUY', 10, 900, 15), ('RELIANCE', '2019-05-10', 'SELL', 2, 1300, 0), \
+     ('RELIANCE', '2024-03-15', 'SELL', 3, 2900, 12), ('RELIANCE', '2025-02-03', 'SELL', 5, 800, 0), \
+     ('RELIANCE', '2025-11-03', 'SELL', 10, 15000, 20), ('INFY', '2016-03-01', 'BUY', 4, 1100, 0), \
+     ('INFY', '2023-11-20', 'SELL', 4, 1450, 0), ('INFY', '2025-02-20', 'SELL', 3, 1550, 2.5), \
+     ('HDFCBANK', '2026-01-10', 'SELL', 40, 1900, 0), ('CDSL', '2025-03-10', 'BUY', 5, 1700, 0), \
+     ('CDSL', '2025-03-10', 'SELL', 8, 1750, 4), ('GOLDBEES', '2020-05-01', 'BUY', 10, 400, 5), \
+     ('GOLDBEES', '2024-06-01', 'SELL', 4, 600, 0), ('GOLDBEES', '2026-03-01', 'SELL', 9, 700, 3), \
+     ('SILVERIETF', '2025-08-01', 'SELL', 12, 95, 0), \
+     ('INF247L01AP3', '2026-04-15', 'SELL', 200, 90, 0), \
+     ('INF174KA1CK2', '2025-09-01', 'SELL', 100, 180, 0), \
+     ('INF789F01YN0', '2025-12-15', 'SELL', 300, 260, 0), \
+     ('SGBAUG29', '2025-10-01', 'SELL', 1, 7300, 0), \
+     ('LIQUIDBEES', '2021-06-01', 'BUY', 100, 1000, 0), \
+     ('LIQUIDBEES', '2023-01-10', 'SELL', 50, 1000.5, 0), \
+     ('LIQUIDBEES', '2025-07-01', 'SELL', 50, 999, 0), \
+     ('MULTIASSETX', '2021-01-04', 'BUY', 200, 50, 0), \
+     ('MULTIASSETX', '2024-05-02', 'SELL', 100, 70, 0), \
+     ('MULTIASSETX', '2023-06-01', 'BUY', 100, 60, 0), \
+     ('MULTIASSETX', '2024-07-01', 'SELL', 100, 72, 0), \
+     ('MULTIASSETX', '2025-09-15', 'SELL', 100, 75, 0), \
+     ('MAGNUMX', '2022-02-01', 'BUY', 10, 100, 0), ('MAGNUMX', '2022-12-01', 'SELL', 10, 90, 0), \
+     ('HDFCGOLDX', '2022-03-01', 'BUY', 20, 50, 0), ('HDFCGOLDX', '2024-07-23', 'SELL', 20, 65, 0), \
+     ('', '2020-06-01', 'BUY', 1, 10, 0), ('', '2020-12-01', 'SELL', 1, 12, 0)) \
+     AS v(sym, d, t, q, p, b) JOIN instruments i ON i.tradingsymbol = v.sym",
+];
+
+/// Trades with no instrument: `/years` and the NAV walk count them, the capital-gains join drops
+/// them. The NULL brokerage is therefore harmless here.
+const NULL_INSTRUMENT_TRADES: &[&str] = &["INSERT INTO trades \
+     (instrument_id, trade_date, trade_type, quantity, price, brokerage, source) VALUES \
+     (NULL, '2023-05-02', 'BUY', 3, 100, NULL, 'TEST'), \
+     (NULL, '2023-08-01', 'SELL', 1, 120, 0, 'TEST'), \
+     (NULL, '2023-09-01', 'SELL', 5, 130, 0, 'TEST')"];
+
+/// A NULL brokerage on an instrument's trade: Python's `float(None)` fails, so both sides 500.
+const NULL_BROKERAGE: &[&str] =
+    &["UPDATE trades SET brokerage = NULL WHERE id = (SELECT min(id) FROM trades)"];
+
+const NO_TRADES: &[&str] = &["DELETE FROM trades"];
+
 fn write_cases() -> Vec<WriteCase> {
     vec![
+        // Stage 4 — capital gains and NAV history on data the demo seed does not have.
+        get_after_setup(
+            "capital gains years, history",
+            "/api/v1/capital-gains/years",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2019-20, history",
+            "/api/v1/capital-gains/2019-20",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2020-21, history",
+            "/api/v1/capital-gains/2020-21",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2021-22, history",
+            "/api/v1/capital-gains/2021-22",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2022-23, history",
+            "/api/v1/capital-gains/2022-23",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2023-24, history",
+            "/api/v1/capital-gains/2023-24",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2024-25, history",
+            "/api/v1/capital-gains/2024-25",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2025-26, history",
+            "/api/v1/capital-gains/2025-26",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains 2026-27, history",
+            "/api/v1/capital-gains/2026-27",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "nav history, history",
+            "/api/v1/portfolio/nav-history",
+            CG_HISTORY,
+        ),
+        get_after_setup(
+            "capital gains years, trades without instrument",
+            "/api/v1/capital-gains/years",
+            NULL_INSTRUMENT_TRADES,
+        ),
+        get_after_setup(
+            "capital gains 2023-24, trades without instrument",
+            "/api/v1/capital-gains/2023-24",
+            NULL_INSTRUMENT_TRADES,
+        ),
+        get_after_setup(
+            "nav history, trades without instrument",
+            "/api/v1/portfolio/nav-history",
+            NULL_INSTRUMENT_TRADES,
+        ),
+        get_after_setup(
+            "capital gains 2025-26, NULL brokerage (500)",
+            "/api/v1/capital-gains/2025-26",
+            NULL_BROKERAGE,
+        ),
+        get_after_setup(
+            "nav history, NULL brokerage",
+            "/api/v1/portfolio/nav-history",
+            NULL_BROKERAGE,
+        ),
+        get_after_setup(
+            "capital gains years, no trades",
+            "/api/v1/capital-gains/years",
+            NO_TRADES,
+        ),
+        get_after_setup(
+            "capital gains 2025-26, no trades",
+            "/api/v1/capital-gains/2025-26",
+            NO_TRADES,
+        ),
+        get_after_setup(
+            "nav history, no trades",
+            "/api/v1/portfolio/nav-history",
+            NO_TRADES,
+        ),
         // Stage 3 — market sentiment branches the demo data does not reach.
         get_after_setup(
             "sentiment summary without India VIX history",
@@ -543,14 +716,22 @@ async fn read_parity() {
         let (status, list) =
             fetch(client.get(format!("{}{}", target.python, case.list_path))).await;
         assert_eq!(status, 200, "GET {} answered {status}", case.list_path);
-        let items = list.as_array().expect("expand list must be a JSON array");
+        let items = match case.items_key {
+            Some(key) => &list[key],
+            None => &list,
+        };
+        let items = items.as_array().expect("expand list must be a JSON array");
         assert!(
             !items.is_empty(),
             "GET {} returned no items to expand",
             case.list_path
         );
         for item in items {
-            let path = case.path.replace("{id}", &item["id"].to_string());
+            let id = match item {
+                Value::String(raw) => raw.clone(),
+                _ => item["id"].to_string(),
+            };
+            let path = case.path.replace("{id}", &id);
             failures.extend(read_case(&target, &client, &path, case.rel_tol).await);
         }
     }
