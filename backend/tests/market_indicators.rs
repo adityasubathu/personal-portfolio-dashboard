@@ -104,3 +104,84 @@ fn moving_averages_and_momentum_match_pandas_on_demo_nifty50() {
 fn moving_averages_and_momentum_match_pandas_on_synthetic_edge_cases() {
     check_moving_averages_and_momentum("synthetic");
 }
+
+fn check_trend_volatility_and_drawdown(name: &str) {
+    let f = load(name);
+    let close = &f.ohlc.close;
+
+    let adx = mi::adx(&f.ohlc);
+    assert_series(&f, "adx", &adx.adx);
+    assert_series(&f, "plus_di", &adx.plus_di);
+    assert_series(&f, "minus_di", &adx.minus_di);
+    let cross = mi::golden_death_cross(close);
+    assert_eq!(
+        serde_json::json!({
+            "cross_state": cross.cross_state,
+            "days_since_cross": cross.days_since_cross,
+        }),
+        f.expected["golden_death_cross"],
+        "golden_death_cross"
+    );
+    let atr = mi::atr(&f.ohlc);
+    assert_series(&f, "atr", &atr.atr);
+    assert_series(&f, "atr_pct", &atr.atr_pct);
+    let bb = mi::bollinger(close);
+    assert_series(&f, "bb_upper", &bb.upper);
+    assert_series(&f, "bb_mid", &bb.mid);
+    assert_series(&f, "bb_lower", &bb.lower);
+    assert_series(&f, "bb_bw", &bb.bandwidth);
+    assert_series(&f, "bb_pct_b", &bb.pct_b);
+    assert_series(
+        &f,
+        "rolling_volatility_20",
+        &mi::rolling_volatility(close, 20),
+    );
+    assert_series(
+        &f,
+        "rolling_volatility_60",
+        &mi::rolling_volatility(close, 60),
+    );
+    assert_eq!(
+        mi::volatility_percentile(close, 60).map(Value::from),
+        Some(f.expected["volatility_percentile_60"].clone()),
+        "volatility_percentile_60"
+    );
+    assert_series(
+        &f,
+        "drawdown_from_recent_high_60",
+        &mi::drawdown_from_recent_high(close, 60),
+    );
+    assert_series(
+        &f,
+        "drawdown_from_recent_high_252",
+        &mi::drawdown_from_recent_high(close, 252),
+    );
+    let dd = mi::max_drawdown_and_underwater(close);
+    assert_eq!(
+        serde_json::json!({
+            "max_drawdown": dd.max_drawdown,
+            "current_drawdown": dd.current_drawdown,
+            "underwater_days": dd.underwater_days,
+        }),
+        f.expected["max_drawdown_and_underwater"],
+        "max_drawdown_and_underwater"
+    );
+    assert_series(&f, "gap_pct", &mi::gap_pct(&f.ohlc));
+    for window in [5, 21, 63, 252] {
+        assert_series(
+            &f,
+            &format!("rolling_return_{window}"),
+            &mi::rolling_return(close, window),
+        );
+    }
+}
+
+#[test]
+fn trend_volatility_and_drawdown_match_pandas_on_demo_nifty50() {
+    check_trend_volatility_and_drawdown("demo");
+}
+
+#[test]
+fn trend_volatility_and_drawdown_match_pandas_on_synthetic_edge_cases() {
+    check_trend_volatility_and_drawdown("synthetic");
+}
