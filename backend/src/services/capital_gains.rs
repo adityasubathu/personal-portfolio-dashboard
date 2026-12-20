@@ -9,10 +9,15 @@
 //!   `max(cost, min(FMV on 31 Jan 2018, sale value))` as cost.
 //! - CII is frozen at 2024-25.
 
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::LazyLock;
 
 use chrono::{Datelike, NaiveDate};
 use regex::Regex;
+
+use crate::num::{py_round, py_sum};
+use crate::schemas::capital_gains::{AttentionItem, GainBucket, IntradayInfo};
+use crate::time::iso_date;
 
 /// Cost Inflation Index by FY.
 const CII: [(&str, i64); 24] = [
@@ -176,6 +181,330 @@ pub fn classify_lot(
         }
         _ => "unknown_mf_slab",
     }
+}
+
+const GRANDFATHERING_CUTOFF: NaiveDate = NaiveDate::from_ymd_opt(2018, 2, 1).unwrap();
+
+/// Display label and headline rate per tax bucket. Short/long and §112A membership come from
+/// `STCG_KEYS`, `LTCG_KEYS` and `KEYS_112A`.
+const BUCKET_META: [(&str, &str, Option<f64>); 9] = [
+    ("equity_stcg_15", "Equity STCG (15%) §111A", Some(15.0)),
+    ("equity_stcg_20", "Equity STCG (20%) §111A", Some(20.0)),
+    ("equity_ltcg_10", "Equity LTCG (10%) §112A", Some(10.0)),
+    ("equity_ltcg_125", "Equity LTCG (12.5%) §112A", Some(12.5)),
+    ("debt_slab", "Debt / Non-Equity — Slab rate", None),
+    ("hybrid_stcg_slab", "Hybrid/Specified MF — Slab rate", None),
+    (
+        "hybrid_ltcg_20_indexed",
+        "Hybrid/Specified MF LTCG (20% + indexation)",
+        Some(20.0),
+    ),
+    (
+        "hybrid_ltcg_125",
+        "Hybrid/Specified MF LTCG (12.5%)",
+        Some(12.5),
+    ),
+    (
+        "unknown_mf_slab",
+        "Unclassified MF — Slab (conservative)",
+        None,
+    ),
+];
+
+const STCG_KEYS: [&str; 5] = [
+    "equity_stcg_15",
+    "equity_stcg_20",
+    "debt_slab",
+    "hybrid_stcg_slab",
+    "unknown_mf_slab",
+];
+const LTCG_KEYS: [&str; 4] = [
+    "equity_ltcg_10",
+    "equity_ltcg_125",
+    "hybrid_ltcg_20_indexed",
+    "hybrid_ltcg_125",
+];
+const KEYS_112A: [&str; 2] = ["equity_ltcg_10", "equity_ltcg_125"];
+
+const MISSING_COST_BASIS_REASON: &str = "Sell exceeds tracked buys — position likely predates \
+     tradebook import or a corporate action (split/bonus) is untracked.";
+
+/// Python's `min(a, b)`: `a` unless `b < a`.
+fn py_min(a: f64, b: f64) -> f64 {
+    if b < a { b } else { a }
+}
+
+/// Python's `max(a, b)`: `a` unless `b > a`.
+fn py_max(a: f64, b: f64) -> f64 {
+    if b > a { b } else { a }
+}
+
+/// One trade as `_fifo_match` sees it (floats already converted).
+#[derive(Debug, Clone)]
+pub struct CgTrade {
+    pub trade_date: NaiveDate,
+    pub trade_type: String,
+    pub quantity: f64,
+    pub price: f64,
+    pub brokerage: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RealizedLot {
+    pub symbol: String,
+    pub name: Option<String>,
+    pub asset_category: &'static str,
+    pub buy_date: NaiveDate,
+    pub sell_date: NaiveDate,
+    pub qty: f64,
+    /// Effective cost after grandfathering and indexation.
+    pub buy_value: f64,
+    pub sell_value: f64,
+    /// Apportioned brokerage, buy side plus sell side.
+    pub expenses: f64,
+    pub gain: f64,
+    pub holding_days: i64,
+    pub tax_bucket: &'static str,
+    pub flags: Vec<&'static str>,
+}
+
+struct BuySlot {
+    trade_date: NaiveDate,
+    qty_remaining: f64,
+    price: f64,
+    brokerage_per_unit: f64,
+}
+
+/// FIFO-match one instrument's trades (ordered by date, id). Same-day buys and sells net off
+/// as intraday first; the net buy joins the queue and the net sell consumes it. A sell beyond
+/// the queue becomes a `missing_cost_basis` attention item.
+pub fn fifo_match(
+    sorted_trades: &[CgTrade],
+    symbol: &str,
+    name: Option<&str>,
+    asset_category: &'static str,
+    fmv_jan2018: Option<f64>,
+) -> (Vec<RealizedLot>, Vec<AttentionItem>, IntradayInfo) {
+    let mut by_date: BTreeMap<NaiveDate, Vec<&CgTrade>> = BTreeMap::new();
+    for t in sorted_trades {
+        by_date.entry(t.trade_date).or_default().push(t);
+    }
+
+    let mut intraday_trade_count = 0_i64;
+    let mut intraday_pnl = 0.0_f64;
+    let mut buy_queue: VecDeque<BuySlot> = VecDeque::new();
+    let mut realized = Vec::new();
+    let mut attention = Vec::new();
+
+    for (d, day) in by_date {
+        let buys: Vec<&CgTrade> = day
+            .iter()
+            .copied()
+            .filter(|t| t.trade_type == "BUY")
+            .collect();
+        let sells: Vec<&CgTrade> = day
+            .iter()
+            .copied()
+            .filter(|t| t.trade_type == "SELL")
+            .collect();
+        let value_sum = |ts: &[&CgTrade]| py_sum(ts.iter().map(|t| t.quantity * t.price));
+
+        let total_buy_qty = py_sum(buys.iter().map(|t| t.quantity));
+        let total_sell_qty = py_sum(sells.iter().map(|t| t.quantity));
+        let intra_qty = py_min(total_buy_qty, total_sell_qty);
+
+        if intra_qty > 1e-6 {
+            intraday_trade_count += (buys.len() + sells.len()) as i64;
+            let avg_buy_p = if total_buy_qty != 0.0 {
+                value_sum(&buys) / total_buy_qty
+            } else {
+                0.0
+            };
+            let avg_sell_p = if total_sell_qty != 0.0 {
+                value_sum(&sells) / total_sell_qty
+            } else {
+                0.0
+            };
+            intraday_pnl += intra_qty * (avg_sell_p - avg_buy_p);
+        }
+
+        let net_buy_qty = total_buy_qty - intra_qty;
+        if net_buy_qty > 1e-6 && !buys.is_empty() {
+            buy_queue.push_back(BuySlot {
+                trade_date: d,
+                qty_remaining: net_buy_qty,
+                price: value_sum(&buys) / total_buy_qty,
+                brokerage_per_unit: py_sum(buys.iter().map(|t| t.brokerage)) / total_buy_qty,
+            });
+        }
+
+        let net_sell_qty = total_sell_qty - intra_qty;
+        if net_sell_qty < 1e-6 {
+            continue;
+        }
+        let avg_sell_price = value_sum(&sells) / total_sell_qty;
+        let avg_sell_brok = py_sum(sells.iter().map(|t| t.brokerage)) / total_sell_qty;
+
+        let mut qty_to_match = net_sell_qty;
+        while qty_to_match > 1e-6 {
+            let Some(front) = buy_queue.front_mut() else {
+                attention.push(AttentionItem {
+                    symbol: symbol.to_string(),
+                    name: name.map(str::to_string),
+                    asset_category: asset_category.to_string(),
+                    sell_date: iso_date(d),
+                    qty: py_round(qty_to_match, 6),
+                    sell_value: py_round(qty_to_match * avg_sell_price, 2),
+                    flags: vec!["missing_cost_basis".to_string()],
+                    reason: MISSING_COST_BASIS_REASON.to_string(),
+                });
+                break;
+            };
+
+            let matched = py_min(qty_to_match, front.qty_remaining);
+            let raw_buy_value = matched * front.price;
+            let sell_value = matched * avg_sell_price;
+            let expenses = matched * (front.brokerage_per_unit + avg_sell_brok);
+            let mut flags = Vec::new();
+
+            let mut effective_buy_value = raw_buy_value;
+            let months = holding_months(front.trade_date, d);
+            if asset_category == "equity"
+                && front.trade_date < GRANDFATHERING_CUTOFF
+                && months >= 12
+            {
+                if let Some(fmv) = fmv_jan2018 {
+                    let fmv_portion = matched * fmv;
+                    let lower_of = py_min(fmv_portion, sell_value);
+                    effective_buy_value = py_max(raw_buy_value, lower_of);
+                    if effective_buy_value != raw_buy_value {
+                        flags.push("grandfathered");
+                    }
+                } else {
+                    flags.push("grandfathering_fmv_unavailable");
+                }
+            }
+
+            let tax_bucket = classify_lot(asset_category, front.trade_date, d);
+            if tax_bucket == "hybrid_ltcg_20_indexed" {
+                let buy_cii = cii(&date_to_fy(front.trade_date)).unwrap_or(100);
+                let sell_cii = cii(&date_to_fy(d)).unwrap_or(363);
+                effective_buy_value *= sell_cii as f64 / buy_cii as f64;
+            }
+
+            let gain = sell_value - effective_buy_value - expenses;
+            realized.push(RealizedLot {
+                symbol: symbol.to_string(),
+                name: name.map(str::to_string),
+                asset_category,
+                buy_date: front.trade_date,
+                sell_date: d,
+                qty: matched,
+                buy_value: effective_buy_value,
+                sell_value,
+                expenses,
+                gain,
+                holding_days: (d - front.trade_date).num_days(),
+                tax_bucket,
+                flags,
+            });
+
+            front.qty_remaining -= matched;
+            if front.qty_remaining < 1e-6 {
+                buy_queue.pop_front();
+            }
+            qty_to_match -= matched;
+        }
+    }
+
+    let intraday = IntradayInfo {
+        trades: intraday_trade_count,
+        pnl: py_round(intraday_pnl, 2),
+    };
+    (realized, attention, intraday)
+}
+
+/// Per-bucket taxable amounts after set-off and the §112A exemption. `bucket_gains` is in
+/// first-seen order, which is also the output order.
+///
+/// Set-off: STCL against STCG, the rest of STCL against LTCG, LTCL against LTCG. The §112A
+/// exemption (₹1,25,000 from FY 2024-25, ₹1,00,000 before) applies to the equity share of the
+/// LTCG left after set-off.
+pub fn apply_setoff(bucket_gains: &[(&str, f64)], fy: &str) -> Vec<GainBucket> {
+    let limit_112a = if fy >= "2024-25" {
+        125_000.0
+    } else {
+        100_000.0
+    };
+    let sum_where = |keys: &[&str], positive: bool| {
+        py_sum(
+            bucket_gains
+                .iter()
+                .filter(|(k, v)| keys.contains(k) && if positive { *v > 0.0 } else { *v < 0.0 })
+                .map(|(_, v)| *v),
+        )
+    };
+
+    let total_stcg = sum_where(&STCG_KEYS, true);
+    let total_stcl = sum_where(&STCG_KEYS, false).abs();
+    let total_ltcg = sum_where(&LTCG_KEYS, true);
+    let total_ltcl = sum_where(&LTCG_KEYS, false).abs();
+
+    let stcl_on_stcg = py_min(total_stcl, total_stcg);
+    let remaining_stcl = total_stcl - stcl_on_stcg;
+    let available_ltcg = py_max(0.0, total_ltcg - total_ltcl);
+    let stcl_on_ltcg = py_min(remaining_stcl, available_ltcg);
+    let remaining_ltcg_after_all = py_max(0.0, available_ltcg - stcl_on_ltcg);
+
+    let net_112a = sum_where(&KEYS_112A, true);
+    let fraction_112a = if total_ltcg > 0.0 {
+        net_112a / total_ltcg
+    } else {
+        0.0
+    };
+    let exemption = py_min(limit_112a, remaining_ltcg_after_all * fraction_112a);
+
+    let mut result = Vec::new();
+    for (key, gross_gain) in bucket_gains {
+        let (key, gross_gain) = (*key, *gross_gain);
+        if gross_gain == 0.0 {
+            continue;
+        }
+        let (label, rate) = BUCKET_META
+            .iter()
+            .find(|(k, _, _)| *k == key)
+            .map_or((key, None), |(_, label, rate)| (*label, *rate));
+
+        let mut setoff_applied = 0.0;
+        let mut exemption_applied = 0.0;
+        if gross_gain > 0.0 {
+            if STCG_KEYS.contains(&key) && total_stcg > 0.0 {
+                setoff_applied = stcl_on_stcg * (gross_gain / total_stcg);
+            } else if KEYS_112A.contains(&key) && net_112a > 0.0 {
+                exemption_applied = exemption * (gross_gain / net_112a);
+                setoff_applied = if total_ltcg > 0.0 {
+                    (total_ltcl + stcl_on_ltcg) * (gross_gain / total_ltcg)
+                } else {
+                    0.0
+                };
+            } else if LTCG_KEYS.contains(&key) && total_ltcg > 0.0 {
+                setoff_applied = (total_ltcl + stcl_on_ltcg) * (gross_gain / total_ltcg);
+            }
+        }
+
+        let taxable = py_max(0.0, gross_gain - setoff_applied - exemption_applied);
+        result.push(GainBucket {
+            key: key.to_string(),
+            label: label.to_string(),
+            gross_gain: py_round(gross_gain, 2),
+            setoff_applied: py_round(setoff_applied, 2),
+            exemption_applied: py_round(exemption_applied, 2),
+            taxable: py_round(taxable, 2),
+            rate,
+            est_tax: rate.map(|r| py_round(taxable * r / 100.0, 2)),
+        });
+    }
+    result
 }
 
 #[cfg(test)]
@@ -462,5 +791,274 @@ mod tests {
             o(Some("ICICI Prudential Multi Asset Fund"), None),
             "hybrid_mf"
         );
+    }
+
+    fn trade(trade_date: &str, trade_type: &str, qty: f64, price: f64, brokerage: f64) -> CgTrade {
+        CgTrade {
+            trade_date: date(trade_date),
+            trade_type: trade_type.into(),
+            quantity: qty,
+            price,
+            brokerage,
+        }
+    }
+
+    fn realized(
+        trades: &[CgTrade],
+        category: &'static str,
+        fmv: Option<f64>,
+    ) -> (Vec<RealizedLot>, Vec<AttentionItem>, IntradayInfo) {
+        fifo_match(trades, "TEST", None, category, fmv)
+    }
+
+    fn approx(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-6 * b.abs().max(1e-12)
+    }
+
+    #[test]
+    fn fifo_simple_buy_sell() {
+        let trades = [
+            trade("2023-01-01", "BUY", 10.0, 100.0, 0.0),
+            trade("2024-02-01", "SELL", 10.0, 150.0, 0.0),
+        ];
+        let (lots, _, intraday) = realized(&trades, "equity", None);
+        assert_eq!(lots.len(), 1);
+        assert_eq!(lots[0].qty, 10.0);
+        assert!(approx(lots[0].buy_value, 1000.0));
+        assert!(approx(lots[0].sell_value, 1500.0));
+        assert!(approx(lots[0].gain, 500.0));
+        assert_eq!(lots[0].tax_bucket, "equity_ltcg_10");
+        assert_eq!(intraday.trades, 0);
+    }
+
+    #[test]
+    fn fifo_partial_lot() {
+        let trades = [
+            trade("2023-01-01", "BUY", 10.0, 100.0, 0.0),
+            trade("2024-02-01", "SELL", 4.0, 150.0, 0.0),
+        ];
+        let (lots, _, _) = realized(&trades, "equity", None);
+        assert_eq!(lots.len(), 1);
+        assert!(approx(lots[0].qty, 4.0));
+        assert!(approx(lots[0].buy_value, 400.0));
+        assert!(approx(lots[0].gain, 200.0));
+    }
+
+    #[test]
+    fn fifo_multi_lot_sell() {
+        let trades = [
+            trade("2022-01-01", "BUY", 5.0, 100.0, 0.0),
+            trade("2023-06-01", "BUY", 5.0, 120.0, 0.0),
+            trade("2024-02-01", "SELL", 8.0, 150.0, 0.0),
+        ];
+        let (lots, _, _) = realized(&trades, "equity", None);
+        assert_eq!(lots.len(), 2);
+        assert!(approx(lots[0].qty, 5.0));
+        assert!(approx(lots[0].buy_value, 500.0));
+        assert!(approx(lots[1].qty, 3.0));
+        assert!(approx(lots[1].buy_value, 360.0));
+    }
+
+    #[test]
+    fn fifo_missing_cost_basis() {
+        let trades = [trade("2024-02-01", "SELL", 10.0, 150.0, 0.0)];
+        let (lots, attention, _) = realized(&trades, "equity", None);
+        assert!(lots.is_empty());
+        assert_eq!(attention.len(), 1);
+        assert_eq!(attention[0].flags, ["missing_cost_basis"]);
+        assert_eq!(attention[0].sell_date, "2024-02-01");
+        assert_eq!(attention[0].qty, 10.0);
+        assert_eq!(attention[0].sell_value, 1500.0);
+    }
+
+    #[test]
+    fn fifo_brokerage_apportioned() {
+        let trades = [
+            trade("2023-01-01", "BUY", 10.0, 100.0, 20.0),
+            trade("2024-02-01", "SELL", 10.0, 150.0, 30.0),
+        ];
+        let (lots, _, _) = realized(&trades, "equity", None);
+        assert!(approx(lots[0].expenses, 50.0));
+        assert!(approx(lots[0].gain, 450.0));
+    }
+
+    #[test]
+    fn fifo_intraday_detection() {
+        let trades = [
+            trade("2024-01-01", "BUY", 10.0, 100.0, 0.0),
+            trade("2024-01-01", "SELL", 10.0, 110.0, 0.0),
+        ];
+        let (lots, _, intraday) = realized(&trades, "equity", None);
+        assert!(lots.is_empty());
+        assert_eq!(intraday.trades, 2);
+        assert!(approx(intraday.pnl, 100.0));
+    }
+
+    #[test]
+    fn fifo_intraday_partial_then_fifo() {
+        let trades = [
+            trade("2024-01-01", "BUY", 10.0, 100.0, 0.0),
+            trade("2024-01-01", "SELL", 6.0, 110.0, 0.0),
+            trade("2024-08-01", "SELL", 4.0, 120.0, 0.0),
+        ];
+        let (lots, _, intraday) = realized(&trades, "equity", None);
+        assert_eq!(intraday.trades, 2);
+        assert_eq!(lots.len(), 1);
+        assert!(approx(lots[0].qty, 4.0));
+        assert!(approx(lots[0].sell_value, 480.0));
+    }
+
+    fn one_share(buy: &str, buy_price: f64, sell: &str, sell_price: f64) -> [CgTrade; 2] {
+        [
+            trade(buy, "BUY", 1.0, buy_price, 0.0),
+            trade(sell, "SELL", 1.0, sell_price, 0.0),
+        ]
+    }
+
+    #[test]
+    fn grandfathering_rules() {
+        let trades = [
+            trade("2018-02-01", "BUY", 10.0, 100.0, 0.0),
+            trade("2024-01-01", "SELL", 10.0, 200.0, 0.0),
+        ];
+        let (lots, _, _) = realized(&trades, "equity", None);
+        assert!(!lots[0].flags.contains(&"grandfathered"));
+
+        let (lots, _, _) = realized(
+            &one_share("2017-06-01", 100.0, "2024-01-01", 200.0),
+            "equity",
+            Some(150.0),
+        );
+        assert!(approx(lots[0].buy_value, 150.0));
+        assert!(approx(lots[0].gain, 50.0));
+        assert!(lots[0].flags.contains(&"grandfathered"));
+
+        let (lots, _, _) = realized(
+            &one_share("2017-06-01", 100.0, "2024-01-01", 200.0),
+            "equity",
+            Some(250.0),
+        );
+        assert!(approx(lots[0].buy_value, 200.0));
+        assert!(lots[0].gain.abs() < 1e-9);
+
+        let (lots, _, _) = realized(
+            &one_share("2017-06-01", 180.0, "2024-01-01", 200.0),
+            "equity",
+            Some(150.0),
+        );
+        assert!(approx(lots[0].buy_value, 180.0));
+
+        let (lots, _, _) = realized(
+            &one_share("2017-06-01", 100.0, "2024-01-01", 200.0),
+            "equity",
+            None,
+        );
+        assert!(lots[0].flags.contains(&"grandfathering_fmv_unavailable"));
+
+        let (lots, _, _) = realized(
+            &one_share("2017-06-01", 100.0, "2018-03-01", 200.0),
+            "equity",
+            Some(300.0),
+        );
+        assert!(!lots[0].flags.contains(&"grandfathered"));
+    }
+
+    #[test]
+    fn hybrid_indexation() {
+        let trades = one_share("2020-04-01", 1000.0, "2024-04-01", 1400.0);
+        let (lots, _, _) = fifo_match(&trades, "GOLDFUND", None, "gold_mf", None);
+        assert_eq!(lots[0].tax_bucket, "hybrid_ltcg_20_indexed");
+        let expected = 1000.0 * (363.0 / 301.0);
+        assert!((lots[0].buy_value - expected).abs() <= 1e-4 * expected);
+        assert!((lots[0].gain - (1400.0 - expected)).abs() <= 1e-4 * (1400.0 - expected));
+
+        let (lots, _, _) = fifo_match(&trades, "DEBT", None, "debt_mf", None);
+        assert_eq!(lots[0].tax_bucket, "debt_slab");
+        assert!(approx(lots[0].buy_value, 1000.0));
+        assert!(approx(lots[0].gain, 400.0));
+    }
+
+    fn setoff(gains: &[(&str, f64)], fy: &str) -> Vec<GainBucket> {
+        apply_setoff(gains, fy)
+    }
+
+    fn bucket<'a>(buckets: &'a [GainBucket], key: &str) -> &'a GainBucket {
+        buckets.iter().find(|b| b.key == key).unwrap()
+    }
+
+    #[test]
+    fn setoff_rules() {
+        let r = setoff(
+            &[("equity_stcg_20", 10_000.0), ("equity_stcg_15", -4_000.0)],
+            "2024-25",
+        );
+        assert!((bucket(&r, "equity_stcg_20").taxable - 6_000.0).abs() <= 1.0);
+        assert_eq!(bucket(&r, "equity_stcg_15").taxable, 0.0);
+
+        let r = setoff(
+            &[("equity_stcg_20", -5_000.0), ("hybrid_ltcg_125", 200_000.0)],
+            "2024-25",
+        );
+        assert!((bucket(&r, "hybrid_ltcg_125").taxable - 195_000.0).abs() <= 1.0);
+
+        let r = setoff(
+            &[
+                ("hybrid_ltcg_20_indexed", -5_000.0),
+                ("equity_stcg_15", 10_000.0),
+                ("hybrid_ltcg_125", 50_000.0),
+            ],
+            "2024-25",
+        );
+        assert!(approx(bucket(&r, "equity_stcg_15").taxable, 10_000.0));
+        assert!((bucket(&r, "hybrid_ltcg_125").taxable - 45_000.0).abs() <= 100.0);
+    }
+
+    #[test]
+    fn exemption_112a_rules() {
+        let r = setoff(&[("equity_ltcg_125", 200_000.0)], "2024-25");
+        assert!(approx(
+            bucket(&r, "equity_ltcg_125").exemption_applied,
+            125_000.0
+        ));
+        assert!(approx(bucket(&r, "equity_ltcg_125").taxable, 75_000.0));
+        assert!(approx(
+            bucket(&r, "equity_ltcg_125").est_tax.unwrap(),
+            9_375.0
+        ));
+
+        let r = setoff(&[("equity_ltcg_10", 200_000.0)], "2023-24");
+        assert!(approx(
+            bucket(&r, "equity_ltcg_10").exemption_applied,
+            100_000.0
+        ));
+        assert!(approx(bucket(&r, "equity_ltcg_10").taxable, 100_000.0));
+
+        let r = setoff(&[("equity_ltcg_125", 50_000.0)], "2024-25");
+        assert!(approx(
+            bucket(&r, "equity_ltcg_125").exemption_applied,
+            50_000.0
+        ));
+        assert_eq!(bucket(&r, "equity_ltcg_125").taxable, 0.0);
+    }
+
+    #[test]
+    fn slab_bucket_has_no_rate_or_tax() {
+        let r = setoff(&[("debt_slab", 50_000.0)], "2024-25");
+        assert_eq!(bucket(&r, "debt_slab").est_tax, None);
+        assert_eq!(bucket(&r, "debt_slab").rate, None);
+    }
+
+    #[test]
+    fn setoff_skips_zero_buckets_and_keeps_input_order() {
+        let r = setoff(
+            &[
+                ("hybrid_ltcg_125", 10.0),
+                ("debt_slab", 0.0),
+                ("equity_stcg_20", 5.0),
+            ],
+            "2024-25",
+        );
+        let keys: Vec<&str> = r.iter().map(|b| b.key.as_str()).collect();
+        assert_eq!(keys, ["hybrid_ltcg_125", "equity_stcg_20"]);
     }
 }

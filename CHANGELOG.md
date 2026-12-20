@@ -4,6 +4,7 @@
 - The Rust backend has a port of the XIRR service (solver, holding-cycle detection, cashflows, stored per-holding XIRR), checked against Python on 419 reference cashflow sets and on the parity database. (2026-12-20-19-18-15)
 - The Rust backend now serves the portfolio NAV history (value, invested, unit NAV and rebased Nifty benchmarks). (2026-12-20-19-18-48)
 - The Rust backend has the capital-gains tax classification (CII, fund orientation, FY helpers, tax buckets). (2026-12-20-19-19-11)
+- The Rust backend now also ports capital-gains FIFO matching, grandfathering, indexation, set-off and the §112A exemption. (2026-12-20-19-19-25)
 
 ## 2026-12-20-18-33-24 — Rust backend stage 3: market sentiment
 - The Rust backend has pandas-exact ports of the EWM and rolling-window kernels and the moving-average and momentum indicators, tested against pandas reference fixtures. (2026-12-20-18-33-24)
