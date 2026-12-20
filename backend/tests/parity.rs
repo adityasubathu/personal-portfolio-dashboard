@@ -96,6 +96,22 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/trades?per_page=201"),
     read("/api/v1/trades?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
     read("/api/v1/trades/imports"),
+    // Stage 3 — market sentiment
+    read("/api/v1/market-sentiment/summary"),
+    read("/api/v1/market-sentiment/summary?index=nifty50"),
+    read("/api/v1/market-sentiment/summary?index=nifty500"),
+    read("/api/v1/market-sentiment/summary?index=bogus"),
+    read("/api/v1/market-sentiment/summary?index="),
+    read("/api/v1/market-sentiment/series"),
+    read("/api/v1/market-sentiment/series?days=0&index=nifty50"),
+    read("/api/v1/market-sentiment/series?days=0&index=nifty500"),
+    read("/api/v1/market-sentiment/series?days=30&index=nifty50"),
+    read("/api/v1/market-sentiment/series?days=252&index=nifty500"),
+    read("/api/v1/market-sentiment/series?days=-5"),
+    read("/api/v1/market-sentiment/series?days=abc"),
+    read("/api/v1/market-sentiment/series?days=0&index=bogus"),
+    read("/api/v1/market-sentiment/breadth"),
+    read("/api/v1/market-sentiment/sector-trends"),
 ];
 
 const EXPAND_CASES: &[ExpandCase] = &[
@@ -157,8 +173,106 @@ fn delete_case(name: &'static str, path: &'static str, tables: &'static [Table])
     }
 }
 
+/// A GET compared after `setup_sql` has trimmed the demo data (no tables snapshotted).
+fn get_after_setup(
+    name: &'static str,
+    path: &'static str,
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::GET,
+        path,
+        body: CaseBody::None,
+        setup_sql,
+        ignore_response_keys: &[],
+        tables: &[],
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// Keeps only the newest `n` price rows of one INDEX instrument.
+macro_rules! keep_last_rows {
+    ($symbol:literal, $n:literal) => {
+        concat!(
+            "DELETE FROM price_history WHERE instrument_id = ",
+            "(SELECT id FROM instruments WHERE tradingsymbol = '",
+            $symbol,
+            "' AND instrument_type = 'INDEX') AND price_date < ",
+            "(SELECT price_date FROM price_history WHERE instrument_id = ",
+            "(SELECT id FROM instruments WHERE tradingsymbol = '",
+            $symbol,
+            "' AND instrument_type = 'INDEX') ORDER BY price_date DESC OFFSET ",
+            stringify!($n),
+            " - 1 LIMIT 1)"
+        )
+    };
+}
+
+const NO_INDEX_HISTORY: &[&str] = &["DELETE FROM price_history WHERE instrument_id IN \
+     (SELECT id FROM instruments WHERE instrument_type = 'INDEX')"];
+
 fn write_cases() -> Vec<WriteCase> {
     vec![
+        // Stage 3 — market sentiment branches the demo data does not reach.
+        get_after_setup(
+            "sentiment summary without India VIX history",
+            "/api/v1/market-sentiment/summary",
+            &["DELETE FROM price_history WHERE instrument_id = \
+               (SELECT id FROM instruments WHERE tradingsymbol = 'INDIA VIX')"],
+        ),
+        get_after_setup(
+            "sentiment summary with 10 VIX rows and 100 Nifty 50 rows",
+            "/api/v1/market-sentiment/summary",
+            &[
+                keep_last_rows!("INDIA VIX", 10),
+                keep_last_rows!("NIFTY 50", 100),
+            ],
+        ),
+        get_after_setup(
+            "sentiment summary with 19 Nifty 50 rows (no data)",
+            "/api/v1/market-sentiment/summary",
+            &[keep_last_rows!("NIFTY 50", 19)],
+        ),
+        get_after_setup(
+            "sentiment series with 100 Nifty 50 rows",
+            "/api/v1/market-sentiment/series?days=0&index=nifty50",
+            &[keep_last_rows!("NIFTY 50", 100)],
+        ),
+        get_after_setup(
+            "breadth with 21 Next 50 rows (no data)",
+            "/api/v1/market-sentiment/breadth",
+            &[keep_last_rows!("NIFTY NEXT 50", 21)],
+        ),
+        get_after_setup(
+            "sector trends with short and missing histories",
+            "/api/v1/market-sentiment/sector-trends",
+            &[
+                keep_last_rows!("NIFTY AUTO", 10),
+                keep_last_rows!("NIFTY BANK", 4),
+                keep_last_rows!("NIFTY 500", 300),
+            ],
+        ),
+        get_after_setup(
+            "sentiment summary without index history",
+            "/api/v1/market-sentiment/summary",
+            NO_INDEX_HISTORY,
+        ),
+        get_after_setup(
+            "sentiment series without index history",
+            "/api/v1/market-sentiment/series?days=0&index=nifty500",
+            NO_INDEX_HISTORY,
+        ),
+        get_after_setup(
+            "breadth without index history",
+            "/api/v1/market-sentiment/breadth",
+            NO_INDEX_HISTORY,
+        ),
+        get_after_setup(
+            "sector trends without index history",
+            "/api/v1/market-sentiment/sector-trends",
+            NO_INDEX_HISTORY,
+        ),
         // Harness self-test: proxied to Python on both sides until stage 6 ports it.
         WriteCase {
             name: "manual-assets cash upsert (harness self-test)",

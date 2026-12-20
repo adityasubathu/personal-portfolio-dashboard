@@ -74,6 +74,7 @@ The backend is being rewritten from Python to Rust, one group of routes at a tim
 | `GET /api/v1/settings/db-info`; `DELETE /api/v1/settings/{trades,price-history,nav-history,mf-breakdown,manual-assets}` | 2 |
 | `GET /api/v1/charts/{instruments,nav-instruments,price/{id},nav/{id}}` | 2 |
 | `GET /api/v1/trades`, `GET /api/v1/trades/imports`, `GET /api/v1/trades/template` | 2 |
+| `GET /api/v1/market-sentiment/{summary,series,breadth,sector-trends}` | 3 |
 
 Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
 
@@ -108,13 +109,13 @@ portfolio-mac-arm/
 │   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client); lazy PgPool
 │   │   ├── error.rs             # AppError → {"detail": ...}
 │   │   ├── extract.rs           # Path/Query extractors that reject with 422 like FastAPI
-│   │   ├── num.rs / time.rs     # Python-compatible float(), round(), sum(); IST clock and isoformat()
+│   │   ├── num.rs / time.rs     # Python-compatible float(), round(), sum() and numpy round(); IST clock and isoformat()
 │   │   ├── models/              # sqlx row structs (nullability follows the live schema)
 │   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
-│   │   ├── routes/              # one file per router (demo, settings, charts, trades)
+│   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment)
 │   │   ├── services/            # business logic and SQL, one file per Python service/router
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
-│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness)
+│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values)
 ├── app/
 │   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (alembic upgrade + demo seed), router registration
 │   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE

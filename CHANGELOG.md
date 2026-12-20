@@ -6,6 +6,7 @@
 - The Rust backend now serves the Market Sentiment summary. (2026-12-20-18-34-08)
 - The Rust backend now serves the Market Sentiment price/indicator series and the market breadth panel. (2026-12-20-18-34-38)
 - The Rust backend now serves the sector trends table; the whole Market Sentiment page is Rust. (2026-12-20-18-34-57)
+- The parity harness covers every Market Sentiment variant, including trimmed-data branches; README lists the new routes. (2026-12-20-18-36-09)
 
 ## 2026-12-20-18-01-30 — Rust backend stage 2: data layer and simple routes
 - Added Python-compatible number and time helpers and FastAPI-style 422 extractors to the Rust backend. (2026-12-20-18-01-30)
