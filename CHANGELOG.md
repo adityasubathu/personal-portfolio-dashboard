@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-20-16-01-45 — Merge partly paid shares in disclosures
-- Fund disclosures now drop a trailing "Partly Paid" (or "Partly Paid Up"), so `Ola Electric Mobility Ltd Partly Paid` merges into Ola Electric and takes its market cap and sector instead of showing as Unclassified Equity. (2026-12-20-16-01-45 · STAGE1)
+- Fund disclosures now drop a trailing "Partly Paid" (or "Partly Paid Up"), so `Ola Electric Mobility Ltd Partly Paid` merges into Ola Electric and takes its market cap and sector instead of showing as Unclassified Equity. (2026-12-20-16-01-45 · e80f2a9)
 
 ## 2026-12-03-17-39-25 — NAV history survives a price-history re-sync
 - Kite prices for ADANIENT, ADANIPOWER, HDFCBANK, INDUSTOWER, ITC, LICI, MOTHERSON, RELIANCE, TATAMOTORS and VEDL are now stored as actually traded, undoing Kite's back-adjustment for later bonuses, splits and demergers, so a full re-sync no longer understates NAV history. (2026-12-03-17-39-25 · fb239a5)
