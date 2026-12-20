@@ -1,4 +1,5 @@
 use rust_decimal::Decimal;
+use serde::Serialize;
 
 /// Python's `float(Decimal)`: the correctly rounded nearest `f64`.
 pub fn to_f64(value: Decimal) -> f64 {
@@ -39,6 +40,24 @@ pub fn py_sum(values: impl IntoIterator<Item = f64>) -> f64 {
         sum += compensation;
     }
     sum
+}
+
+/// A number as Python emits it in JSON: `sum()` over nothing is the int `0` (`0`, not `0.0`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum PyNumber {
+    Int(i64),
+    Float(f64),
+}
+
+/// Python's `round(sum(values), ndigits)` over floats, keeping the int `0` of an empty sum.
+pub fn py_round_sum(values: impl IntoIterator<Item = f64>, ndigits: usize) -> PyNumber {
+    let mut values = values.into_iter().peekable();
+    if values.peek().is_none() {
+        PyNumber::Int(0)
+    } else {
+        PyNumber::Float(py_round(py_sum(values), ndigits))
+    }
 }
 
 #[cfg(test)]
@@ -137,5 +156,13 @@ mod tests {
         for (values, expected) in cases {
             assert_eq!(py_sum(values.iter().copied()), expected, "{values:?}");
         }
+    }
+
+    #[test]
+    fn py_round_sum_keeps_the_int_zero_of_an_empty_sum() {
+        let json = |n: PyNumber| serde_json::to_string(&n).unwrap();
+        assert_eq!(json(py_round_sum([], 2)), "0");
+        assert_eq!(json(py_round_sum([0.0], 2)), "0.0");
+        assert_eq!(json(py_round_sum([0.125, 1.0], 2)), "1.12");
     }
 }
