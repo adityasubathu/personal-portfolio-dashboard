@@ -10,6 +10,7 @@ mod market_sentiment;
 mod portfolio;
 mod settings;
 mod trades;
+mod usdinr;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -21,4 +22,5 @@ pub fn router() -> Router<AppState> {
         .merge(portfolio::router())
         .merge(capital_gains::router())
         .merge(manual_assets::router())
+        .merge(usdinr::router())
 }

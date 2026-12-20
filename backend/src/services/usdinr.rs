@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlx::PgPool;
 
 use crate::error::AppResult;
-use crate::num::py_float;
+use crate::num::{float_repr, py_float};
+use crate::schemas::manual_assets::UsdinrInfo;
+use crate::time::{iso_datetime, now_ist};
 
 const APP_CONFIG_KEY: &str = "usdinr_rate";
 const DEFAULT_RATE: f64 = 85.0;
@@ -23,6 +25,45 @@ pub async fn get_usdinr_rate(pool: &PgPool) -> AppResult<f64> {
         .unwrap_or(DEFAULT_RATE))
 }
 
+/// `set_usdinr_rate_manual`: stores a hand-entered rate.
+pub async fn set_usdinr_rate_manual(pool: &PgPool, rate: f64) -> AppResult<UsdinrInfo> {
+    let info = UsdinrInfo {
+        rate,
+        source: "manual".into(),
+        fetched_at: iso_datetime(now_ist()),
+    };
+    store_payload(pool, &info).await?;
+    Ok(info)
+}
+
+/// `_store_payload`: upserts `app_config.usdinr_rate` with Python's `json.dumps(payload)` text.
+async fn store_payload(pool: &PgPool, info: &UsdinrInfo) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO app_config (key, value_json) VALUES ($1, $2) \
+         ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json",
+    )
+    .bind(APP_CONFIG_KEY)
+    .bind(payload_json(info))
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Python's `json.dumps({"rate": .., "source": .., "fetched_at": ..})`.
+fn payload_json(info: &UsdinrInfo) -> String {
+    let rate = match info.rate {
+        x if x.is_nan() => "NaN".to_string(),
+        x if x == f64::INFINITY => "Infinity".to_string(),
+        x if x == f64::NEG_INFINITY => "-Infinity".to_string(),
+        x => float_repr(x),
+    };
+    format!(
+        "{{\"rate\": {rate}, \"source\": {}, \"fetched_at\": {}}}",
+        serde_json::Value::from(info.source.as_str()),
+        serde_json::Value::from(info.fetched_at.as_str()),
+    )
+}
+
 /// Python's `float(json.loads(raw)["rate"])`, or `None` where that raises.
 fn stored_rate(raw: &str) -> Option<f64> {
     let value: Value = serde_json::from_str(raw).ok()?;
@@ -37,6 +78,28 @@ fn stored_rate(raw: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn payload_text_matches_python_json_dumps() {
+        // Expected strings from CPython 3.14 `json.dumps(payload)`.
+        let info = |rate: f64, source: &str| UsdinrInfo {
+            rate,
+            source: source.into(),
+            fetched_at: "2026-12-20T16:30:59.321222".into(),
+        };
+        assert_eq!(
+            payload_json(&info(92.52, "CDS:USDINR26DECFUT")),
+            r#"{"rate": 92.52, "source": "CDS:USDINR26DECFUT", "fetched_at": "2026-12-20T16:30:59.321222"}"#
+        );
+        assert_eq!(
+            payload_json(&info(85.0, "manual")),
+            r#"{"rate": 85.0, "source": "manual", "fetched_at": "2026-12-20T16:30:59.321222"}"#
+        );
+        assert_eq!(
+            payload_json(&info(1e16, "manual")),
+            r#"{"rate": 1e+16, "source": "manual", "fetched_at": "2026-12-20T16:30:59.321222"}"#
+        );
+    }
 
     #[test]
     fn stored_rate_reads_what_python_float_reads() {

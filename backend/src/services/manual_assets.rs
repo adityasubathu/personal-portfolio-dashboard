@@ -6,12 +6,12 @@ use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
 use crate::models::manual_asset::ManualAsset;
-use crate::num::{py_round, py_sum, to_f64};
+use crate::num::{exact_decimal, py_round, py_sum, to_f64};
 use crate::schemas::manual_assets::{
     FdAsset, ForeignEquityAsset, ManualAssetsSummary, SimpleAsset,
 };
 use crate::services::usdinr::get_usdinr_rate;
-use crate::time::{iso_date, today};
+use crate::time::{iso_date, now_ist, today};
 
 /// `compute_fd_value`: future value with quarterly compounding, `P * (1 + r/4)^(4t)`.
 pub fn compute_fd_value(
@@ -151,6 +151,161 @@ pub async fn get_manual_assets_summary(pool: &PgPool) -> AppResult<ManualAssetsS
         usdinr_rate,
         total_manual,
     })
+}
+
+/// The fields of `POST /api/v1/manual-assets/fd`.
+pub struct NewFd {
+    pub label: String,
+    pub principal: f64,
+    pub interest_rate: f64,
+    pub start_date: NaiveDate,
+    pub maturity_date: NaiveDate,
+    pub is_emergency_fund: bool,
+}
+
+/// `add_fd`. Floats are bound as `exact_decimal` text like asyncpg's `Decimal(float)`.
+pub async fn add_fd(pool: &PgPool, fd: &NewFd) -> AppResult<()> {
+    let now = now_ist();
+    sqlx::query(
+        "INSERT INTO manual_assets (asset_type, label, principal, interest_rate, start_date, \
+         maturity_date, is_emergency_fund, created_at, updated_at) \
+         VALUES ('FD', $1, $2::numeric, $3::numeric, $4, $5, $6, $7, $7)",
+    )
+    .bind(&fd.label)
+    .bind(exact_decimal(fd.principal))
+    .bind(exact_decimal(fd.interest_rate))
+    .bind(fd.start_date)
+    .bind(fd.maturity_date)
+    .bind(fd.is_emergency_fund)
+    .bind(now)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// `set_fd_emergency_fund`: no-op unless `asset_id` is an FD.
+pub async fn set_fd_emergency_fund(
+    pool: &PgPool,
+    asset_id: i32,
+    is_emergency_fund: bool,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE manual_assets SET is_emergency_fund = $2, updated_at = $3 \
+         WHERE id = $1 AND asset_type = 'FD'",
+    )
+    .bind(asset_id)
+    .bind(is_emergency_fund)
+    .bind(now_ist())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// The PPF, NPS, cash and USD cash routes: update the one row of `asset_type`, or create it.
+/// More than one such row is a 500, like SQLAlchemy's `scalar_one_or_none()`.
+pub async fn upsert_single(
+    pool: &PgPool,
+    asset_type: &str,
+    label: &str,
+    current_value: f64,
+) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    let ids: Vec<i32> = sqlx::query_scalar("SELECT id FROM manual_assets WHERE asset_type = $1")
+        .bind(asset_type)
+        .fetch_all(&mut *tx)
+        .await?;
+    let now = now_ist();
+    match ids.as_slice() {
+        [] => {
+            sqlx::query(
+                "INSERT INTO manual_assets (asset_type, label, current_value, \
+                 is_emergency_fund, created_at, updated_at) \
+                 VALUES ($1, $2, $3::numeric, false, $4, $4)",
+            )
+            .bind(asset_type)
+            .bind(label)
+            .bind(exact_decimal(current_value))
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        }
+        [id] => {
+            sqlx::query(
+                "UPDATE manual_assets SET current_value = $2::numeric, label = $3, \
+                 updated_at = $4 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(exact_decimal(current_value))
+            .bind(label)
+            .bind(now)
+            .execute(&mut *tx)
+            .await?;
+        }
+        _ => {
+            return Err(AppError::Internal(
+                "Multiple rows were found when one or none was required".into(),
+            ));
+        }
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Python's `invested_value or None`.
+fn invested(value: f64) -> Option<String> {
+    (value != 0.0).then(|| exact_decimal(value))
+}
+
+/// `add_foreign_equity`.
+pub async fn add_foreign_equity(
+    pool: &PgPool,
+    label: &str,
+    current_value: f64,
+    invested_value: f64,
+) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO manual_assets (asset_type, label, current_value, principal, \
+         is_emergency_fund, created_at, updated_at) \
+         VALUES ('FOREIGN_EQ', $1, $2::numeric, $3::numeric, false, $4, $4)",
+    )
+    .bind(label)
+    .bind(exact_decimal(current_value))
+    .bind(invested(invested_value))
+    .bind(now_ist())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// `update_foreign_equity`: no-op unless `asset_id` is a foreign equity.
+pub async fn update_foreign_equity(
+    pool: &PgPool,
+    asset_id: i32,
+    label: &str,
+    current_value: f64,
+    invested_value: f64,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE manual_assets SET label = $2, current_value = $3::numeric, \
+         principal = $4::numeric, updated_at = $5 WHERE id = $1 AND asset_type = 'FOREIGN_EQ'",
+    )
+    .bind(asset_id)
+    .bind(label)
+    .bind(exact_decimal(current_value))
+    .bind(invested(invested_value))
+    .bind(now_ist())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// `delete_asset`: any type; an unknown id is a no-op.
+pub async fn delete_asset(pool: &PgPool, asset_id: i32) -> AppResult<()> {
+    sqlx::query("DELETE FROM manual_assets WHERE id = $1")
+        .bind(asset_id)
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 #[cfg(test)]
