@@ -4,6 +4,7 @@ pub mod csv_importer;
 pub mod holdings_engine;
 pub mod instrument_registry;
 pub mod kite_client;
+pub mod kite_historical;
 pub mod kite_reconcile;
 pub mod kite_sync;
 pub mod manual_assets;

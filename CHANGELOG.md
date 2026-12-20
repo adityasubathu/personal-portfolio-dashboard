@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21-00-41-32 — Rust backend stage 7: Kite historical prices and SSE
+- The Rust backend has Kite's corporate-action price restoration, the price-mismatch report and the 2-per-second instrument pacing, with the Python tests ported. (2026-12-21-00-41-32)
+
 ## 2026-12-20-23-44-30 — Rust backend stage 6: Kite core, USD/INR, manual assets
 - The Rust backend now serves the manual-assets summary (FD values, USD conversion at the stored USD/INR rate). (2026-12-20-23-44-30)
 - The Rust backend now serves the manual-asset write routes and the manual USD/INR rate, reading forms the way FastAPI does. (2026-12-20-23-45-52)
