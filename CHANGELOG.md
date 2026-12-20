@@ -6,6 +6,7 @@
 - The Rust backend now serves the four Charts routes (price and NAV instrument lists, price and NAV chart data with trade markers). (2026-12-20-18-02-50)
 - The Rust backend now serves the read-only Trades routes (grouped trade list with search and paging, import history, CSV template download). (2026-12-20-18-03-13)
 - The Rust-vs-Python parity harness now covers all 13 migrated routes, with id-expanded reads, raw (CSV) comparison and setup SQL for delete cases. (2026-12-20-18-03-41)
+- README lists the 13 routes now served by Rust, the new backend modules and the parity command with its thread rule. (2026-12-20-18-04-37)
 
 ## 2026-12-20-17-32-35 — Rust backend foundation and strangler proxy
 - The demo seed now works on a fresh database (dates parsed for asyncpg, MF breakdown rows inserted plainly), so a `DEMO_MODE` app starts and `/demo/reset` succeeds. (2026-12-20-17-32-35)

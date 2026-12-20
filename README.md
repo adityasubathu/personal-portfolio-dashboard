@@ -71,6 +71,9 @@ The backend is being rewritten from Python to Rust, one group of routes at a tim
 | Served by Rust | Since stage |
 |---|---|
 | `GET /api/v1/status` | 1 |
+| `GET /api/v1/settings/db-info`; `DELETE /api/v1/settings/{trades,price-history,nav-history,mf-breakdown,manual-assets}` | 2 |
+| `GET /api/v1/charts/{instruments,nav-instruments,price/{id},nav/{id}}` | 2 |
+| `GET /api/v1/trades`, `GET /api/v1/trades/imports`, `GET /api/v1/trades/template` | 2 |
 
 Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
 
@@ -85,9 +88,9 @@ PYTHON_BACKEND_URL=http://localhost:8001 BIND_ADDR=127.0.0.1:8002 cargo run
 **Parity checks.** `docker-compose.parity.yml` starts an isolated demo-mode stack (own database on 15432, Python on 18001, Rust on 18000) that never touches the real data volume:
 ```bash
 docker compose -f docker-compose.parity.yml up -d --build --wait
-cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored
+cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored --test-threads=1
 ```
-`read_parity` alone may also be pointed at the live stack (`:8000` vs `:8001`). `write_parity` resets demo data and refuses to run unless both targets are in demo mode. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
+`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
 
 ---
 
@@ -104,8 +107,12 @@ portfolio-mac-arm/
 │   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, PYTHON_BACKEND_URL, BIND_ADDR)
 │   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client); lazy PgPool
 │   │   ├── error.rs             # AppError → {"detail": ...}
+│   │   ├── extract.rs           # Path/Query extractors that reject with 422 like FastAPI
+│   │   ├── num.rs / time.rs     # Python-compatible float(), round(), sum(); IST clock and isoformat()
+│   │   ├── models/              # sqlx row structs (nullability follows the live schema)
 │   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
-│   │   ├── routes/              # one file per router (demo.rs: GET /api/v1/status)
+│   │   ├── routes/              # one file per router (demo, settings, charts, trades)
+│   │   ├── services/            # business logic and SQL, one file per Python service/router
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
 │   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness)
 ├── app/
