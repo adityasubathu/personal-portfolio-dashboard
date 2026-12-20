@@ -18,6 +18,7 @@ pub mod pycsv;
 pub mod routes;
 pub mod schemas;
 pub mod services;
+pub mod sse;
 pub mod state;
 pub mod time;
 

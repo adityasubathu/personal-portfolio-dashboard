@@ -9,6 +9,7 @@ use sqlx::{PgConnection, PgPool};
 use crate::error::{AppError, AppResult};
 use crate::models::kite::{KiteConfig, KiteSyncLog};
 use crate::num::{exact_decimal, py_round};
+use crate::progress::Progress;
 use crate::schemas::kite::{KiteDiscrepancy, KiteLastSync, KiteStatus, KiteSyncResult, LtpUpdate};
 use crate::services::instrument_registry::find_or_create;
 use crate::services::kite_client::{self, KiteClient, py_float_or_zero, truthy};
@@ -290,6 +291,29 @@ pub async fn update_ltp(pool: &PgPool, kite: &KiteClient) -> AppResult<LtpUpdate
         timestamp: iso_datetime(fallback),
         errors,
     })
+}
+
+/// `refresh_ltp_and_xirr`: the tail step shared by the Kite price job and the Fetch OHLC stream.
+/// Refreshes LTPs (any failure is only reported), then XIRR. Returns the LTP result, if any.
+pub async fn refresh_ltp_and_xirr(
+    pool: &PgPool,
+    kite: &KiteClient,
+    progress: &Progress,
+) -> AppResult<Option<LtpUpdate>> {
+    progress.log("Updating LTPs from Kite…");
+    let ltp = match update_ltp(pool, kite).await {
+        Ok(ltp) => {
+            progress.log(format!("LTP updated: {} instruments", ltp.updated));
+            Some(ltp)
+        }
+        Err(error) => {
+            progress.log(format!("LTP update skipped: {error}"));
+            None
+        }
+    };
+    progress.log("Recomputing XIRR…");
+    recompute_and_store_xirr(pool).await?;
+    Ok(ltp)
 }
 
 /// `sync`: fetches Kite holdings and positions and reconciles them with local holdings. Any
