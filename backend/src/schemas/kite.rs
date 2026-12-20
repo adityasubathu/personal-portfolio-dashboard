@@ -31,6 +31,14 @@ pub struct KiteSyncResult {
     pub discrepancies: Vec<KiteDiscrepancy>,
 }
 
+/// `POST /api/v1/portfolio/update-ltp`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LtpUpdate {
+    pub updated: usize,
+    pub timestamp: String,
+    pub errors: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct KiteStatus {
     pub configured: bool,

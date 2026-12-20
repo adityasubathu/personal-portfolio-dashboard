@@ -4,11 +4,12 @@ use axum::{Json, Router};
 
 use crate::error::{AppError, AppResult};
 use crate::extract::{Multipart, Query, form_int};
+use crate::schemas::kite::LtpUpdate;
 use crate::schemas::portfolio::{
     DirectHoldingsResponse, HoldingsQuery, InstrumentListItem, NavPoint, SummaryCards,
 };
 use crate::services::manual_ohlc::{self, IngestResult};
-use crate::services::{holdings_engine, nav_history, portfolio};
+use crate::services::{holdings_engine, kite_sync, nav_history, portfolio};
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -17,6 +18,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/portfolio/summary-cards", get(summary_cards))
         .route("/api/v1/portfolio/instruments", get(traded_instruments))
         .route("/api/v1/portfolio/nav-history", get(nav_history_json))
+        .route("/api/v1/portfolio/update-ltp", post(update_ltp))
         .route(
             "/api/v1/portfolio/upload-ohlc",
             post(upload_ohlc).layer(DefaultBodyLimit::disable()),
@@ -40,6 +42,11 @@ async fn traded_instruments(
     State(state): State<AppState>,
 ) -> AppResult<Json<Vec<InstrumentListItem>>> {
     Ok(Json(portfolio::traded_instruments(&state.pool).await?))
+}
+
+/// A missing config or token is a 400 `{"error": ..}`; other failures are 500s.
+async fn update_ltp(State(state): State<AppState>) -> AppResult<Json<LtpUpdate>> {
+    Ok(Json(kite_sync::update_ltp(&state.pool, &state.kite).await?))
 }
 
 async fn nav_history_json(State(state): State<AppState>) -> AppResult<Json<Vec<NavPoint>>> {

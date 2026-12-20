@@ -9,10 +9,12 @@ use sqlx::{PgConnection, PgPool};
 use crate::error::{AppError, AppResult};
 use crate::models::kite::{KiteConfig, KiteSyncLog};
 use crate::num::{exact_decimal, py_round};
-use crate::schemas::kite::{KiteDiscrepancy, KiteLastSync, KiteStatus, KiteSyncResult};
+use crate::schemas::kite::{KiteDiscrepancy, KiteLastSync, KiteStatus, KiteSyncResult, LtpUpdate};
 use crate::services::instrument_registry::find_or_create;
 use crate::services::kite_client::{self, KiteClient, py_float_or_zero, truthy};
 use crate::services::kite_reconcile::compute_discrepancies;
+use crate::services::usdinr::refresh_usdinr_rate;
+use crate::services::xirr::recompute_and_store_xirr;
 use crate::time::{iso_datetime, now_ist};
 
 const CONFIG_COLUMNS: &str =
@@ -209,6 +211,85 @@ pub async fn holding_rows(conn: &mut PgConnection) -> AppResult<Vec<HoldingRow>>
     )
     .fetch_all(conn)
     .await?)
+}
+
+/// `ltp_request_keys`: the Kite quote key of each non-MF holding — the instrument token when
+/// known (bond symbols differ by exchange), else `EXCHANGE:SYMBOL` — mapped to the holding id.
+/// A repeated key keeps its first position and its last holding, like a Python dict.
+pub fn ltp_request_keys(rows: &[HoldingRow]) -> Vec<(String, i32)> {
+    let mut keys: Vec<(String, i32)> = Vec::new();
+    for row in rows {
+        if row.instrument_type == "MF" {
+            continue;
+        }
+        let key = match (row.kite_instrument_token, &row.exchange, &row.tradingsymbol) {
+            (Some(token), _, _) if token != 0 => token.to_string(),
+            (_, Some(exchange), Some(symbol)) if !exchange.is_empty() && !symbol.is_empty() => {
+                format!("{exchange}:{symbol}")
+            }
+            _ => continue,
+        };
+        match keys.iter_mut().find(|(k, _)| *k == key) {
+            Some(entry) => entry.1 = row.holding_id,
+            None => keys.push((key, row.holding_id)),
+        }
+    }
+    keys
+}
+
+/// `update_ltp`: writes Kite's last traded prices (and trade times, else now) to the holdings,
+/// then refreshes XIRR and, best effort, the USD/INR rate. A failed quote call is reported in
+/// `errors`; a missing config or token is `AppError::Invalid`.
+pub async fn update_ltp(pool: &PgPool, kite: &KiteClient) -> AppResult<LtpUpdate> {
+    let (config, token) = usable_config(pool).await?;
+    let rows = holding_rows(&mut *pool.acquire().await?).await?;
+    let keys = ltp_request_keys(&rows);
+    if keys.is_empty() {
+        return Ok(LtpUpdate {
+            updated: 0,
+            timestamp: iso_datetime(now_ist()),
+            errors: Vec::new(),
+        });
+    }
+    let instruments: Vec<String> = keys.iter().map(|(key, _)| key.clone()).collect();
+    let mut errors = Vec::new();
+    let quotes = match kite.get_ltp(&config.api_key, &token, &instruments).await {
+        Ok(quotes) => quotes,
+        Err(error) => {
+            errors.push(error);
+            Vec::new()
+        }
+    };
+
+    let fallback = now_ist();
+    let mut updated = 0;
+    let mut tx = pool.begin().await?;
+    for (key, price, trade_time) in &quotes {
+        let Some((_, holding_id)) = keys.iter().find(|(k, _)| k == key) else {
+            continue;
+        };
+        sqlx::query(
+            "UPDATE holdings SET last_price = $2::numeric, last_price_at = $3, updated_at = $4 \
+             WHERE id = $1",
+        )
+        .bind(holding_id)
+        .bind(exact_decimal(*price))
+        .bind(trade_time.unwrap_or(fallback))
+        .bind(now_ist())
+        .execute(&mut *tx)
+        .await?;
+        updated += 1;
+    }
+    tx.commit().await?;
+    recompute_and_store_xirr(pool).await?;
+    if let Err(error) = refresh_usdinr_rate(pool, kite).await {
+        tracing::info!(%error, "USD/INR refresh after LTP update skipped");
+    }
+    Ok(LtpUpdate {
+        updated,
+        timestamp: iso_datetime(fallback),
+        errors,
+    })
 }
 
 /// `sync`: fetches Kite holdings and positions and reconciles them with local holdings. Any
@@ -484,6 +565,43 @@ mod tests {
             None
         );
         assert_eq!(token_problem(&config(Some("t"), None), now), None);
+    }
+
+    fn holding(
+        symbol: Option<&str>,
+        exchange: Option<&str>,
+        token: Option<i32>,
+        kind: &str,
+    ) -> HoldingRow {
+        HoldingRow {
+            holding_id: 1,
+            quantity: Decimal::ONE,
+            isin: None,
+            tradingsymbol: symbol.map(str::to_string),
+            exchange: exchange.map(str::to_string),
+            instrument_type: kind.into(),
+            kite_instrument_token: token,
+        }
+    }
+
+    // The cases of tests/test_kite_ltp_keys.py.
+    #[test]
+    fn ltp_request_keys_prefer_the_token() {
+        let bond = holding(Some("SGBFEB32IV"), Some("NSE"), Some(204954884), "BOND");
+        assert_eq!(
+            ltp_request_keys(&[bond]),
+            vec![("204954884".to_string(), 1)]
+        );
+        let stock = holding(Some("INFY"), Some("NSE"), None, "STOCK");
+        assert_eq!(
+            ltp_request_keys(&[stock]),
+            vec![("NSE:INFY".to_string(), 1)]
+        );
+        let fund = holding(Some("SOME FUND"), Some("NSE"), Some(123), "MF");
+        assert!(ltp_request_keys(&[fund]).is_empty());
+        let no_symbol = holding(None, Some("NSE"), None, "STOCK");
+        let no_exchange = holding(Some("X"), None, None, "STOCK");
+        assert!(ltp_request_keys(&[no_symbol, no_exchange]).is_empty());
     }
 
     #[test]
