@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-20-22-33-08 — Rust backend stage 5: holdings and trade import
+- The Rust backend has the FIFO holdings ledger and serves the quantity-discrepancy check. (2026-12-20-22-33-08)
+
 ## 2026-12-20-19-18-15 — Rust backend stage 4: XIRR, NAV history, capital gains
 - The Rust backend has a port of the XIRR service (solver, holding-cycle detection, cashflows, stored per-holding XIRR), checked against Python on 419 reference cashflow sets and on the parity database. (2026-12-20-19-18-15)
 - The Rust backend now serves the portfolio NAV history (value, invested, unit NAV and rebased Nifty benchmarks). (2026-12-20-19-18-48)

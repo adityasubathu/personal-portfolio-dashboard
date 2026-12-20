@@ -6,8 +6,8 @@ use axum::{Json, Router};
 
 use crate::error::AppResult;
 use crate::extract::Query;
-use crate::schemas::trades::{ImportBatch, TradesListResponse, TradesQuery};
-use crate::services::trades;
+use crate::schemas::trades::{ImportBatch, QuantityDiscrepancy, TradesListResponse, TradesQuery};
+use crate::services::{holdings_engine, trades};
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -15,6 +15,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/trades", get(list))
         .route("/api/v1/trades/imports", get(imports))
         .route("/api/v1/trades/template", get(template))
+        .route("/api/v1/trades/discrepancies", get(discrepancies))
 }
 
 async fn list(
@@ -29,6 +30,12 @@ async fn list(
 
 async fn imports(State(state): State<AppState>) -> AppResult<Json<Vec<ImportBatch>>> {
     Ok(Json(trades::list_imports(&state.pool).await?))
+}
+
+async fn discrepancies(State(state): State<AppState>) -> AppResult<Json<Vec<QuantityDiscrepancy>>> {
+    Ok(Json(
+        holdings_engine::list_quantity_discrepancies(&state.pool).await?,
+    ))
 }
 
 async fn template() -> impl IntoResponse {

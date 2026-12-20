@@ -60,6 +60,20 @@ pub struct ImportBatch {
     pub error_count: Option<i32>,
 }
 
+/// One row of `GET /api/v1/trades/discrepancies`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct QuantityDiscrepancy {
+    pub instrument_id: i32,
+    pub tradingsymbol: String,
+    pub isin: Option<String>,
+    pub instrument_type: String,
+    pub total_buy: f64,
+    pub total_sell: f64,
+    pub net: f64,
+    pub unmatched_sell: f64,
+    pub first_unmatched_sell_date: String,
+}
+
 /// Query string of `GET /api/v1/trades`, validated like the FastAPI `Query(..)` bounds.
 #[derive(Debug, Deserialize)]
 pub struct TradesQuery {
