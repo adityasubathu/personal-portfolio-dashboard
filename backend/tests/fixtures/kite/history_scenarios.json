@@ -1,0 +1,351 @@
+{
+ "tables": {
+  "instruments": {
+   "sql": "(SELECT tradingsymbol, exchange, instrument_type, name, isin, kite_instrument_token FROM instruments)",
+   "ignore": []
+  },
+  "price_history": {
+   "sql": "(SELECT i.tradingsymbol, p.price_date, p.open, p.high, p.low, p.close FROM price_history p JOIN instruments i ON i.id = p.instrument_id WHERE p.price_date < '2024-07-08' OR p.price_date > '2026-07-07' OR p.price_date IN ('2024-08-05', '2024-10-25', '2024-10-28', '2026-07-06'))",
+   "ignore": []
+  },
+  "price_history_counts": {
+   "sql": "(SELECT i.tradingsymbol, i.exchange, count(*) AS n, min(p.price_date) AS first_date, max(p.price_date) AS last_date FROM price_history p JOIN instruments i ON i.id = p.instrument_id GROUP BY i.tradingsymbol, i.exchange)",
+   "ignore": []
+  },
+  "holdings": {
+   "sql": "(SELECT i.tradingsymbol, h.quantity, h.last_price, h.unrealised_pnl FROM holdings h LEFT JOIN instruments i ON i.id = h.instrument_id)",
+   "ignore": []
+  },
+  "usdinr_rate": {
+   "sql": "(SELECT key, regexp_replace(value_json, '\"fetched_at\": \"[^\"]*\"', '\"fetched_at\": \"?\"') AS value_json FROM app_config WHERE key = 'usdinr_rate')",
+   "ignore": []
+  }
+ },
+ "scenarios": [
+  {
+   "name": "price history",
+   "call": "sync_price_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "INSERT INTO instruments (tradingsymbol, exchange, instrument_type, name, created_at, updated_at) VALUES ('TATAMOTORS', 'NSE', 'STOCK', 'Tata Motors', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, source, created_at) SELECT id, '2024-03-14', 'BUY', 10, 966.5, 'csv', now() FROM instruments WHERE tradingsymbol = 'TATAMOTORS'",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/738561/day",
+     "status": 200,
+     "file": "hist_reliance.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/341249/day",
+     "status": 200,
+     "file": "hist_error.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/408065/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/4701441/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/136442372/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/3693569/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/2079745/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/884737/day",
+     "status": 200,
+     "file": "hist_tatamotors.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/873217/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/100004354/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    }
+   ],
+   "ignore_keys": [],
+   "tables": [
+    "instruments",
+    "price_history",
+    "price_history_counts",
+    "usdinr_rate"
+   ]
+  },
+  {
+   "name": "price history cached tokens",
+   "call": "sync_price_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "UPDATE instruments SET kite_instrument_token = v.t FROM (VALUES ('RELIANCE', 738561), ('HDFCBANK', 341249), ('INFY', 408065), ('PERSISTENT', 4701441), ('CDSL', 136442372), ('TATAELXSI', 873217), ('GOLDBEES', 3693569), ('SILVERIETF', 2079745), ('SGBAUG29', 100004354)) AS v(s, t) WHERE instruments.tradingsymbol = v.s",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/quote",
+     "query_i": "CDS:USDINR99JANFUT",
+     "status": 200,
+     "file": "quote_usdinr.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/738561/day",
+     "status": 200,
+     "file": "hist_reliance.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/341249/day",
+     "status": 200,
+     "file": "hist_error.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/408065/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/4701441/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/136442372/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/3693569/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/2079745/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/884737/day",
+     "status": 200,
+     "file": "hist_tatamotors.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/873217/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/100004354/day",
+     "status": 200,
+     "file": "hist_empty.json"
+    }
+   ],
+   "ignore_keys": [],
+   "tables": [
+    "price_history_counts",
+    "usdinr_rate"
+   ]
+  },
+  {
+   "name": "price history expired token",
+   "call": "sync_price_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2020-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [],
+   "ignore_keys": [],
+   "tables": []
+  },
+  {
+   "name": "price history not configured",
+   "call": "sync_price_history",
+   "setup_sql": [
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [],
+   "ignore_keys": [],
+   "tables": []
+  },
+  {
+   "name": "price history dump down",
+   "call": "sync_price_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 500,
+     "file": null
+    }
+   ],
+   "ignore_keys": [],
+   "tables": [
+    "instruments"
+   ]
+  },
+  {
+   "name": "index history",
+   "call": "sync_index_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/256265/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/260105/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/257801/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    }
+   ],
+   "ignore_keys": [],
+   "tables": [
+    "instruments",
+    "price_history",
+    "price_history_counts"
+   ]
+  },
+  {
+   "name": "index history cancelled",
+   "call": "cancelled_sync_index_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 200,
+     "file": "instruments_history.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/256265/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/260105/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    },
+    {
+     "method": "GET",
+     "path": "/instruments/historical/257801/day",
+     "status": 200,
+     "file": "hist_generic.json"
+    }
+   ],
+   "ignore_keys": [],
+   "tables": [
+    "instruments",
+    "price_history_counts"
+   ]
+  },
+  {
+   "name": "index history dump down",
+   "call": "sync_index_history",
+   "setup_sql": [
+    "INSERT INTO kite_config (id, api_key, api_secret, access_token, access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'demo-access-token-abc123', '2099-01-01 06:00:00')",
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/instruments",
+     "status": 500,
+     "file": null
+    }
+   ],
+   "ignore_keys": [],
+   "tables": [
+    "instruments"
+   ]
+  },
+  {
+   "name": "index history not configured",
+   "call": "sync_index_history",
+   "setup_sql": [
+    "ANALYZE instruments, trades, price_history"
+   ],
+   "upstream": [],
+   "ignore_keys": [],
+   "tables": []
+  }
+ ]
+}

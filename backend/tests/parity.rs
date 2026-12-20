@@ -2169,71 +2169,16 @@ async fn write_parity_xirr() {
 #[tokio::test]
 #[ignore]
 async fn write_parity_kite() {
-    use wiremock::matchers::{method, path, query_param};
-    use wiremock::{Mock, MockServer, ResponseTemplate};
-
-    let fixtures = format!("{}/tests/fixtures/kite", env!("CARGO_MANIFEST_DIR"));
-    let read = |name: &str| {
-        std::fs::read_to_string(format!("{fixtures}/{name}"))
-            .unwrap_or_else(|err| panic!("{name}: {err}"))
-    };
-    let spec: Value = serde_json::from_str(&read("scenarios.json")).unwrap();
-    let expected: Value = serde_json::from_str(&read("expected.json")).unwrap();
-    let target = Target::from_env();
-    let client = client();
-    let (_, status) = fetch(client.get(format!("{}/api/v1/status", target.python))).await;
-    assert_eq!(
-        status["demo_mode"],
-        Value::Bool(true),
-        "write_parity_kite runs only against a DEMO_MODE stack"
-    );
-    let pool = PgPool::connect(&target.database).await.unwrap();
-
+    let replay = KiteReplay::load("").await;
     let mut failures = Vec::new();
-    for scenario in spec["scenarios"].as_array().unwrap() {
+    for scenario in replay.scenarios() {
         let name = scenario["name"].as_str().unwrap();
-        let server = MockServer::start().await;
+        let server = replay.start(&scenario).await;
         let base = server.uri();
-        assert_eq!(
-            base.len(),
-            "http://127.0.0.1:18555".len(),
-            "mock URL {base}"
-        );
-        for (i, up) in scenario["upstream"].as_array().unwrap().iter().enumerate() {
-            let file = up["file"].as_str();
-            let body = file.map(&read).unwrap_or_default();
-            let content_type = match file {
-                Some(f) if f.ends_with(".csv") => "text/csv",
-                _ => "application/json",
-            };
-            let response = ResponseTemplate::new(up["status"].as_u64().unwrap() as u16)
-                .set_body_raw(body, content_type);
-            let mut mock = Mock::given(method(up["method"].as_str().unwrap()))
-                .and(path(up["path"].as_str().unwrap()));
-            if let Some(i_value) = up["query_i"].as_str() {
-                mock = mock.and(query_param("i", i_value));
-            }
-            mock.respond_with(response)
-                .with_priority(i as u8 + 1)
-                .mount(&server)
-                .await;
-        }
-
-        let mut config = common::test_config(&target.python);
-        config.database_url = target.database.clone();
-        config.kite_base_url = base.clone();
-        let state = backend::state::AppState::new(config).unwrap();
-        let rust = format!("http://{}", common::spawn(backend::app(state)).await);
-
-        reset_demo(&client, &target.python).await;
-        for sql in scenario["setup_sql"].as_array().unwrap() {
-            sqlx::query(sqlx::AssertSqlSafe(sql.as_str().unwrap().to_string()))
-                .execute(&pool)
-                .await
-                .unwrap_or_else(|err| panic!("{name}: setup SQL failed: {err}"));
-        }
+        let rust = replay.spawn_rust(&base).await;
         let request = &scenario["request"];
-        let res = client
+        let res = replay
+            .client
             .request(
                 request["method"].as_str().unwrap().parse().unwrap(),
                 format!("{rust}{}", request["path"].as_str().unwrap()),
@@ -2256,7 +2201,7 @@ async fn write_parity_kite() {
             .collect();
         strip_keys(&mut body, &ignore);
 
-        let want = &expected[name];
+        let want = &replay.expected[name];
         let mut diffs = Vec::new();
         if want["status"] != status {
             diffs.push(format!(
@@ -2271,9 +2216,124 @@ async fn write_parity_kite() {
             ));
         }
         compare("$response", &want["body"], &body, DEFAULT_TOL, &mut diffs);
+        replay.compare_tables(&scenario, &base, &mut diffs).await;
+        failures.extend(report(name, &diffs));
+    }
+    replay.finish(failures).await;
+}
+
+/// A recorded-Kite scenario file: `tests/fixtures/kite/{prefix}scenarios.json` and the Python
+/// results in `{prefix}expected.json`, replayed against the parity database with Kite mocked.
+struct KiteReplay {
+    fixtures: String,
+    spec: Value,
+    expected: Value,
+    target: Target,
+    client: reqwest::Client,
+    pool: PgPool,
+}
+
+impl KiteReplay {
+    async fn load(prefix: &str) -> Self {
+        let fixtures = format!("{}/tests/fixtures/kite", env!("CARGO_MANIFEST_DIR"));
+        let read_json = |name: String| -> Value {
+            let text = std::fs::read_to_string(format!("{fixtures}/{name}"))
+                .unwrap_or_else(|err| panic!("{name}: {err}"));
+            serde_json::from_str(&text).unwrap()
+        };
+        let spec = read_json(format!("{prefix}scenarios.json"));
+        let expected = read_json(format!("{prefix}expected.json"));
+        let target = Target::from_env();
+        let client = client();
+        let (_, status) = fetch(client.get(format!("{}/api/v1/status", target.python))).await;
+        assert_eq!(
+            status["demo_mode"],
+            Value::Bool(true),
+            "Kite replays run only against a DEMO_MODE stack"
+        );
+        let pool = PgPool::connect(&target.database).await.unwrap();
+        Self {
+            fixtures,
+            spec,
+            expected,
+            target,
+            client,
+            pool,
+        }
+    }
+
+    fn scenarios(&self) -> Vec<Value> {
+        self.spec["scenarios"].as_array().unwrap().clone()
+    }
+
+    /// Starts a wiremock Kite serving the scenario's `upstream` responses (first listed wins;
+    /// optional `query_i` / `query_from` matchers), resets the demo data and runs `setup_sql`.
+    async fn start(&self, scenario: &Value) -> wiremock::MockServer {
+        use wiremock::matchers::{method, path, query_param};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let name = scenario["name"].as_str().unwrap();
+        let server = MockServer::start().await;
+        let base = server.uri();
+        assert_eq!(
+            base.len(),
+            "http://127.0.0.1:18555".len(),
+            "mock URL {base}"
+        );
+        for (i, up) in scenario["upstream"].as_array().unwrap().iter().enumerate() {
+            let file = up["file"].as_str();
+            let body = file
+                .map(|f| {
+                    std::fs::read_to_string(format!("{}/{f}", self.fixtures))
+                        .unwrap_or_else(|err| panic!("{f}: {err}"))
+                })
+                .unwrap_or_default();
+            let content_type = match file {
+                Some(f) if f.ends_with(".csv") => "text/csv",
+                _ => "application/json",
+            };
+            let response = ResponseTemplate::new(up["status"].as_u64().unwrap() as u16)
+                .set_body_raw(body, content_type);
+            let mut mock = Mock::given(method(up["method"].as_str().unwrap()))
+                .and(path(up["path"].as_str().unwrap()));
+            if let Some(value) = up["query_i"].as_str() {
+                mock = mock.and(query_param("i", value));
+            }
+            if let Some(value) = up["query_from"].as_str() {
+                mock = mock.and(query_param("from", value));
+            }
+            mock.respond_with(response)
+                .with_priority(i as u8 + 1)
+                .mount(&server)
+                .await;
+        }
+
+        reset_demo(&self.client, &self.target.python).await;
+        for sql in scenario["setup_sql"].as_array().unwrap() {
+            sqlx::query(sqlx::AssertSqlSafe(sql.as_str().unwrap().to_string()))
+                .execute(&self.pool)
+                .await
+                .unwrap_or_else(|err| panic!("{name}: setup SQL failed: {err}"));
+        }
+        server
+    }
+
+    /// The Rust app in-process, on the parity database, with Kite at `base`.
+    async fn spawn_rust(&self, base: &str) -> String {
+        let mut config = common::test_config(&self.target.python);
+        config.database_url = self.target.database.clone();
+        config.kite_base_url = base.to_string();
+        let state = backend::state::AppState::new(config).unwrap();
+        format!("http://{}", common::spawn(backend::app(state)).await)
+    }
+
+    /// Compares each of the scenario's tables with the recorded rows (both sorted).
+    async fn compare_tables(&self, scenario: &Value, base: &str, diffs: &mut Vec<String>) {
+        let name = scenario["name"].as_str().unwrap();
+        let want = &self.expected[name];
         for table in scenario["tables"].as_array().unwrap() {
             let table = table.as_str().unwrap();
-            let table_spec = &spec["tables"][table];
+            let table_spec = &self.spec["tables"][table];
             let sql = table_spec["sql"].as_str().unwrap().to_string();
             let ignore_columns: Vec<String> = table_spec["ignore"]
                 .as_array()
@@ -2285,7 +2345,7 @@ async fn write_parity_kite() {
                 "SELECT to_jsonb(t) - $1::text[] FROM {sql} t"
             )))
             .bind(ignore_columns)
-            .fetch_all(&pool)
+            .fetch_all(&self.pool)
             .await
             .unwrap_or_else(|err| panic!("{name}: snapshot of {table} failed: {err}"));
             let sorted = |mut rows: Vec<Value>| {
@@ -2295,23 +2355,111 @@ async fn write_parity_kite() {
             let got = sorted(
                 rows.into_iter()
                     .map(|(row,)| {
-                        serde_json::from_str(&row.to_string().replace(&base, "{KITE}")).unwrap()
+                        serde_json::from_str(&row.to_string().replace(base, "{KITE}")).unwrap()
                     })
                     .collect(),
             );
             let want_rows = sorted(want["tables"][table].as_array().unwrap().clone());
-            compare(
-                &format!("${table}"),
-                &want_rows,
-                &got,
-                DEFAULT_TOL,
-                &mut diffs,
-            );
+            compare(&format!("${table}"), &want_rows, &got, DEFAULT_TOL, diffs);
         }
+    }
+
+    async fn finish(self, failures: Vec<String>) {
+        reset_demo(&self.client, &self.target.python).await;
+        assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+    }
+}
+
+/// The normalisation `gen_kite_history_expected.py` applies: the mock's base URL (if any)
+/// becomes `{KITE}`, today's ISO date `{TODAY}` and `(id=N)` `(id=?)` in every string.
+/// Instrument ids change on every demo reset.
+fn normalize_recorded(value: &mut Value, base: Option<&str>) {
+    static ID: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"\(id=\d+\)").unwrap());
+    match value {
+        Value::String(s) => {
+            let mut replaced =
+                s.replace(&backend::time::iso_date(backend::time::today()), "{TODAY}");
+            if let Some(base) = base {
+                replaced = replaced.replace(base, "{KITE}");
+            }
+            *s = ID.replace_all(&replaced, "(id=?)").into_owned();
+        }
+        Value::Array(items) => items.iter_mut().for_each(|v| normalize_recorded(v, base)),
+        Value::Object(map) => map.values_mut().for_each(|v| normalize_recorded(v, base)),
+        _ => {}
+    }
+}
+
+fn ignore_keys(scenario: &Value) -> Vec<&str> {
+    scenario["ignore_keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| k.as_str().unwrap())
+        .collect()
+}
+
+/// Stage 7: the Kite price and index syncs (no route until stage 8's jobs), called in-process
+/// against a wiremock Kite, compared with `tests/fixtures/kite/history_expected.json`, which
+/// `gen_kite_history_expected.py` (stage 7 subplan fixtures) recorded from Python: progress
+/// lines, result or error text, and tables.
+#[tokio::test]
+#[ignore]
+async fn write_parity_kite_history() {
+    use backend::progress::Progress;
+    use backend::services::kite_client::KiteClient;
+    use backend::services::kite_historical::{self, CancelFlag};
+
+    let replay = KiteReplay::load("history_").await;
+    let mut failures = Vec::new();
+    for scenario in replay.scenarios() {
+        let name = scenario["name"].as_str().unwrap();
+        let server = replay.start(&scenario).await;
+        let base = server.uri();
+        let kite = KiteClient::new(&base).unwrap();
+        let cancel = CancelFlag::default();
+        let (progress, mut lines) = Progress::channel();
+        let outcome = match scenario["call"].as_str().unwrap() {
+            "sync_price_history" => {
+                kite_historical::sync_price_history(&replay.pool, &kite, &cancel, &progress)
+                    .await
+                    .map(|r| serde_json::to_value(r).unwrap())
+            }
+            "sync_index_history" => {
+                kite_historical::sync_index_history(&replay.pool, &kite, &cancel, &progress)
+                    .await
+                    .map(|r| serde_json::to_value(r).unwrap())
+            }
+            "cancelled_sync_index_history" => {
+                cancel.cancel();
+                kite_historical::sync_index_history(&replay.pool, &kite, &cancel, &progress)
+                    .await
+                    .map(|r| serde_json::to_value(r).unwrap())
+            }
+            other => panic!("{name}: unknown call {other}"),
+        };
+        drop(progress);
+        let mut logs = Vec::new();
+        while let Some(line) = lines.recv().await {
+            logs.push(Value::String(line));
+        }
+        let (result, error) = match outcome {
+            Ok(result) => (result, Value::Null),
+            Err(err) => (Value::Null, Value::String(err.to_string())),
+        };
+        let mut got = serde_json::json!({"logs": logs, "result": result, "error": error});
+        strip_keys(&mut got, &ignore_keys(&scenario));
+        normalize_recorded(&mut got, Some(&base));
+
+        let mut diffs = Vec::new();
+        let mut want = replay.expected[name].clone();
+        want.as_object_mut().unwrap().remove("tables");
+        compare("$", &want, &got, DEFAULT_TOL, &mut diffs);
+        replay.compare_tables(&scenario, &base, &mut diffs).await;
         failures.extend(report(name, &diffs));
     }
-    reset_demo(&client, &target.python).await;
-    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+    replay.finish(failures).await;
 }
 
 #[cfg(test)]
