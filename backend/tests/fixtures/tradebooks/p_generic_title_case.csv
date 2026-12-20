@@ -1,0 +1,2 @@
+Trade_Date,Trade Type,SYMBOL,Isin,Exchange,Segment,Quantity,Price,Brokerage,Notes,order_id
+2026-01-15,sell,abc,,BSE,BOND,1,2,0,x,9

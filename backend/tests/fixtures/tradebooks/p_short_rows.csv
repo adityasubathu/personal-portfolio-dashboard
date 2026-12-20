@@ -1,0 +1,4 @@
+symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time
+A,,2026-05-09,NSE,EQ,EQ,sell,False,1.,.5,1,-0,x
+B,,2026-05-09,NSE,EQ,EQ,buy,true,1e400,1E2,2,7,x
+C,,2026-05-09,NSE

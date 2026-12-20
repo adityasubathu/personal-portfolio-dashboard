@@ -1,5 +1,6 @@
 pub mod capital_gains;
 pub mod charts;
+pub mod csv_importer;
 pub mod holdings_engine;
 pub mod manual_ohlc;
 pub mod market_indicators;

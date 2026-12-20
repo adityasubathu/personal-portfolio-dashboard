@@ -1,0 +1,4 @@
+symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time
+"A""B",NA,2026-05-09,NSE,EQ,EQ,sell,false,51,345,1,"12",x
+ab"c,null,2026-05-09,,EQ,,BUY,false,1e2,345,1,1.5,x
+"q"r,,2026-05-09,NSE,EQ,EQ,sell,false, 5 ,345,1,12,x

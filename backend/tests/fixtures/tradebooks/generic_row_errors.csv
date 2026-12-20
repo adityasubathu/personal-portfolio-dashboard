@@ -1,0 +1,5 @@
+date,type,symbol,isin,exchange,segment,quantity,price,brokerage,notes
+2026-01-20,BUY,,INE000E01011,NSE,EQ,10,100.00,20.00,blank symbol
+2026-01-21,BUY,ERRCO,,NSE,EQ,10,100.00,abc,bad brokerage
+2026-01-22,BUY,ERRCO2,,NSE,EQ,10,1,₹5,rupee brokerage
+2026-01-23,BUY,GOODCO,,NSE,EQ,4,250.5, 7.5 ,"quoted, note"
