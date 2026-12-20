@@ -1,6 +1,7 @@
 //! Port of `app/services/market_sentiment.py`: the Market Sentiment page's four responses,
 //! computed on request from index OHLC in `price_history`.
 
+use chrono::Months;
 use serde_json::{Map, Value};
 use sqlx::PgPool;
 
@@ -8,9 +9,10 @@ use crate::error::{AppError, AppResult};
 use crate::num::{np_round, py_round, to_f64};
 use crate::schemas::market_sentiment::{
     BreadthDrawdowns, BreadthRatios, BreadthRegime, BreadthReturns, Candle, HorizonLong,
-    HorizonMid, HorizonShort, Horizons, IndicatorPoint, MarketBreadth, RelativeStrength, Sentiment,
-    SentimentFlags, SentimentOscillators, SentimentOverlays, SentimentSeries, SentimentSummary,
-    TrendCell, Vix, VixLong, VixMid, VixShort,
+    HorizonMid, HorizonShort, Horizons, IndicatorPoint, MarketBreadth, RelativeStrength,
+    SectorTrend, SectorTrendPerf, SectorTrendRow, SectorTrends, Sentiment, SentimentFlags,
+    SentimentOscillators, SentimentOverlays, SentimentSeries, SentimentSummary, TrendCell, Vix,
+    VixLong, VixMid, VixShort,
 };
 use crate::services::charts::price_rows;
 use crate::services::market_indicators::{self as mi, Ohlc};
@@ -571,6 +573,135 @@ pub async fn market_breadth(pool: &PgPool) -> AppResult<Sentiment<MarketBreadth>
     }))
 }
 
+// ── Sector trends ─────────────────────────────────────────────────────────────
+
+pub const SECTOR_INDICES: [(&str, &str); 16] = [
+    ("NIFTY AUTO", "Auto"),
+    ("NIFTY BANK", "Bank"),
+    ("NIFTY FIN SERVICE", "Fin Services"),
+    ("NIFTY FMCG", "FMCG"),
+    ("NIFTY HEALTHCARE", "Healthcare"),
+    ("NIFTY IT", "IT"),
+    ("NIFTY MEDIA", "Media"),
+    ("NIFTY METAL", "Metal"),
+    ("NIFTY PHARMA", "Pharma"),
+    ("NIFTY PVT BANK", "Pvt Bank"),
+    ("NIFTY PSU BANK", "PSU Bank"),
+    ("NIFTY REALTY", "Realty"),
+    ("NIFTY CONSR DURBL", "Consumer Durables"),
+    ("NIFTY OIL AND GAS", "Oil & Gas"),
+    ("NIFTY MIDCAP 150", "Midcap 150"),
+    ("NIFTY SMLCAP 250", "Smallcap 250"),
+];
+pub const BENCHMARKS: [(&str, &str); 2] = [("NIFTY 50", "Nifty 50"), ("NIFTY 500", "Nifty 500")];
+
+/// `_cagr`: annualised return (%, 1 decimal) from the first bar on or after `end - years`.
+fn cagr(ohlc: Option<&Ohlc>, years: u32) -> Option<f64> {
+    let ohlc = ohlc.filter(|o| o.len() >= 2)?;
+    let end = *ohlc.dates.last()?;
+    let target_start = end.checked_sub_months(Months::new(12 * years))?;
+    let first = ohlc.dates.iter().position(|&d| d >= target_start)?;
+    let actual_years = (end - ohlc.dates[first]).num_days() as f64 / 365.25;
+    if actual_years < f64::from(years) * 0.75 {
+        return None;
+    }
+    let start_price = ohlc.close[first];
+    let end_price = last(&ohlc.close);
+    if start_price <= 0.0 {
+        return None;
+    }
+    Some(py_round(
+        ((end_price / start_price).powf(1.0 / actual_years) - 1.0) * 100.0,
+        1,
+    ))
+}
+
+fn vs(index_cagr: Option<f64>, base: Option<f64>) -> Option<f64> {
+    Some(py_round(index_cagr? - base?, 1))
+}
+
+fn sector_trend(ohlc: &Ohlc) -> Option<SectorTrend> {
+    (ohlc.len() >= 21).then(|| SectorTrend {
+        short: trend_short(ohlc),
+        mid: trend_mid(ohlc),
+        long: trend_long(ohlc),
+    })
+}
+
+pub async fn sector_trends(pool: &PgPool) -> AppResult<Sentiment<SectorTrends>> {
+    let mut benchmark_dfs = Vec::with_capacity(BENCHMARKS.len());
+    for (symbol, _) in BENCHMARKS {
+        benchmark_dfs.push(load_ohlc(pool, symbol).await?);
+    }
+    let mut sector_dfs = Vec::with_capacity(SECTOR_INDICES.len());
+    for (symbol, _) in SECTOR_INDICES {
+        sector_dfs.push(load_ohlc(pool, symbol).await?);
+    }
+
+    let years = [2, 5, 10];
+    let n50_cagr = years.map(|y| cagr(benchmark_dfs[0].as_ref(), y));
+    let n500_cagr = years.map(|y| cagr(benchmark_dfs[1].as_ref(), y));
+    let perf = |ohlc: &Ohlc, is_n50: bool, is_n500: bool| {
+        let c = years.map(|y| cagr(Some(ohlc), y));
+        let vs_n50 = |i: usize| if is_n50 { None } else { vs(c[i], n50_cagr[i]) };
+        let vs_n500 = |i: usize| {
+            if is_n500 {
+                None
+            } else {
+                vs(c[i], n500_cagr[i])
+            }
+        };
+        SectorTrendPerf {
+            cagr_2y: c[0],
+            cagr_5y: c[1],
+            cagr_10y: c[2],
+            vs_n50_2y: vs_n50(0),
+            vs_n50_5y: vs_n50(1),
+            vs_n50_10y: vs_n50(2),
+            vs_n500_2y: vs_n500(0),
+            vs_n500_5y: vs_n500(1),
+            vs_n500_10y: vs_n500(2),
+        }
+    };
+
+    let mut rows = Vec::new();
+    for ((symbol, label), df) in BENCHMARKS.iter().zip(&benchmark_dfs) {
+        let Some(df) = df.as_ref().filter(|o| o.len() >= 5) else {
+            continue;
+        };
+        rows.push(SectorTrendRow {
+            symbol,
+            label,
+            is_benchmark: true,
+            trend: sector_trend(df),
+            perf: perf(df, *symbol == "NIFTY 50", *symbol == "NIFTY 500"),
+        });
+    }
+    for ((symbol, label), df) in SECTOR_INDICES.iter().zip(&sector_dfs) {
+        let Some(df) = df.as_ref().filter(|o| o.len() >= 5) else {
+            continue;
+        };
+        rows.push(SectorTrendRow {
+            symbol,
+            label,
+            is_benchmark: false,
+            trend: sector_trend(df),
+            perf: perf(df, false, false),
+        });
+    }
+    if rows.len() < 2 {
+        return Ok(Sentiment::no_data());
+    }
+    let as_of = benchmark_dfs
+        .iter()
+        .chain(&sector_dfs)
+        .flatten()
+        .filter_map(|o| o.dates.last())
+        .max()
+        .map(|&d| iso_date(d));
+    Ok(Sentiment::Data(SectorTrends { as_of, rows }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -650,5 +781,21 @@ mod tests {
             ..returns(1.0, 1.0, 1.0, 1.0)
         };
         assert_eq!(breadth_regime(missing), "Rotation");
+    }
+
+    #[test]
+    fn cagr_uses_calendar_years_and_the_three_quarter_rule() {
+        let d = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        let ohlc = Ohlc {
+            dates: vec![d("2022-02-28"), d("2023-06-01"), d("2024-02-29")],
+            close: vec![100.0, 110.0, 121.0],
+            ..Ohlc::default()
+        };
+        // 2024-02-29 minus 2 years is 2022-02-28 (pandas DateOffset clamps the day).
+        // Python: round(((121/100) ** (1/(731/365.25)) - 1) * 100, 1) == 10.0
+        assert_eq!(cagr(Some(&ohlc), 2), Some(10.0));
+        // Only 2 years of data: 5y is below 0.75 × 5.
+        assert_eq!(cagr(Some(&ohlc), 5), None);
+        assert_eq!(cagr(None, 2), None);
     }
 }

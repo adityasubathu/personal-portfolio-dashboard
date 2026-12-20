@@ -217,3 +217,40 @@ pub struct BreadthRatios {
     pub mid150: Vec<IndicatorPoint>,
     pub small250: Vec<IndicatorPoint>,
 }
+
+// ── /sector-trends ────────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct SectorTrends {
+    pub as_of: Option<String>,
+    pub rows: Vec<SectorTrendRow>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SectorTrendRow {
+    pub symbol: &'static str,
+    pub label: &'static str,
+    pub is_benchmark: bool,
+    pub trend: Option<SectorTrend>,
+    pub perf: SectorTrendPerf,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SectorTrend {
+    pub short: TrendCell,
+    pub mid: TrendCell,
+    pub long: TrendCell,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SectorTrendPerf {
+    pub cagr_2y: Option<f64>,
+    pub cagr_5y: Option<f64>,
+    pub cagr_10y: Option<f64>,
+    pub vs_n50_2y: Option<f64>,
+    pub vs_n50_5y: Option<f64>,
+    pub vs_n50_10y: Option<f64>,
+    pub vs_n500_2y: Option<f64>,
+    pub vs_n500_5y: Option<f64>,
+    pub vs_n500_10y: Option<f64>,
+}

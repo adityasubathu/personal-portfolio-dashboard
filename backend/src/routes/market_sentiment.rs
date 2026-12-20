@@ -6,7 +6,7 @@ use serde::Deserialize;
 use crate::error::{AppError, AppResult};
 use crate::extract::Query;
 use crate::schemas::market_sentiment::{
-    MarketBreadth, Sentiment, SentimentSeries, SentimentSummary,
+    MarketBreadth, SectorTrends, Sentiment, SentimentSeries, SentimentSummary,
 };
 use crate::services::market_sentiment;
 use crate::state::AppState;
@@ -16,6 +16,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/market-sentiment/summary", get(summary))
         .route("/api/v1/market-sentiment/series", get(series))
         .route("/api/v1/market-sentiment/breadth", get(breadth))
+        .route("/api/v1/market-sentiment/sector-trends", get(sector_trends))
 }
 
 fn default_index() -> String {
@@ -68,4 +69,8 @@ async fn series(
 
 async fn breadth(State(state): State<AppState>) -> AppResult<Json<Sentiment<MarketBreadth>>> {
     Ok(Json(market_sentiment::market_breadth(&state.pool).await?))
+}
+
+async fn sector_trends(State(state): State<AppState>) -> AppResult<Json<Sentiment<SectorTrends>>> {
+    Ok(Json(market_sentiment::sector_trends(&state.pool).await?))
 }
