@@ -1,6 +1,7 @@
 pub mod capital_gains;
 pub mod charts;
 pub mod holdings_engine;
+pub mod manual_ohlc;
 pub mod market_indicators;
 pub mod market_sentiment;
 pub mod nav_history;
