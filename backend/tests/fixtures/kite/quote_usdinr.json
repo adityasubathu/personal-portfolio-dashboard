@@ -1,0 +1,6 @@
+{
+  "status": "success",
+  "data": {
+    "CDS:USDINR99JANFUT": {"instrument_token": 271619, "timestamp": "2020-06-12 16:59:59", "last_trade_time": "2020-06-12 16:59:58", "last_price": 91.4825, "ohlc": {"open": 91.4, "high": 91.5, "low": 91.38, "close": 91.41}}
+  }
+}

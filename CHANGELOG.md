@@ -4,6 +4,7 @@
 - The Rust backend now serves the manual-assets summary (FD values, USD conversion at the stored USD/INR rate). (2026-12-20-23-44-30)
 - The Rust backend now serves the manual-asset write routes and the manual USD/INR rate, reading forms the way FastAPI does. (2026-12-20-23-45-52)
 - The Rust backend has a Kite Connect client (token exchange, holdings, positions, quotes, instruments dump, historical candles) with httpx-compatible error messages. (2026-12-20-23-46-24)
+- The Kite client is tested against a wiremock Kite serving synthetic Kite Connect payloads. (2026-12-20-23-46-54)
 
 ## 2026-12-20-22-33-08 — Rust backend stage 5: holdings and trade import
 - The Rust backend has the FIFO holdings ledger and serves the quantity-discrepancy check. (2026-12-20-22-33-08)
