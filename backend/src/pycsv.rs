@@ -208,6 +208,13 @@ fn end_line(chars: &[char], mut i: usize, dialect: Dialect) -> Result<usize, Tok
     }
 }
 
+/// The value `csv.DictReader` gives for `key`: the last column with that header, or nothing
+/// when the row is shorter than that column (`restval`).
+pub fn dict_value<'a>(header: &[String], row: &'a [String], key: &str) -> Option<&'a str> {
+    let column = header.iter().rposition(|h| h == key)?;
+    row.get(column).map(String::as_str)
+}
+
 /// Python's `repr(str)`: single quotes unless the text has a `'` and no `"`; backslash, the
 /// quote, `\t`, `\n`, `\r` and non-printable characters escaped. Non-printable here means the
 /// C0/C1 controls, separators other than the space, format characters and private use; other

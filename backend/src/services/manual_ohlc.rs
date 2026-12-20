@@ -7,7 +7,7 @@ use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
 use crate::num::{exact_decimal, float_repr, py_float};
-use crate::pycsv::{Dialect, decode_latin1, decode_utf8_sig, str_repr, tokenize};
+use crate::pycsv::{Dialect, decode_latin1, decode_utf8_sig, dict_value, str_repr, tokenize};
 use crate::time::{now_ist, py_strptime_date};
 
 pub const DATE_FORMATS: [&str; 7] = [
@@ -52,13 +52,6 @@ pub enum IngestResult {
 fn tuple_repr(items: &[&str]) -> String {
     let inner: Vec<String> = items.iter().map(|s| str_repr(s)).collect();
     format!("({})", inner.join(", "))
-}
-
-/// The value DictReader would give for `key`: the last column with that header, or nothing when
-/// the row is shorter than that column (`restval`).
-fn dict_value<'a>(header: &[String], row: &'a [String], key: &str) -> Option<&'a str> {
-    let column = header.iter().rposition(|h| h == key)?;
-    row.get(column).map(String::as_str)
 }
 
 /// `ingest_csv`: parses a date + close CSV and inserts the rows into `price_history`, keeping

@@ -29,6 +29,37 @@ pub fn iso_datetime(datetime: NaiveDateTime) -> String {
     }
 }
 
+static ISOFORMAT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^(\d{4})-(\d{2})-(\d{2})(?:.(\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)?)?$",
+    )
+    .expect("isoformat pattern is valid")
+});
+
+/// The wall-clock part of Python's `datetime.fromisoformat(text)`, or `None` where it raises.
+/// Covers the extended forms (`2026-12-18`, `2026-12-18 15:29`, `2026-12-18T15:29:59.5`, any
+/// single separator character, `,` or `.` before up to any number of fraction digits, of which
+/// six are kept) with an optional `Z` / `±HH[:MM[:SS]]` offset, which is dropped. Python also
+/// accepts basic (`20261218`) and week (`2026-W51-5`) dates; Kite never sends them.
+pub fn py_fromisoformat(text: &str) -> Option<NaiveDateTime> {
+    let caps = ISOFORMAT_RE.captures(text)?;
+    let int = |i: usize| {
+        caps.get(i)
+            .map_or(Some(0), |m| m.as_str().parse::<u32>().ok())
+    };
+    let date = NaiveDate::from_ymd_opt(caps[1].parse().ok()?, int(2)?, int(3)?)?;
+    let micros = caps.get(7).map_or(0, |m| {
+        let digits: String = m
+            .as_str()
+            .chars()
+            .chain(std::iter::repeat('0'))
+            .take(6)
+            .collect();
+        digits.parse().unwrap_or(0)
+    });
+    date.and_hms_micro_opt(int(4)?, int(5)?, int(6)?, micros)
+}
+
 /// Month names in the C locale; `%b` matches the first three letters.
 const MONTHS: [&str; 12] = [
     "january",
@@ -149,6 +180,43 @@ mod tests {
     fn now_ist_is_five_and_a_half_hours_ahead_of_utc() {
         let offset = now_ist() - Utc::now().naive_utc();
         assert!((offset.num_seconds() - 19_800).abs() <= 5, "{offset}");
+    }
+
+    #[test]
+    fn py_fromisoformat_matches_python() {
+        // Expected values from CPython 3.14 `datetime.fromisoformat(s)` (wall clock only).
+        for (text, expected) in [
+            ("2026-12-18 15:29:59", Some("2026-12-18 15:29:59.000000")),
+            ("2026-12-18T15:29:59", Some("2026-12-18 15:29:59.000000")),
+            ("2026-12-18 15:29", Some("2026-12-18 15:29:00.000000")),
+            ("2026-12-18 15", Some("2026-12-18 15:00:00.000000")),
+            ("2026-12-18", Some("2026-12-18 00:00:00.000000")),
+            ("2026-12-18 15:29:59.5", Some("2026-12-18 15:29:59.500000")),
+            (
+                "2026-12-18 15:29:59.1234567",
+                Some("2026-12-18 15:29:59.123456"),
+            ),
+            (
+                "2026-12-18 15:29:59,123",
+                Some("2026-12-18 15:29:59.123000"),
+            ),
+            (
+                "2026-12-18 15:29:59+05:30",
+                Some("2026-12-18 15:29:59.000000"),
+            ),
+            (
+                "2017-12-15T09:15:00+0530",
+                Some("2017-12-15 09:15:00.000000"),
+            ),
+            ("2026-12-18T15:29:59Z", Some("2026-12-18 15:29:59.000000")),
+            ("2026-12-18x15:29:59", Some("2026-12-18 15:29:59.000000")),
+            ("2026-12-18 1:2:3", None),
+            ("2026-13-18", None),
+            ("2026-12-18 25:00", None),
+            ("", None),
+        ] {
+            assert_eq!(py_fromisoformat(text), expected.map(dt), "{text:?}");
+        }
     }
 
     #[test]

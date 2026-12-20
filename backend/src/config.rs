@@ -6,6 +6,7 @@ pub struct Config {
     pub frontend_url: String,
     pub kite_redirect_url: String,
     pub demo_mode: bool,
+    pub kite_base_url: String,
     pub python_backend_url: String,
     pub bind_addr: String,
 }
@@ -27,6 +28,7 @@ impl Config {
                 "http://localhost:8000/api/v1/kite/auth/callback",
             ),
             demo_mode,
+            kite_base_url: env_or("KITE_BASE_URL", "https://api.kite.trade"),
             python_backend_url: env_or("PYTHON_BACKEND_URL", "http://app:8000"),
             bind_addr: env_or("BIND_ADDR", "0.0.0.0:8000"),
         })

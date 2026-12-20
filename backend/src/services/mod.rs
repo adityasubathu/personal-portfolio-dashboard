@@ -3,6 +3,7 @@ pub mod charts;
 pub mod csv_importer;
 pub mod holdings_engine;
 pub mod instrument_registry;
+pub mod kite_client;
 pub mod manual_assets;
 pub mod manual_ohlc;
 pub mod market_indicators;
