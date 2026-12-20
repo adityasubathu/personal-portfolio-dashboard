@@ -119,7 +119,7 @@ fn instrument_option(i: Instrument) -> ChartInstrument {
     }
 }
 
-async fn price_rows(pool: &PgPool, instrument_id: i32) -> AppResult<Vec<PriceHistory>> {
+pub(crate) async fn price_rows(pool: &PgPool, instrument_id: i32) -> AppResult<Vec<PriceHistory>> {
     Ok(sqlx::query_as(
         "SELECT id, instrument_id, price_date, open, high, low, close, created_at \
          FROM price_history WHERE instrument_id = $1 ORDER BY price_date",
