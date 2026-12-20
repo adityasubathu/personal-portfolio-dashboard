@@ -2526,6 +2526,144 @@ async fn write_parity_kite_fetch_ohlc() {
     replay.finish(failures).await;
 }
 
+/// Stage 7 — `GET /portfolio/fetch-ohlc/stream` on paths that never reach Kite (no usable Kite
+/// config): (name, path, setup SQL). Never give a case a usable token: Python would call the
+/// real Kite. `write_parity_kite_fetch_ohlc` covers the paths that do.
+const SSE_CASES: &[(&str, &str, &[&str])] = &[
+    (
+        "fetch ohlc bad start date",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=RELIANCE&start_date=garbage&end_date=",
+        &[],
+    ),
+    (
+        "fetch ohlc bad end date",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=RELIANCE&start_date=2024-01-01&end_date=31/13/2024",
+        &[],
+    ),
+    (
+        "fetch ohlc blank ticker",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=&start_date=2024-01-01&end_date=",
+        &[],
+    ),
+    (
+        "fetch ohlc whitespace ticker, flexible date, skip flag",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=%20%20&start_date=%2001-Jan-2024%20&end_date=&skip_token_check=yes",
+        &[],
+    ),
+    (
+        "fetch ohlc end before start",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=INFY&start_date=2024-06-01&end_date=01/01/2024",
+        &[],
+    ),
+    (
+        "fetch ohlc untraded ticker",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=nifty%2050&start_date=2024-01-01&end_date=2024-02-01",
+        &[],
+    ),
+    (
+        "fetch ohlc not configured",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=%20infy%20&start_date=2024-01-01&end_date=2024-02-01",
+        &[],
+    ),
+    (
+        "fetch ohlc mutual fund ticker, no token",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=inf174ka1ck2&start_date=2024-01-01&end_date=",
+        &[KITE_NO_TOKEN],
+    ),
+    (
+        "fetch ohlc expired token, cached instrument token",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=RELIANCE&start_date=2024-01-01&end_date=&skip_token_check=true",
+        &[
+            KITE_EXPIRED,
+            "UPDATE instruments SET kite_instrument_token = 738561 WHERE tradingsymbol = 'RELIANCE'",
+        ],
+    ),
+    (
+        "fetch ohlc missing ticker",
+        "/api/v1/portfolio/fetch-ohlc/stream?start_date=2024-01-01",
+        &[],
+    ),
+    (
+        "fetch ohlc missing start date",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=INFY",
+        &[],
+    ),
+    (
+        "fetch ohlc bad skip flag",
+        "/api/v1/portfolio/fetch-ohlc/stream?ticker=INFY&start_date=2024-01-01&skip_token_check=maybe",
+        &[],
+    ),
+];
+
+/// Stage 7: `SSE_CASES` on both backends. A 200 is compared as its parsed events (the framing
+/// differs: sse-starlette ends lines with CRLF, axum with LF); `holdings` is compared because
+/// the stream ends with an XIRR refresh.
+#[tokio::test]
+#[ignore]
+async fn write_parity_sse() {
+    let target = Target::from_env();
+    let client = client();
+    for base in [&target.python, &target.rust] {
+        let (_, status) = fetch(client.get(format!("{base}/api/v1/status"))).await;
+        assert_eq!(
+            status["demo_mode"],
+            Value::Bool(true),
+            "write parity runs only against a DEMO_MODE stack; {base} is not one"
+        );
+    }
+    let pool = PgPool::connect(&target.database).await.unwrap();
+    let mut failures = Vec::new();
+    for (name, path, setup_sql) in SSE_CASES {
+        let mut runs = Vec::new();
+        for base in [&target.python, &target.rust] {
+            reset_demo(&client, &target.python).await;
+            for sql in *setup_sql {
+                sqlx::query(sqlx::AssertSqlSafe(*sql))
+                    .execute(&pool)
+                    .await
+                    .unwrap_or_else(|err| panic!("setup SQL {sql:?} failed: {err}"));
+            }
+            let res = client
+                .get(format!("{base}{path}"))
+                .send()
+                .await
+                .expect("request failed");
+            let status = res.status().as_u16();
+            let content_type = res
+                .headers()
+                .get("content-type")
+                .map(|v| v.to_str().unwrap().to_string())
+                .unwrap_or_default();
+            let text = res.text().await.unwrap();
+            let mut body = if status == 200 {
+                assert!(
+                    content_type.starts_with("text/event-stream"),
+                    "{name}: {base} answered {content_type}"
+                );
+                Value::Array(parse_sse(&text))
+            } else {
+                serde_json::from_str(&text).unwrap_or(Value::String(text))
+            };
+            normalize_recorded(&mut body, None);
+            let holdings = Value::Array(snapshot(&pool, &HOLDINGS).await);
+            runs.push((status, body, holdings));
+        }
+        let (python, rust) = (&runs[0], &runs[1]);
+        let mut diffs = Vec::new();
+        compare_responses(
+            (python.0, &python.1),
+            (rust.0, &rust.1),
+            "$events",
+            DEFAULT_TOL,
+            &mut diffs,
+        );
+        compare("$holdings", &python.2, &rust.2, DEFAULT_TOL, &mut diffs);
+        failures.extend(report(name, &diffs));
+    }
+    reset_demo(&client, &target.python).await;
+    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
 #[cfg(test)]
 mod compare_tests {
     use super::*;
