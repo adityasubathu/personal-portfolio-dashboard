@@ -5,20 +5,37 @@ use serde::Deserialize;
 
 use crate::error::{AppError, AppResult};
 use crate::extract::Query;
-use crate::schemas::market_sentiment::{Sentiment, SentimentSummary};
+use crate::schemas::market_sentiment::{
+    MarketBreadth, Sentiment, SentimentSeries, SentimentSummary,
+};
 use crate::services::market_sentiment;
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/api/v1/market-sentiment/summary", get(summary))
+    Router::new()
+        .route("/api/v1/market-sentiment/summary", get(summary))
+        .route("/api/v1/market-sentiment/series", get(series))
+        .route("/api/v1/market-sentiment/breadth", get(breadth))
 }
 
 fn default_index() -> String {
     "nifty50".to_string()
 }
 
+fn default_days() -> i64 {
+    365
+}
+
 #[derive(Deserialize)]
 struct SummaryQuery {
+    #[serde(default = "default_index")]
+    index: String,
+}
+
+#[derive(Deserialize)]
+struct SeriesQuery {
+    #[serde(default = "default_days")]
+    days: i64,
     #[serde(default = "default_index")]
     index: String,
 }
@@ -37,4 +54,18 @@ async fn summary(
     Ok(Json(
         market_sentiment::sentiment_summary(&state.pool, symbol).await?,
     ))
+}
+
+async fn series(
+    State(state): State<AppState>,
+    Query(query): Query<SeriesQuery>,
+) -> AppResult<Json<Sentiment<SentimentSeries>>> {
+    let symbol = resolve(&query.index)?;
+    Ok(Json(
+        market_sentiment::sentiment_series(&state.pool, query.days, symbol).await?,
+    ))
+}
+
+async fn breadth(State(state): State<AppState>) -> AppResult<Json<Sentiment<MarketBreadth>>> {
+    Ok(Json(market_sentiment::market_breadth(&state.pool).await?))
 }

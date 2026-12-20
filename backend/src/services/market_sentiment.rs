@@ -5,9 +5,11 @@ use serde_json::{Map, Value};
 use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
-use crate::num::{py_round, to_f64};
+use crate::num::{np_round, py_round, to_f64};
 use crate::schemas::market_sentiment::{
-    HorizonLong, HorizonMid, HorizonShort, Horizons, Sentiment, SentimentFlags, SentimentSummary,
+    BreadthDrawdowns, BreadthRatios, BreadthRegime, BreadthReturns, Candle, HorizonLong,
+    HorizonMid, HorizonShort, Horizons, IndicatorPoint, MarketBreadth, RelativeStrength, Sentiment,
+    SentimentFlags, SentimentOscillators, SentimentOverlays, SentimentSeries, SentimentSummary,
     TrendCell, Vix, VixLong, VixMid, VixShort,
 };
 use crate::services::charts::price_rows;
@@ -340,6 +342,235 @@ pub async fn sentiment_summary(
     }))
 }
 
+// ── Series and breadth ────────────────────────────────────────────────────────
+
+/// `_to_points`: one `{time, value}` per bar, value rounded to 2 decimals or `null`.
+fn to_points(ohlc: &Ohlc, series: &[f64], from: usize) -> Vec<IndicatorPoint> {
+    ohlc.dates[from..]
+        .iter()
+        .zip(&series[from..])
+        .map(|(&date, &v)| IndicatorPoint {
+            time: iso_date(date),
+            value: v.is_finite().then(|| py_round(v, 2)),
+        })
+        .collect()
+}
+
+// ── Breadth helpers ───────────────────────────────────────────────────────────
+
+fn breadth_regime(r: BreadthReturns) -> &'static str {
+    let up = |v: Option<f64>| v.is_some_and(|v| v > 0.0);
+    let dn = |v: Option<f64>| v.is_some_and(|v| v < 0.0);
+    let all = [r.nifty50, r.next50, r.mid150, r.small250];
+    if all.iter().all(|&v| up(v)) {
+        "Broad Rally"
+    } else if all.iter().all(|&v| dn(v)) {
+        "Broad Selloff"
+    } else if up(r.nifty50) && dn(r.mid150) && dn(r.small250) {
+        "Narrow Rally"
+    } else if dn(r.nifty50) && up(r.mid150) && up(r.small250) {
+        "Narrow Selloff"
+    } else {
+        "Rotation"
+    }
+}
+
+/// `_relative_strength_order`: segments by 1-month return, highest first (stable; `None` last).
+fn relative_strength(returns_1m: BreadthReturns) -> RelativeStrength {
+    let mut segments = [
+        ("nifty50", "Nifty50", returns_1m.nifty50),
+        ("next50", "Next50", returns_1m.next50),
+        ("mid150", "Mid150", returns_1m.mid150),
+        ("small250", "Small250", returns_1m.small250),
+    ];
+    let key = |v: Option<f64>| v.unwrap_or(f64::NEG_INFINITY);
+    segments.sort_by(|a, b| {
+        key(b.2)
+            .partial_cmp(&key(a.2))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let order = segments
+        .iter()
+        .map(|(_, label, _)| *label)
+        .collect::<Vec<_>>()
+        .join(" > ");
+    let mut top2 = [segments[0].0, segments[1].0];
+    top2.sort_unstable();
+    let tone = match top2 {
+        ["mid150", "small250"] => "risk_on",
+        ["next50", "nifty50"] => "risk_off",
+        _ => "mixed",
+    };
+    RelativeStrength {
+        order,
+        tone,
+        returns_1m,
+    }
+}
+
+fn segment_drawdowns(segments: [&Ohlc; 4]) -> BreadthDrawdowns {
+    let dd = |ohlc: &Ohlc| safe(last(&mi::drawdown_from_recent_high(&ohlc.close, 252)));
+    let [nifty50, next50, mid150, small250] = segments.map(dd);
+    let n50_dd = nifty50.unwrap_or(0.0);
+    let s250_dd = small250.unwrap_or(0.0);
+    BreadthDrawdowns {
+        nifty50,
+        next50,
+        mid150,
+        small250,
+        stress_flag: n50_dd != 0.0 && s250_dd.abs() > 5.0 && s250_dd.abs() > 2.5 * n50_dd.abs(),
+    }
+}
+
+pub async fn sentiment_series(
+    pool: &PgPool,
+    days: i64,
+    symbol: &str,
+) -> AppResult<Sentiment<SentimentSeries>> {
+    let Some(df) = load_ohlc(pool, symbol).await?.filter(|o| !o.is_empty()) else {
+        return Ok(Sentiment::no_data());
+    };
+    let close = &df.close;
+    let ema9 = mi::ema(close, 9);
+    let ema20 = mi::ema(close, 20);
+    let s50 = mi::sma(close, 50);
+    let s100 = mi::sma(close, 100);
+    let s200 = mi::sma(close, 200);
+    let bb = mi::bollinger(close);
+    let rsi14 = mi::rsi(close, 14);
+    let rsi14_weekly = mi::weekly_rsi(&df, 14);
+    let macd = mi::macd(close);
+    let adx = mi::adx(&df);
+    let atr = mi::atr(&df);
+    let rv20 = mi::rolling_volatility(close, 20);
+    let rv60 = mi::rolling_volatility(close, 60);
+
+    let from = match usize::try_from(days) {
+        Ok(days) if days > 0 => df.len().saturating_sub(days),
+        _ => 0,
+    };
+    let s = |series: &[f64]| to_points(&df, series, from);
+    let candles = (from..df.len())
+        .map(|i| Candle {
+            time: iso_date(df.dates[i]),
+            open: np_round(df.open[i], 2),
+            high: np_round(df.high[i], 2),
+            low: np_round(df.low[i], 2),
+            close: np_round(df.close[i], 2),
+        })
+        .collect();
+
+    Ok(Sentiment::Data(SentimentSeries {
+        candles,
+        overlays: SentimentOverlays {
+            ema9: s(&ema9),
+            ema20: s(&ema20),
+            sma50: s(&s50),
+            sma100: s(&s100),
+            sma200: s(&s200),
+            bb_upper: s(&bb.upper),
+            bb_mid: s(&bb.mid),
+            bb_lower: s(&bb.lower),
+        },
+        oscillators: SentimentOscillators {
+            rsi14: s(&rsi14),
+            rsi14_weekly: s(&rsi14_weekly),
+            macd_hist: s(&macd.histogram),
+            adx: s(&adx.adx),
+            atr_pct: s(&atr.atr_pct),
+            realized_vol_20: s(&rv20),
+            realized_vol_60: s(&rv60),
+        },
+    }))
+}
+
+pub async fn market_breadth(pool: &PgPool) -> AppResult<Sentiment<MarketBreadth>> {
+    let n50 = load_ohlc(pool, "NIFTY 50").await?;
+    let nn50 = load_ohlc(pool, "NIFTY NEXT 50").await?;
+    let mid150 = load_ohlc(pool, "NIFTY MIDCAP 150").await?;
+    let sml250 = load_ohlc(pool, "NIFTY SMLCAP 250").await?;
+    let n100 = load_ohlc(pool, "NIFTY 100").await?;
+
+    let (Some(n50), Some(nn50), Some(mid150), Some(sml250)) = (n50, nn50, mid150, sml250) else {
+        return Ok(Sentiment::no_data());
+    };
+    let segments = [&n50, &nn50, &mid150, &sml250];
+    if segments.iter().any(|o| o.len() < 22) {
+        return Ok(Sentiment::no_data());
+    }
+    let returns = |window: usize| {
+        let [nifty50, next50, mid150, small250] =
+            segments.map(|o| safe(last(&mi::rolling_return(&o.close, window))));
+        BreadthReturns {
+            nifty50,
+            next50,
+            mid150,
+            small250,
+        }
+    };
+    let returns_5d = returns(5);
+    let returns_1m = returns(21);
+    let drawdowns = segment_drawdowns(segments);
+
+    let use_n100 = n100.as_ref().is_some_and(|o| o.len() >= 252);
+    let large = match &n100 {
+        Some(o) if use_n100 => o,
+        _ => &n50,
+    };
+    // Dates present in all three series (pandas outer join + dropna), last 252.
+    let mut combined: Vec<(chrono::NaiveDate, f64, f64, f64)> = Vec::new();
+    let (mut j, mut k) = (0, 0);
+    for (i, &date) in large.dates.iter().enumerate() {
+        while j < mid150.len() && mid150.dates[j] < date {
+            j += 1;
+        }
+        while k < sml250.len() && sml250.dates[k] < date {
+            k += 1;
+        }
+        if j < mid150.len()
+            && mid150.dates[j] == date
+            && k < sml250.len()
+            && sml250.dates[k] == date
+        {
+            combined.push((date, large.close[i], mid150.close[j], sml250.close[k]));
+        }
+    }
+    let combined = tail(&combined, 252);
+    let Some(&(_, large0, mid0, small0)) = combined.first() else {
+        return Err(AppError::Internal(
+            "no common dates across the breadth indices".into(),
+        ));
+    };
+    let (mid_base, small_base) = (mid0 / large0, small0 / large0);
+    let point = |date, value: f64| IndicatorPoint {
+        time: iso_date(date),
+        value: value.is_finite().then(|| py_round(value, 2)),
+    };
+    let mid_ratio = combined
+        .iter()
+        .map(|&(d, l, m, _)| point(d, m / l / mid_base * 100.0))
+        .collect();
+    let small_ratio = combined
+        .iter()
+        .map(|&(d, l, _, s)| point(d, s / l / small_base * 100.0))
+        .collect();
+
+    Ok(Sentiment::Data(MarketBreadth {
+        as_of: iso_date(combined.last().expect("non-empty").0),
+        regime: BreadthRegime {
+            label: breadth_regime(returns_5d),
+            returns_5d,
+        },
+        relative_strength: relative_strength(returns_1m),
+        drawdowns,
+        ratios: BreadthRatios {
+            benchmark: if use_n100 { "Nifty 100" } else { "Nifty 50" },
+            mid150: mid_ratio,
+            small250: small_ratio,
+        },
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -371,5 +602,53 @@ mod tests {
         );
         assert_eq!(detect_ema_cross(&[3.0, 1.0, 1.0, 3.0], &[2.0; 4]), None);
         assert_eq!(detect_ema_cross(&[1.0, 3.0, 3.0], &[2.0; 3]), None);
+    }
+
+    fn returns(nifty50: f64, next50: f64, mid150: f64, small250: f64) -> BreadthReturns {
+        BreadthReturns {
+            nifty50: Some(nifty50),
+            next50: Some(next50),
+            mid150: Some(mid150),
+            small250: Some(small250),
+        }
+    }
+
+    #[test]
+    fn relative_strength_orders_descending_and_keeps_ties_stable() {
+        let rs = relative_strength(returns(1.0, 2.0, 4.0, 3.0));
+        assert_eq!(rs.order, "Mid150 > Small250 > Next50 > Nifty50");
+        assert_eq!(rs.tone, "risk_on");
+        let rs = relative_strength(returns(2.0, 2.0, 1.0, 1.0));
+        assert_eq!(rs.order, "Nifty50 > Next50 > Mid150 > Small250");
+        assert_eq!(rs.tone, "risk_off");
+        let rs = relative_strength(BreadthReturns {
+            nifty50: None,
+            ..returns(0.0, -1.0, 1.0, -5.0)
+        });
+        assert_eq!(rs.order, "Mid150 > Next50 > Small250 > Nifty50");
+        assert_eq!(rs.tone, "mixed");
+    }
+
+    #[test]
+    fn breadth_regime_labels() {
+        assert_eq!(breadth_regime(returns(1.0, 1.0, 1.0, 1.0)), "Broad Rally");
+        assert_eq!(
+            breadth_regime(returns(-1.0, -1.0, -1.0, -1.0)),
+            "Broad Selloff"
+        );
+        assert_eq!(
+            breadth_regime(returns(1.0, 0.0, -1.0, -1.0)),
+            "Narrow Rally"
+        );
+        assert_eq!(
+            breadth_regime(returns(-1.0, 0.0, 1.0, 1.0)),
+            "Narrow Selloff"
+        );
+        assert_eq!(breadth_regime(returns(1.0, -1.0, 1.0, -1.0)), "Rotation");
+        let missing = BreadthReturns {
+            next50: None,
+            ..returns(1.0, 1.0, 1.0, 1.0)
+        };
+        assert_eq!(breadth_regime(missing), "Rotation");
     }
 }

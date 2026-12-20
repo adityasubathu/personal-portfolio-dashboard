@@ -15,6 +15,13 @@ pub fn py_round(x: f64, ndigits: usize) -> f64 {
         .expect("a formatted float always parses back")
 }
 
+/// numpy's `round(np.float64(x), ndigits)`: `rint(x * 10**ndigits) / 10**ndigits`.
+/// It differs from Python's `round()` (e.g. 2.675 → 2.68 here, 2.67 in Python).
+pub fn np_round(x: f64, ndigits: i32) -> f64 {
+    let scale = 10_f64.powi(ndigits);
+    (x * scale).round_ties_even() / scale
+}
+
 /// Python's built-in `sum()` over floats (3.12+), which uses Neumaier compensated summation.
 pub fn py_sum(values: impl IntoIterator<Item = f64>) -> f64 {
     let mut sum = 0.0_f64;
@@ -79,6 +86,27 @@ mod tests {
     fn py_round_keeps_negative_zero() {
         assert!(py_round(-0.5, 0).is_sign_negative());
         assert!(py_round(-0.00001, 2).is_sign_negative());
+    }
+
+    #[test]
+    fn np_round_matches_numpy_round() {
+        // Expected values from numpy 2.5.5: `float(round(np.float64(x), n))`.
+        for (x, n, expected) in [
+            (2.675, 2, 2.68),
+            (0.285, 2, 0.28),
+            (1.005, 2, 1.0),
+            (81613.555, 2, 81613.55),
+            (4849.725, 2, 4849.73),
+            (18313.795, 2, 18313.79),
+            (19014.84, 2, 19014.84),
+            (0.125, 2, 0.12),
+            (-2.675, 2, -2.68),
+            (1234.5678, 2, 1234.57),
+            (2.5, 0, 2.0),
+        ] {
+            assert_eq!(np_round(x, n), expected, "round(np.float64({x}), {n})");
+        }
+        assert!(np_round(-0.001, 2).is_sign_negative());
     }
 
     #[test]

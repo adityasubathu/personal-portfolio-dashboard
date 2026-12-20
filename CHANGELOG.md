@@ -4,6 +4,7 @@
 - The Rust backend has pandas-exact ports of the EWM and rolling-window kernels and the moving-average and momentum indicators, tested against pandas reference fixtures. (2026-12-20-18-33-24)
 - The Rust backend now also ports the trend, volatility, drawdown, gap and return indicators. (2026-12-20-18-33-39)
 - The Rust backend now serves the Market Sentiment summary. (2026-12-20-18-34-08)
+- The Rust backend now serves the Market Sentiment price/indicator series and the market breadth panel. (2026-12-20-18-34-38)
 
 ## 2026-12-20-18-01-30 — Rust backend stage 2: data layer and simple routes
 - Added Python-compatible number and time helpers and FastAPI-style 422 extractors to the Rust backend. (2026-12-20-18-01-30)

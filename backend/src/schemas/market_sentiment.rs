@@ -136,3 +136,84 @@ pub struct SentimentFlags {
     pub underwater_days: usize,
     pub vix_day_chg: Option<f64>,
 }
+
+// ── /series ───────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct SentimentSeries {
+    pub candles: Vec<Candle>,
+    pub overlays: SentimentOverlays,
+    pub oscillators: SentimentOscillators,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SentimentOverlays {
+    pub ema9: Vec<IndicatorPoint>,
+    pub ema20: Vec<IndicatorPoint>,
+    pub sma50: Vec<IndicatorPoint>,
+    pub sma100: Vec<IndicatorPoint>,
+    pub sma200: Vec<IndicatorPoint>,
+    pub bb_upper: Vec<IndicatorPoint>,
+    pub bb_mid: Vec<IndicatorPoint>,
+    pub bb_lower: Vec<IndicatorPoint>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SentimentOscillators {
+    pub rsi14: Vec<IndicatorPoint>,
+    pub rsi14_weekly: Vec<IndicatorPoint>,
+    pub macd_hist: Vec<IndicatorPoint>,
+    pub adx: Vec<IndicatorPoint>,
+    pub atr_pct: Vec<IndicatorPoint>,
+    pub realized_vol_20: Vec<IndicatorPoint>,
+    pub realized_vol_60: Vec<IndicatorPoint>,
+}
+
+// ── /breadth ──────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct MarketBreadth {
+    pub as_of: String,
+    pub regime: BreadthRegime,
+    pub relative_strength: RelativeStrength,
+    pub drawdowns: BreadthDrawdowns,
+    pub ratios: BreadthRatios,
+}
+
+/// One value per size segment, in Python's dict order.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct BreadthReturns {
+    pub nifty50: Option<f64>,
+    pub next50: Option<f64>,
+    pub mid150: Option<f64>,
+    pub small250: Option<f64>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BreadthRegime {
+    pub label: &'static str,
+    pub returns_5d: BreadthReturns,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RelativeStrength {
+    pub order: String,
+    pub tone: &'static str,
+    pub returns_1m: BreadthReturns,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BreadthDrawdowns {
+    pub nifty50: Option<f64>,
+    pub next50: Option<f64>,
+    pub mid150: Option<f64>,
+    pub small250: Option<f64>,
+    pub stress_flag: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BreadthRatios {
+    pub benchmark: &'static str,
+    pub mid150: Vec<IndicatorPoint>,
+    pub small250: Vec<IndicatorPoint>,
+}
