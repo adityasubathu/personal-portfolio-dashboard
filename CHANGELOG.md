@@ -4,6 +4,7 @@
 - The demo seed now works on a fresh database (dates parsed for asyncpg, MF breakdown rows inserted plainly), so a `DEMO_MODE` app starts and `/demo/reset` succeeds. (2026-12-20-17-32-35)
 - Added the Rust `backend/` service: it serves `GET /api/v1/status` itself and forwards every other request to the Python app through a streaming proxy. (2026-12-20-17-34-00)
 - Added integration tests for the proxy (streaming, uploads, redirects, CORS, 502). (2026-12-20-17-34-29)
+- Docker Compose now runs the Rust `api` on port 8000 in front of the Python `app`, which moved to host port 8001 and gained a healthcheck. (2026-12-20-17-36-19)
 
 ## 2026-12-20-16-06-57 — USD/INR rate from the monthly future
 - The USD/INR rate now comes from the nearest monthly NSE future (e.g. `USDINR26DECFUT`) instead of the nearest weekly one, which rarely trades and could report a stale price (97.31 against a real 92.52). (2026-12-20-16-06-57 · 4a1c651)
