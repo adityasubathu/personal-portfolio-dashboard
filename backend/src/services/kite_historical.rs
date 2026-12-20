@@ -8,19 +8,34 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use chrono::NaiveDate;
+use rust_decimal::Decimal;
+use serde::Serialize;
+use sqlx::{Connection, PgConnection, PgPool};
 use tokio::time::Instant;
 
-use crate::num::py_round;
-use crate::services::kite_client::Candle;
-use crate::time::iso_date;
+use crate::error::{AppError, AppResult};
+use crate::models::instrument::Instrument;
+use crate::num::{exact_decimal, py_round, to_f64};
+use crate::progress::Progress;
+use crate::services::kite_client::{Candle, InstrumentsDump, KiteClient};
+use crate::services::kite_sync::usable_config;
+use crate::services::usdinr::refresh_usdinr_rate;
+use crate::time::{iso_date, now_ist, today};
 
 /// Kite caps the `day` interval at 2000 candles per request; leave headroom.
 pub const KITE_DAY_CANDLE_CAP: i64 = 1800;
 /// Start at most 2 instruments a second; Kite historical allows 3 requests a second.
 pub const INSTRUMENT_INTERVAL: Duration = Duration::from_millis(500);
+/// asyncpg allows at most 32767 bind parameters per statement (7 per row in Python).
+const UPSERT_BATCH_ROWS: usize = 2000;
 /// A fill may sit 1% outside the day's low–high before it counts as a mismatch.
 const FILL_RANGE_TOLERANCE: f64 = 0.01;
 pub const HISTORY_START: NaiveDate = date(2000, 1, 1);
+
+const INSTRUMENT_COLUMNS: &str = "instruments.id, instruments.isin, instruments.tradingsymbol, \
+     instruments.exchange, instruments.instrument_type, instruments.name, \
+     instruments.amfi_scheme_code, instruments.kite_instrument_token, instruments.created_at, \
+     instruments.updated_at";
 
 const fn date(year: i32, month: u32, day: u32) -> NaiveDate {
     match NaiveDate::from_ymd_opt(year, month, day) {
@@ -245,6 +260,674 @@ pub fn describe_price_mismatches(fills: &[Fill]) -> Vec<String> {
             )
         })
         .collect()
+}
+
+/// `resolve_instrument_tokens` / `resolve_index_tokens`: `{resolved, already_had, unresolved}`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TokenResolution {
+    pub resolved: usize,
+    pub already_had: usize,
+    pub unresolved: Vec<String>,
+}
+
+/// One entry of `per_instrument` in the price-history result.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct InstrumentSync {
+    pub symbol: String,
+    pub rows_added: u64,
+    pub latest_price_date: Option<String>,
+}
+
+/// `sync_price_history`'s result.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PriceHistorySync {
+    pub instruments_synced: usize,
+    pub rows_added: u64,
+    pub latest_price_date: Option<String>,
+    pub resolved_tokens: usize,
+    pub unresolved: Vec<String>,
+    pub failed: Vec<String>,
+    pub no_data: Vec<String>,
+    pub per_instrument: Vec<InstrumentSync>,
+    pub price_mismatches: Vec<String>,
+}
+
+/// `sync_index_history`'s result.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct IndexHistorySync {
+    pub instruments_synced: usize,
+    pub rows_added: u64,
+}
+
+/// `_sync_one`'s result: `{rows_added, latest_price_date, error?, no_data?}`.
+#[derive(Debug, Default)]
+struct SyncOutcome {
+    rows_added: u64,
+    latest_price_date: Option<NaiveDate>,
+    error: Option<String>,
+    no_data: bool,
+}
+
+/// Python's truthiness of `kite_instrument_token` (NULL and 0 both mean "no token").
+fn has_token(instrument: &Instrument) -> bool {
+    instrument.kite_instrument_token.is_some_and(|t| t != 0)
+}
+
+/// Python's `tradingsymbol or "?"`.
+fn display_symbol(instrument: &Instrument) -> &str {
+    instrument
+        .tradingsymbol
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .unwrap_or("?")
+}
+
+/// Python's `a or b or …` over optional tokens: the first non-zero one, else the last.
+fn first_truthy(candidates: &[Option<i64>]) -> Option<i64> {
+    candidates
+        .iter()
+        .copied()
+        .find(|t| t.is_some_and(|t| t != 0))
+        .unwrap_or(candidates[candidates.len() - 1])
+}
+
+/// `{(tradingsymbol, exchange): instrument_token}` over the dump, the last row winning, as the
+/// Python dict comprehension builds it. Rows missing a field or with a non-integer token are
+/// skipped.
+fn tokens_by_symbol_and_exchange(dump: &InstrumentsDump) -> HashMap<(String, String), i64> {
+    let mut by_key = HashMap::new();
+    for row in &dump.rows {
+        let symbol = dump.get(row, "tradingsymbol").unwrap_or("").trim();
+        let exchange = dump.get(row, "exchange").unwrap_or("").trim();
+        let token = dump.get(row, "instrument_token").unwrap_or("");
+        if symbol.is_empty() || exchange.is_empty() || token.is_empty() {
+            continue;
+        }
+        if let Ok(token) = token.trim().parse::<i64>() {
+            by_key.insert((symbol.to_string(), exchange.to_string()), token);
+        }
+    }
+    by_key
+}
+
+/// `_traded_equity_instruments`: every STOCK/BOND/ETF/INDEX instrument ever traded, including
+/// sold-out ones, in the database's order (no `ORDER BY`, like Python).
+async fn traded_equity_instruments(conn: &mut PgConnection) -> AppResult<Vec<Instrument>> {
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {INSTRUMENT_COLUMNS} FROM instruments \
+         WHERE instruments.id IN (SELECT DISTINCT trades.instrument_id FROM trades) \
+         AND instruments.instrument_type IN ('STOCK', 'BOND', 'ETF', 'INDEX')"
+    )))
+    .fetch_all(conn)
+    .await?)
+}
+
+/// Writes resolved tokens in one transaction, in primary-key order as the ORM flushes them.
+async fn store_tokens(conn: &mut PgConnection, mut tokens: Vec<(i32, i64)>) -> AppResult<()> {
+    tokens.sort_by_key(|(id, _)| *id);
+    let mut tx = conn.begin().await?;
+    let updated_at = now_ist();
+    for (id, token) in tokens {
+        let token = i32::try_from(token)
+            .map_err(|_| AppError::Internal(format!("value out of int32 range: {token}")))?;
+        sqlx::query(
+            "UPDATE instruments SET kite_instrument_token = $2, updated_at = $3 \
+             WHERE instruments.id = $1",
+        )
+        .bind(id)
+        .bind(token)
+        .bind(updated_at)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// `resolve_instrument_tokens`: fills `kite_instrument_token` for every traded equity that
+/// lacks one, from Kite's instruments dump by (symbol, exchange — default NSE), falling back to
+/// BSE; a `LEGACY_SERIES` symbol takes its fixed token. The dump is fetched only when needed.
+pub async fn resolve_instrument_tokens(
+    conn: &mut PgConnection,
+    kite: &KiteClient,
+) -> AppResult<TokenResolution> {
+    let instruments = traded_equity_instruments(conn).await?;
+    let needed: Vec<&Instrument> = instruments.iter().filter(|i| !has_token(i)).collect();
+    let already_had = instruments.len() - needed.len();
+    if needed.is_empty() {
+        return Ok(TokenResolution {
+            resolved: 0,
+            already_had,
+            unresolved: Vec::new(),
+        });
+    }
+
+    let dump = kite
+        .get_instruments_dump()
+        .await
+        .map_err(AppError::Upstream)?;
+    let by_key = tokens_by_symbol_and_exchange(&dump);
+    let mut tokens = Vec::new();
+    let mut unresolved = Vec::new();
+    for instrument in needed {
+        let symbol = instrument.tradingsymbol.as_deref().unwrap_or("").trim();
+        let exchange = instrument.exchange.as_deref().unwrap_or("NSE").trim();
+        let token = match legacy_series(&symbol.to_uppercase()) {
+            Some(legacy) => Some(legacy.token),
+            None => first_truthy(&[
+                by_key
+                    .get(&(symbol.to_string(), exchange.to_string()))
+                    .copied(),
+                by_key
+                    .get(&(symbol.to_string(), "BSE".to_string()))
+                    .copied(),
+            ]),
+        };
+        match token {
+            Some(token) => tokens.push((instrument.id, token)),
+            None => unresolved.push(format!(
+                "{} ({exchange})",
+                if symbol.is_empty() { "?" } else { symbol }
+            )),
+        }
+    }
+    let resolved = tokens.len();
+    store_tokens(conn, tokens).await?;
+    Ok(TokenResolution {
+        resolved,
+        already_had,
+        unresolved,
+    })
+}
+
+/// `ensure_index_instruments`: finds or creates the `INDEX_INSTRUMENTS` rows, in that order.
+/// More than one match for an entry is an error, like `scalar_one_or_none()`.
+pub async fn ensure_index_instruments(conn: &mut PgConnection) -> AppResult<Vec<Instrument>> {
+    let mut tx = conn.begin().await?;
+    let mut instruments = Vec::new();
+    for (symbol, exchange, name) in INDEX_INSTRUMENTS {
+        let mut found: Vec<Instrument> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {INSTRUMENT_COLUMNS} FROM instruments \
+             WHERE instruments.tradingsymbol = $1 AND instruments.exchange = $2 \
+             AND instruments.instrument_type = $3"
+        )))
+        .bind(symbol)
+        .bind(exchange)
+        .bind("INDEX")
+        .fetch_all(&mut *tx)
+        .await?;
+        if found.len() > 1 {
+            return Err(AppError::Internal(
+                "Multiple rows were found when one or none was required".into(),
+            ));
+        }
+        let instrument = match found.pop() {
+            Some(instrument) => instrument,
+            None => {
+                let now = now_ist();
+                sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, \
+                     name, created_at, updated_at) VALUES (NULL, $1, $2, 'INDEX', $3, $4, $4) \
+                     RETURNING {INSTRUMENT_COLUMNS}"
+                )))
+                .bind(symbol)
+                .bind(exchange)
+                .bind(name)
+                .bind(now)
+                .fetch_one(&mut *tx)
+                .await?
+            }
+        };
+        instruments.push(instrument);
+    }
+    tx.commit().await?;
+    Ok(instruments)
+}
+
+/// `resolve_index_tokens`: fills `kite_instrument_token` for the index rows from the dump's
+/// `INDICES` segment, matched on the exact tradingsymbol (any exchange, the last row winning).
+pub async fn resolve_index_tokens(
+    conn: &mut PgConnection,
+    kite: &KiteClient,
+) -> AppResult<TokenResolution> {
+    let instruments = ensure_index_instruments(conn).await?;
+    let needed: Vec<&Instrument> = instruments.iter().filter(|i| !has_token(i)).collect();
+    let already_had = instruments.len() - needed.len();
+    if needed.is_empty() {
+        return Ok(TokenResolution {
+            resolved: 0,
+            already_had,
+            unresolved: Vec::new(),
+        });
+    }
+
+    let dump = kite
+        .get_instruments_dump()
+        .await
+        .map_err(AppError::Upstream)?;
+    let mut index_tokens: HashMap<&str, i64> = HashMap::new();
+    for row in &dump.rows {
+        let segment = dump.get(row, "segment").unwrap_or("").trim();
+        let symbol = dump.get(row, "tradingsymbol").unwrap_or("").trim();
+        let token = dump.get(row, "instrument_token").unwrap_or("");
+        if segment == "INDICES"
+            && !symbol.is_empty()
+            && !token.is_empty()
+            && let Ok(token) = token.trim().parse::<i64>()
+        {
+            index_tokens.insert(symbol, token);
+        }
+    }
+
+    let mut tokens = Vec::new();
+    let mut unresolved = Vec::new();
+    for instrument in needed {
+        let symbol = instrument.tradingsymbol.as_deref().unwrap_or("").trim();
+        match index_tokens.get(symbol) {
+            Some(token) => tokens.push((instrument.id, *token)),
+            None => unresolved.push(symbol.to_string()),
+        }
+    }
+    let resolved = tokens.len();
+    store_tokens(conn, tokens).await?;
+    Ok(TokenResolution {
+        resolved,
+        already_had,
+        unresolved,
+    })
+}
+
+async fn earliest_trade_date(
+    conn: &mut PgConnection,
+    instrument_id: i32,
+) -> AppResult<Option<NaiveDate>> {
+    Ok(sqlx::query_scalar(
+        "SELECT min(trades.trade_date) FROM trades WHERE trades.instrument_id = $1",
+    )
+    .bind(instrument_id)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// The earliest and latest stored `price_date` of an instrument.
+async fn stored_price_range(
+    conn: &mut PgConnection,
+    instrument_id: i32,
+) -> AppResult<(Option<NaiveDate>, Option<NaiveDate>)> {
+    Ok(sqlx::query_as(
+        "SELECT min(price_history.price_date), max(price_history.price_date) \
+         FROM price_history WHERE price_history.instrument_id = $1",
+    )
+    .bind(instrument_id)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// `_upsert_candles`: writes day candles to `price_history`, overwriting any row for the date.
+/// Returns the rows written. Duplicate dates in one batch are a database error, as in Python.
+async fn upsert_candles(
+    conn: &mut PgConnection,
+    instrument_id: i32,
+    candles: &[Candle],
+) -> AppResult<u64> {
+    let mut rows_written = 0;
+    for batch in candles.chunks(UPSERT_BATCH_ROWS) {
+        let dates: Vec<NaiveDate> = batch.iter().map(|c| c.date).collect();
+        let column = |field: fn(&Candle) -> f64| -> Vec<String> {
+            batch.iter().map(|c| exact_decimal(field(c))).collect()
+        };
+        rows_written += sqlx::query(
+            "INSERT INTO price_history (instrument_id, price_date, open, high, low, close, created_at) \
+             SELECT $1, d, o, h, l, c, $7 \
+             FROM UNNEST($2::date[], $3::numeric[], $4::numeric[], $5::numeric[], $6::numeric[]) \
+             AS v(d, o, h, l, c) \
+             ON CONFLICT (instrument_id, price_date) DO UPDATE SET open = excluded.open, \
+             high = excluded.high, low = excluded.low, close = excluded.close",
+        )
+        .bind(instrument_id)
+        .bind(&dates)
+        .bind(column(|c| c.open))
+        .bind(column(|c| c.high))
+        .bind(column(|c| c.low))
+        .bind(column(|c| c.close))
+        .bind(now_ist())
+        .execute(&mut *conn)
+        .await?
+        .rows_affected();
+    }
+    Ok(rows_written)
+}
+
+/// `_fetch_range`: candles for `[start, end]` in `KITE_DAY_CANDLE_CAP`-day windows. `Err` is the
+/// raw Kite message of the first failed window.
+async fn fetch_range(
+    kite: &KiteClient,
+    api_key: &str,
+    access_token: &str,
+    token: i64,
+    start: NaiveDate,
+    end: NaiveDate,
+    progress: &Progress,
+) -> Result<Vec<Candle>, String> {
+    let mut candles = Vec::new();
+    let mut cursor = start;
+    let n_windows = ((end - start).num_days().div_euclid(KITE_DAY_CANDLE_CAP) + 1).max(1);
+    let mut win_idx = 0;
+    while cursor <= end {
+        win_idx += 1;
+        let window_end = (cursor + chrono::Duration::days(KITE_DAY_CANDLE_CAP - 1)).min(end);
+        progress.log(format!(
+            "Fetching window {win_idx}/{n_windows}: {} → {}…",
+            iso_date(cursor),
+            iso_date(window_end)
+        ));
+        let chunk = kite
+            .get_historical_candles(api_key, access_token, token, cursor, window_end, "day")
+            .await?;
+        progress.log(format!("  → {} candle(s) received", chunk.len()));
+        candles.extend(chunk);
+        cursor = window_end + chrono::Duration::days(1);
+    }
+    Ok(candles)
+}
+
+/// `_sync_one`: fetches an instrument's candles from 4 days before its latest stored price
+/// (or from `backfill_start`, else 10 days before its first trade) to today, plus the gap back
+/// to `backfill_start` (default `HISTORY_START`), and upserts them.
+async fn sync_one(
+    conn: &mut PgConnection,
+    kite: &KiteClient,
+    api_key: &str,
+    access_token: &str,
+    instrument: &Instrument,
+    backfill_start: Option<NaiveDate>,
+) -> AppResult<SyncOutcome> {
+    let (earliest_stored, latest_stored) = stored_price_range(conn, instrument.id).await?;
+    let today = today();
+    let floor = backfill_start.unwrap_or(HISTORY_START);
+
+    let forward_start = match (latest_stored, backfill_start) {
+        (Some(latest), _) => latest - chrono::Duration::days(4),
+        (None, Some(start)) => start,
+        (None, None) => match earliest_trade_date(conn, instrument.id).await? {
+            Some(first) => (first - chrono::Duration::days(10)).min(floor),
+            None => return Ok(SyncOutcome::default()),
+        },
+    };
+    if forward_start > today {
+        return Ok(SyncOutcome {
+            latest_price_date: latest_stored,
+            ..SyncOutcome::default()
+        });
+    }
+
+    let token = instrument.kite_instrument_token.map_or(0, i64::from);
+    let silent = Progress::silent();
+    let mut candles = match fetch_range(
+        kite,
+        api_key,
+        access_token,
+        token,
+        forward_start,
+        today,
+        &silent,
+    )
+    .await
+    {
+        Ok(candles) => candles,
+        Err(error) => {
+            return Ok(SyncOutcome {
+                error: Some(format!("kite: {error}")),
+                ..SyncOutcome::default()
+            });
+        }
+    };
+    if let Some(earliest) = earliest_stored
+        && earliest > floor
+    {
+        let backward_end = earliest - chrono::Duration::days(1);
+        if backward_end >= floor {
+            match fetch_range(
+                kite,
+                api_key,
+                access_token,
+                token,
+                floor,
+                backward_end,
+                &silent,
+            )
+            .await
+            {
+                Ok(back) => candles.extend(back),
+                Err(error) => {
+                    return Ok(SyncOutcome {
+                        error: Some(format!("kite: {error}")),
+                        ..SyncOutcome::default()
+                    });
+                }
+            }
+        }
+    }
+
+    let candles = restore_traded_prices(instrument.tradingsymbol.as_deref(), candles);
+    if candles.is_empty() {
+        // Common for G-secs and illiquid bonds; reported apart from failures.
+        return Ok(SyncOutcome {
+            latest_price_date: latest_stored,
+            no_data: latest_stored.is_none(),
+            ..SyncOutcome::default()
+        });
+    }
+
+    // Forward candles come first and win; the forward and backward ranges can overlap.
+    let mut seen = std::collections::HashSet::new();
+    let candles: Vec<Candle> = candles
+        .into_iter()
+        .filter(|c| seen.insert(c.date))
+        .collect();
+    let rows_added = upsert_candles(conn, instrument.id, &candles).await?;
+    Ok(SyncOutcome {
+        rows_added,
+        latest_price_date: candles.iter().map(|c| c.date).max(),
+        ..SyncOutcome::default()
+    })
+}
+
+/// `find_price_mismatches`: symbols where a fill lies outside that day's stored price range —
+/// the sign that Kite rescaled history for a corporate action missing from `KITE_ADJUSTMENTS`.
+pub async fn find_price_mismatches(pool: &PgPool) -> AppResult<Vec<String>> {
+    let rows: Vec<(Option<String>, NaiveDate, Decimal, Decimal, Decimal)> = sqlx::query_as(
+        "SELECT instruments.tradingsymbol, trades.trade_date, trades.price, price_history.low, \
+         price_history.high \
+         FROM trades JOIN instruments ON instruments.id = trades.instrument_id \
+         JOIN price_history ON price_history.instrument_id = trades.instrument_id \
+         AND price_history.price_date = trades.trade_date \
+         WHERE instruments.instrument_type IN ('STOCK', 'BOND', 'ETF') AND trades.price > 0 \
+         AND price_history.low IS NOT NULL AND price_history.high IS NOT NULL \
+         ORDER BY instruments.tradingsymbol, trades.trade_date",
+    )
+    .fetch_all(pool)
+    .await?;
+    let fills: Vec<Fill> = rows
+        .into_iter()
+        .map(|(symbol, d, price, low, high)| (symbol, d, to_f64(price), to_f64(low), to_f64(high)))
+        .collect();
+    Ok(describe_price_mismatches(&fills))
+}
+
+/// `sync_price_history`: resolves missing tokens, then pulls history for every equity ever
+/// traded, one instrument per `INSTRUMENT_INTERVAL`, until done or cancelled. The upserts
+/// commit together at the end; then the USD/INR rate is refreshed (best effort) and fills
+/// outside the stored day range are reported.
+pub async fn sync_price_history(
+    pool: &PgPool,
+    kite: &KiteClient,
+    cancel: &CancelFlag,
+    progress: &Progress,
+) -> AppResult<PriceHistorySync> {
+    cancel.reset();
+    let (config, access_token) = usable_config(pool).await?;
+    progress.log("Resolving instrument tokens…");
+    let mut conn = pool.acquire().await?;
+    let resolved = resolve_instrument_tokens(&mut conn, kite).await?;
+    if resolved.resolved > 0 {
+        progress.log(format!("Resolved {} new token(s)", resolved.resolved));
+    }
+    let instruments = traded_equity_instruments(&mut conn).await?;
+    let total = instruments.len();
+    progress.log(format!("Syncing {total} instrument(s)…"));
+
+    let mut per_instrument = Vec::new();
+    let mut failed = Vec::new();
+    let mut no_data = Vec::new();
+    let mut rows_added = 0;
+    let mut latest_price_date: Option<NaiveDate> = None;
+    let mut last_start = None;
+    let mut tx = conn.begin().await?;
+    for (idx, instrument) in instruments.iter().enumerate() {
+        let idx = idx + 1;
+        if cancel.is_set() {
+            progress.log("⏹ Sync halted by user.");
+            break;
+        }
+        let symbol = display_symbol(instrument);
+        if !has_token(instrument) {
+            failed.push(format!(
+                "{symbol}: no Kite token (not found in instruments dump)"
+            ));
+            progress.log(format!("[{idx}/{total}] {symbol} — skipped (no token)"));
+            continue;
+        }
+
+        last_start = Some(wait_turn(last_start).await);
+        let outcome = sync_one(
+            &mut tx,
+            kite,
+            &config.api_key,
+            &access_token,
+            instrument,
+            Some(HISTORY_START),
+        )
+        .await?;
+        if let Some(error) = outcome.error {
+            failed.push(format!("{symbol}: {error}"));
+            progress.log(format!("[{idx}/{total}] {symbol} — error: {error}"));
+            continue;
+        }
+        if outcome.no_data {
+            no_data.push(format!("{symbol} ({})", instrument.instrument_type));
+            progress.log(format!("[{idx}/{total}] {symbol} — no data from Kite"));
+            continue;
+        }
+
+        rows_added += outcome.rows_added;
+        per_instrument.push(InstrumentSync {
+            symbol: symbol.to_string(),
+            rows_added: outcome.rows_added,
+            latest_price_date: outcome.latest_price_date.map(iso_date),
+        });
+        let mut message = format!("[{idx}/{total}] {symbol} — +{} row(s)", outcome.rows_added);
+        if let Some(latest) = outcome.latest_price_date {
+            if latest_price_date.is_none_or(|current| latest > current) {
+                latest_price_date = Some(latest);
+            }
+            message.push_str(&format!(" (latest: {})", iso_date(latest)));
+        }
+        progress.log(message);
+    }
+    tx.commit().await?;
+    drop(conn);
+
+    if let Err(error) = refresh_usdinr_rate(pool, kite).await {
+        tracing::info!(%error, "USD/INR refresh after price sync skipped");
+    }
+    let price_mismatches = find_price_mismatches(pool).await?;
+    for line in &price_mismatches {
+        progress.log(format!("⚠ {line}"));
+    }
+
+    Ok(PriceHistorySync {
+        instruments_synced: per_instrument.len(),
+        rows_added,
+        latest_price_date: latest_price_date.map(iso_date),
+        resolved_tokens: resolved.resolved,
+        unresolved: resolved.unresolved,
+        failed,
+        no_data,
+        per_instrument,
+        price_mismatches,
+    })
+}
+
+/// `sync_index_history`: daily history for every `INDEX_INSTRUMENTS` row, apart from the traded
+/// instruments. Does not reset the cancel flag (the job runner does).
+pub async fn sync_index_history(
+    pool: &PgPool,
+    kite: &KiteClient,
+    cancel: &CancelFlag,
+    progress: &Progress,
+) -> AppResult<IndexHistorySync> {
+    let (config, access_token) = usable_config(pool).await?;
+    let mut conn = pool.acquire().await?;
+    let tokens = resolve_index_tokens(&mut conn, kite).await?;
+    if tokens.resolved > 0 {
+        progress.log(format!("Index tokens resolved: {} new", tokens.resolved));
+    }
+    if !tokens.unresolved.is_empty() {
+        progress.log(format!(
+            "Index tokens unresolved: {}",
+            tokens.unresolved.join(", ")
+        ));
+    }
+    let instruments = ensure_index_instruments(&mut conn).await?;
+    let total = instruments.len();
+
+    let mut rows_added = 0;
+    let mut instruments_synced = 0;
+    let mut last_start = None;
+    let mut tx = conn.begin().await?;
+    for (idx, instrument) in instruments.iter().enumerate() {
+        let idx = idx + 1;
+        if cancel.is_set() {
+            progress.log("⏹ Index sync halted by user.");
+            break;
+        }
+        let symbol = display_symbol(instrument);
+        if !has_token(instrument) {
+            progress.log(format!("[{idx}/{total}] {symbol} — skipped (no token)"));
+            continue;
+        }
+
+        last_start = Some(wait_turn(last_start).await);
+        let outcome = sync_one(
+            &mut tx,
+            kite,
+            &config.api_key,
+            &access_token,
+            instrument,
+            Some(HISTORY_START),
+        )
+        .await?;
+        if let Some(error) = outcome.error {
+            progress.log(format!("[{idx}/{total}] {symbol} — error: {error}"));
+            continue;
+        }
+
+        rows_added += outcome.rows_added;
+        instruments_synced += 1;
+        let latest = outcome
+            .latest_price_date
+            .map_or(String::new(), |d| format!(" (latest: {})", iso_date(d)));
+        progress.log(format!(
+            "[{idx}/{total}] {symbol} — +{} row(s){latest}",
+            outcome.rows_added
+        ));
+    }
+    tx.commit().await?;
+    Ok(IndexHistorySync {
+        instruments_synced,
+        rows_added,
+    })
 }
 
 #[cfg(test)]
