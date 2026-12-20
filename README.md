@@ -18,7 +18,7 @@ A self-hosted portfolio tracker for Indian investors. Imports trades from Zerodh
 
 The frontend is a responsive workspace that follows the operating system's light/dark preference with local system typography, a collapsible sidebar with a mobile sheet drawer below 768px, lazy-loaded routes, contained analytical tables, and privacy masking preserved across desktop and mobile views. Desktop routes use shared wide/narrow shells, page/card/content heading levels, compact page and row controls, and dense data tables.
 
-**Stack:** FastAPI · SQLAlchemy (async) · PostgreSQL · Alembic · React 19 (Vite + TypeScript) · Tailwind CSS v4 · shadcn/ui · TanStack Query · lightweight-charts · recharts
+**Stack:** FastAPI · SQLAlchemy (async) · PostgreSQL · Alembic · Rust (axum · sqlx, migration in progress — see "Backend migration status") · React 19 (Vite + TypeScript) · Tailwind CSS v4 · shadcn/ui · TanStack Query · lightweight-charts · recharts
 
 ---
 
@@ -31,8 +31,9 @@ docker compose up --build
 | Service | URL |
 |---|---|
 | React SPA | http://localhost:5173 |
-| FastAPI JSON + SSE | http://localhost:8000 |
-| OpenAPI docs | http://localhost:8000/docs |
+| API (Rust `api`; forwards routes not yet ported to Python) | http://localhost:8000 |
+| Python backend, direct (`app`; transitional) | http://localhost:8001 |
+| OpenAPI docs (Python, through the proxy) | http://localhost:8000/docs |
 | pgAdmin | http://localhost:5050 |
 
 **Environment variables** (`.env`):
@@ -60,10 +61,53 @@ python scripts/fetch_demo_data.py
 
 ---
 
+## Backend migration status
+
+The backend is being rewritten from Python to Rust, one group of routes at a time (plan: `plans/backend-rust-rewrite/scope.md`, local only). Until it is finished, two backends run side by side:
+
+- `api` (Rust, `backend/`) owns port 8000. Routes it implements are served natively; every other request goes through a streaming reverse proxy to `app`.
+- `app` (Python, `app/`) is unchanged, listens on host port 8001, and still runs Alembic migrations at startup. `api` waits for it to be healthy.
+
+| Served by Rust | Since stage |
+|---|---|
+| `GET /api/v1/status` | 1 |
+
+Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
+
+**Working on the Rust backend on the host** (with the compose stack running):
+```bash
+cd backend
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+DATABASE_URL=postgresql://portfolio:portfolio@localhost:5432/portfolio \
+PYTHON_BACKEND_URL=http://localhost:8001 BIND_ADDR=127.0.0.1:8002 cargo run
+```
+
+**Parity checks.** `docker-compose.parity.yml` starts an isolated demo-mode stack (own database on 15432, Python on 18001, Rust on 18000) that never touches the real data volume:
+```bash
+docker compose -f docker-compose.parity.yml up -d --build --wait
+cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored
+```
+`read_parity` alone may also be pointed at the live stack (`:8000` vs `:8001`). `write_parity` resets demo data and refuses to run unless both targets are in demo mode. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
+
+---
+
 ## Directory Layout
 
 ```
 portfolio-mac-arm/
+├── backend/                     # Rust API (axum + sqlx); serves migrated routes, proxies the rest to app/
+│   ├── Cargo.toml / Cargo.lock  # exact version pins
+│   ├── Dockerfile               # cargo-chef build → debian:bookworm-slim
+│   ├── src/
+│   │   ├── main.rs              # config → state → serve
+│   │   ├── lib.rs               # app(): routes + CORS + trace + proxy fallback
+│   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, PYTHON_BACKEND_URL, BIND_ADDR)
+│   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client); lazy PgPool
+│   │   ├── error.rs             # AppError → {"detail": ...}
+│   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
+│   │   ├── routes/              # one file per router (demo.rs: GET /api/v1/status)
+│   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
+│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness)
 ├── app/
 │   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (alembic upgrade + demo seed), router registration
 │   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE
@@ -231,8 +275,9 @@ portfolio-mac-arm/
 │       └── nav/                 # <ISIN>.json — daily NAV rows (real, from mfapi.in)
 ├── scripts/
 │   └── fetch_demo_data.py       # One-time script to refresh demo fixture data (Yahoo Finance + mfapi.in)
-├── docker-compose.yml           # PostgreSQL 17 + app (uvicorn :8000) + frontend (Vite :5173) + pgAdmin (5050)
-├── Dockerfile                   # Backend image
+├── docker-compose.yml           # db (postgres:19) + api (Rust :8000) + app (uvicorn, host :8001) + frontend (Vite :5173) + pgAdmin (5050)
+├── docker-compose.parity.yml    # TRANSITIONAL: isolated demo stack for Rust-vs-Python parity (15432 / 18001 / 18000)
+├── Dockerfile                   # Python backend image
 ├── requirements.txt
 └── .env
 ```
@@ -536,6 +581,7 @@ Managed by **Alembic**. Migration files live in `alembic/versions/`.
 
 - `env.py` uses the sync `psycopg2` driver (strips `+asyncpg`).
 - `main.py` lifespan runs `alembic upgrade head` on startup.
+- During the Rust migration the Python app still owns the schema; the Rust `api` only connects once `app` is healthy.
 
 ```bash
 export DATABASE_URL="postgresql+asyncpg://portfolio:portfolio@localhost:5432/portfolio"
