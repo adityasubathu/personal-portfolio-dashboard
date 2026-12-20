@@ -9,10 +9,14 @@
 //!   3. Generic CSV (`GET /api/v1/trades/template`), with tolerant column names.
 
 use chrono::NaiveDate;
+use sqlx::{PgConnection, PgPool};
 
-use crate::num::{float_repr, py_float};
-use crate::pycsv::{Dialect, TokenizeError, decode_utf8_sig, tokenize};
-use crate::time::py_strptime_date;
+use crate::error::{AppError, AppResult};
+use crate::num::{exact_decimal, float_repr, py_float, py_round};
+use crate::pycsv::{Dialect, TokenizeError, decode_utf8_sig, str_repr, tokenize};
+use crate::schemas::trades::{ImportError, ImportFileResult};
+use crate::services::instrument_registry::{find_or_create, infer_instrument_type};
+use crate::time::{now_ist, py_strptime_date};
 
 /// pandas' default `na_values`: a field equal to one of these (quoted or not) is `NaN`.
 const NA_VALUES: [&str; 19] = [
@@ -671,6 +675,229 @@ pub fn parse_tradebook(content: &[u8]) -> Result<Vec<NormRow>, ParseFailure> {
     rows.map_err(ParseFailure::Normalize)
 }
 
+/// Why one row was not imported.
+enum RowFailure {
+    /// Python raised inside the row's `try`: recorded in `errors`, the import goes on.
+    Row(String),
+    /// A database statement failed (or would, in Python): the file is rolled back and the
+    /// request fails, as Python's failed flush/commit does.
+    Fatal(AppError),
+}
+
+impl From<AppError> for RowFailure {
+    fn from(err: AppError) -> Self {
+        RowFailure::Fatal(err)
+    }
+}
+
+impl From<sqlx::Error> for RowFailure {
+    fn from(err: sqlx::Error) -> Self {
+        RowFailure::Fatal(err.into())
+    }
+}
+
+fn fatal(message: &str) -> RowFailure {
+    RowFailure::Fatal(AppError::Internal(message.into()))
+}
+
+const NAN_UPPER: &str = "'float' object has no attribute 'upper'";
+const NAN_STARTSWITH: &str = "'float' object has no attribute 'startswith'";
+
+/// `float(row["brokerage"] or 0)`.
+fn brokerage_value(value: &Value) -> Result<f64, String> {
+    match value {
+        Value::Text(s) if s.is_empty() => Ok(0.0),
+        Value::Text(s) => {
+            py_float(s).ok_or_else(|| format!("could not convert string to float: {}", str_repr(s)))
+        }
+        Value::Float(x) => Ok(*x),
+        Value::Int(s) => Ok(s.parse().unwrap_or(f64::NAN)),
+        Value::Bool(b) => Ok(if *b { 1.0 } else { 0.0 }),
+        Value::Na => Ok(f64::NAN),
+    }
+}
+
+/// `_insert_row`, with Python's failure points in Python's order: `infer_instrument_type` and
+/// `find_or_create` raise on a `NaN` symbol or ISIN (row errors), a `NaN` that reaches SQL fails
+/// the statement (fatal), `float()` on the brokerage raises (row error, after the instrument was
+/// created), and a `NaN` trade type or segment fails the trade's insert (fatal).
+async fn insert_row(
+    conn: &mut PgConnection,
+    row: &NormRow,
+    batch_id: &str,
+) -> Result<(), RowFailure> {
+    let segment = row.segment.as_deref();
+    let series = row.series.as_deref();
+    let isin_is_nan = row.isin.is_none();
+    let isin = row.isin.as_deref().filter(|i| !i.is_empty());
+    let returns_before_isin = segment == Some("MF")
+        || matches!(series, Some("BE" | "GB" | "GS"))
+        || segment == Some("BOND");
+    if !returns_before_isin {
+        if isin_is_nan {
+            return Err(RowFailure::Row(NAN_STARTSWITH.into()));
+        }
+        let etf = isin.is_some_and(|i| i.starts_with("INF")) && segment == Some("EQ");
+        if !etf && row.symbol.is_none() {
+            return Err(RowFailure::Row(NAN_UPPER.into()));
+        }
+    }
+    let Some(symbol) = row.symbol.as_deref() else {
+        return Err(RowFailure::Row(NAN_UPPER.into()));
+    };
+    if isin_is_nan {
+        return Err(fatal("NaN ISIN bound to a query"));
+    }
+    let exchange = match row.exchange.as_deref() {
+        Some("") => None,
+        Some(e) => Some(e),
+        None => return Err(fatal("NaN exchange bound to a query")),
+    };
+    let instrument_type = infer_instrument_type(segment, series, isin, Some(symbol));
+    let instrument_id = match find_or_create(
+        conn,
+        isin,
+        Some(symbol),
+        exchange,
+        instrument_type,
+        Some(symbol),
+    )
+    .await?
+    {
+        Ok(id) => id,
+        Err(multiple) => return Err(RowFailure::Row(multiple.to_string())),
+    };
+
+    let brokerage = brokerage_value(&row.brokerage).map_err(RowFailure::Row)?;
+    let (Some(trade_type), Some(segment)) = (row.trade_type.as_deref(), segment) else {
+        return Err(fatal("NaN trade type or segment in a trade"));
+    };
+    if !(row.quantity.is_finite() && row.price.is_finite() && brokerage.is_finite()) {
+        return Err(fatal("non-finite quantity, price or brokerage"));
+    }
+    sqlx::query(
+        "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, amount, \
+         brokerage, exchange, segment, notes, source, import_batch_id, order_id, created_at) \
+         VALUES ($1, $2, $3, $4::numeric, $5::numeric, $6::numeric, $7::numeric, $8, $9, $10, \
+         'CSV_IMPORT', $11, $12, $13)",
+    )
+    .bind(instrument_id)
+    .bind(row.trade_date)
+    .bind(trade_type)
+    .bind(exact_decimal(row.quantity))
+    .bind(exact_decimal(row.price))
+    .bind(exact_decimal(py_round(row.quantity * row.price, 6)))
+    .bind(exact_decimal(brokerage))
+    .bind(exchange)
+    .bind(segment)
+    .bind(Some(row.notes.as_str()).filter(|n| !n.is_empty()))
+    .bind(batch_id)
+    .bind(Some(row.order_id.as_str()).filter(|o| !o.is_empty()))
+    .bind(now_ist())
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Python's `json.dumps(errors)`: `", "` and `": "` separators, non-ASCII escaped.
+fn errors_json(errors: &[ImportError]) -> String {
+    fn string(s: &str) -> String {
+        let mut out = String::from("\"");
+        for c in s.chars() {
+            match c {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                '\u{8}' => out.push_str("\\b"),
+                '\u{c}' => out.push_str("\\f"),
+                c if (c as u32) < 0x20 || (c as u32) >= 0x80 => {
+                    let mut buf = [0u16; 2];
+                    for unit in c.encode_utf16(&mut buf) {
+                        out.push_str(&format!("\\u{unit:04x}"));
+                    }
+                }
+                c => out.push(c),
+            }
+        }
+        out.push('"');
+        out
+    }
+    let items: Vec<String> = errors
+        .iter()
+        .map(|e| {
+            format!(
+                "{{\"row\": {}, \"message\": {}}}",
+                e.row,
+                string(&e.message)
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(", "))
+}
+
+/// `import_csv`: one file in one transaction. A file that cannot be read returns its row-0
+/// error without touching the database; rows that fail are listed in `errors`; the import is
+/// logged in `csv_import_log`.
+pub async fn import_csv(
+    pool: &PgPool,
+    content: &[u8],
+    filename: &str,
+) -> AppResult<ImportFileResult> {
+    let batch_id = uuid::Uuid::new_v4().to_string();
+    let rows = match parse_tradebook(content) {
+        Ok(rows) => rows,
+        Err(ParseFailure::Load(message)) => {
+            return Ok(ImportFileResult {
+                filename: filename.to_string(),
+                batch_id,
+                row_count: 0,
+                success_count: 0,
+                errors: vec![ImportError { row: 0, message }],
+            });
+        }
+        Err(ParseFailure::Normalize(message)) => return Err(AppError::Internal(message)),
+    };
+
+    let mut tx = pool.begin().await?;
+    let mut success_count = 0;
+    let mut errors = Vec::new();
+    for (i, row) in rows.iter().enumerate() {
+        match insert_row(&mut tx, row, &batch_id).await {
+            Ok(()) => success_count += 1,
+            Err(RowFailure::Row(message)) => errors.push(ImportError {
+                row: i as i64 + 2,
+                message,
+            }),
+            Err(RowFailure::Fatal(err)) => return Err(err),
+        }
+    }
+    let row_count = rows.len() as i64;
+    sqlx::query(
+        "INSERT INTO csv_import_log (batch_id, filename, imported_at, row_count, success_count, \
+         error_count, errors_json) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(&batch_id)
+    .bind(filename)
+    .bind(now_ist())
+    .bind(row_count as i32)
+    .bind(success_count as i32)
+    .bind(errors.len() as i32)
+    .bind((!errors.is_empty()).then(|| errors_json(&errors)))
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+
+    Ok(ImportFileResult {
+        filename: filename.to_string(),
+        batch_id,
+        row_count,
+        success_count,
+        errors,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -739,5 +966,37 @@ mod tests {
         let blank = Column::infer(vec![None, None]);
         assert!(blank.str_strip().is_err());
         assert_eq!(blank.astype_str().values, vec![Value::Na, Value::Na]);
+    }
+
+    #[test]
+    fn errors_json_matches_python_json_dumps() {
+        // Expected value from CPython 3.14 `json.dumps(errors)`.
+        let errors = vec![
+            ImportError {
+                row: 2,
+                message: "'float' object has no attribute 'upper'".into(),
+            },
+            ImportError {
+                row: 4,
+                message: "could not convert string to float: '₹5' \"x\"\\\n\t😀".into(),
+            },
+        ];
+        assert_eq!(
+            errors_json(&errors),
+            r#"[{"row": 2, "message": "'float' object has no attribute 'upper'"}, {"row": 4, "message": "could not convert string to float: '\u20b95' \"x\"\\\n\t\ud83d\ude00"}]"#
+        );
+    }
+
+    #[test]
+    fn brokerage_follows_python_float_of_or_zero() {
+        assert_eq!(brokerage_value(&Value::Text("20.00".into())), Ok(20.0));
+        assert_eq!(brokerage_value(&Value::Text(" 7.5 ".into())), Ok(7.5));
+        assert_eq!(brokerage_value(&Value::Int("15".into())), Ok(15.0));
+        assert_eq!(brokerage_value(&Value::Bool(true)), Ok(1.0));
+        assert_eq!(brokerage_value(&Value::Float(0.0)), Ok(0.0));
+        assert_eq!(
+            brokerage_value(&Value::Text("abc".into())),
+            Err("could not convert string to float: 'abc'".into())
+        );
     }
 }

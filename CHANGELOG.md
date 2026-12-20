@@ -8,6 +8,7 @@
 - The Rust backend has Python-compatible float parsing/repr, strptime, UTF-8 decoding errors and a CSV tokenizer (CPython csv and pandas dialects). (2026-12-20-22-46-15)
 - The Rust backend now serves manual OHLC CSV uploads. (2026-12-20-22-46-44)
 - The Rust backend parses Kite (legacy and current) and generic tradebooks exactly like the pandas-based Python importer, checked on 35 reference files. (2026-12-20-22-47-01)
+- The Rust backend now serves trade CSV imports (instrument matching, row errors, import log, holdings and XIRR refresh). (2026-12-20-22-48-21)
 
 ## 2026-12-20-19-18-15 — Rust backend stage 4: XIRR, NAV history, capital gains
 - The Rust backend has a port of the XIRR service (solver, holding-cycle detection, cashflows, stored per-holding XIRR), checked against Python on 419 reference cashflow sets and on the parity database. (2026-12-20-19-18-15)

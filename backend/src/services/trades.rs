@@ -7,9 +7,10 @@ use crate::models::import_log::CsvImportLog;
 use crate::models::trade::Trade;
 use crate::num::{exact_decimal, py_sum, to_f64};
 use crate::schemas::trades::{
-    ImportBatch, RollbackResponse, SplitCreditForm, SplitCreditResponse, TradeOrderRow, TradeRow,
-    TradesListResponse,
+    ImportBatch, ImportResponse, ImportViolation, RollbackResponse, SplitCreditForm,
+    SplitCreditResponse, TradeOrderRow, TradeRow, TradesListResponse,
 };
+use crate::services::csv_importer::import_csv;
 use crate::services::holdings_engine::recompute_holdings;
 use crate::services::xirr::recompute_and_store_xirr;
 use crate::time::{iso_date, iso_datetime, now_ist};
@@ -190,6 +191,46 @@ pub async fn list_imports(pool: &PgPool) -> AppResult<Vec<ImportBatch>> {
             })
         })
         .collect()
+}
+
+/// `POST /trades/import`: each file is imported and committed on its own (a failing file fails
+/// the request but keeps the files before it), then the holdings are rebuilt and the XIRR
+/// refreshed.
+pub async fn import_trades(
+    pool: &PgPool,
+    files: &[(String, Vec<u8>)],
+) -> AppResult<ImportResponse> {
+    let mut results = Vec::with_capacity(files.len());
+    for (filename, content) in files {
+        results.push(import_csv(pool, content, filename).await?);
+    }
+    let mut tx = pool.begin().await?;
+    let recompute = recompute_holdings(&mut tx).await?;
+    tx.commit().await?;
+    recompute_and_store_xirr(pool).await?;
+    let violations = recompute
+        .violations
+        .into_iter()
+        .map(|v| match (v.instrument_id, v.tradingsymbol) {
+            (Some(instrument_id), Some(tradingsymbol)) => Ok(ImportViolation {
+                instrument_id,
+                tradingsymbol,
+                isin: v.isin,
+                instrument_type: v.instrument_type,
+                total_buy: v.total_buy,
+                total_sell: v.total_sell,
+                net: v.net,
+            }),
+            _ => Err(AppError::Internal(
+                "violation without an instrument id or symbol".into(),
+            )),
+        })
+        .collect::<AppResult<Vec<_>>>()?;
+    Ok(ImportResponse {
+        results,
+        holdings_count: recompute.count,
+        violations,
+    })
 }
 
 /// `POST /trades/split-credit`: a zero-cost BUY that restores quantity lost to a split, bonus or

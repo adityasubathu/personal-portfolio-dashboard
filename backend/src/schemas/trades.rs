@@ -61,6 +61,43 @@ pub struct ImportBatch {
     pub error_count: Option<i32>,
 }
 
+/// One failed row of an imported file; row 0 is a file that could not be read.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ImportError {
+    pub row: i64,
+    pub message: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ImportFileResult {
+    pub filename: String,
+    pub batch_id: String,
+    pub row_count: i64,
+    pub success_count: i64,
+    pub errors: Vec<ImportError>,
+}
+
+/// An import's violation as the `Violation` response model validates it: Python's model rejects
+/// a NULL instrument id or symbol (500).
+#[derive(Debug, Serialize)]
+pub struct ImportViolation {
+    pub instrument_id: i32,
+    pub tradingsymbol: String,
+    pub isin: Option<String>,
+    pub instrument_type: String,
+    pub total_buy: f64,
+    pub total_sell: f64,
+    pub net: f64,
+}
+
+/// `POST /api/v1/trades/import` response (`ImportResponse`).
+#[derive(Debug, Serialize)]
+pub struct ImportResponse {
+    pub results: Vec<ImportFileResult>,
+    pub holdings_count: i64,
+    pub violations: Vec<ImportViolation>,
+}
+
 /// One row of `GET /api/v1/trades/discrepancies`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct QuantityDiscrepancy {
