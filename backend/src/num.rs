@@ -50,6 +50,94 @@ pub fn exact_decimal(x: f64) -> String {
     format!("{x:.80}")
 }
 
+/// Python's `float(str)`: surrounding whitespace ignored, `_` allowed between digits, `inf`,
+/// `infinity` and `nan` in any case with an optional sign. `None` where Python raises
+/// `ValueError` (non-ASCII digits, which Python also accepts, are rejected here).
+pub fn py_float(raw: &str) -> Option<f64> {
+    let text = raw.trim();
+    let bytes = text.as_bytes();
+    for (i, &b) in bytes.iter().enumerate() {
+        if b == b'_' {
+            let digit_before = i > 0 && bytes[i - 1].is_ascii_digit();
+            let digit_after = bytes.get(i + 1).is_some_and(u8::is_ascii_digit);
+            if !digit_before || !digit_after {
+                return None;
+            }
+        }
+    }
+    let text = text.replace('_', "");
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(&text);
+    let lower = unsigned.to_ascii_lowercase();
+    if !matches!(lower.as_str(), "inf" | "infinity" | "nan") {
+        let mut chars = unsigned.chars().peekable();
+        let mut digits = 0;
+        while chars.next_if(char::is_ascii_digit).is_some() {
+            digits += 1;
+        }
+        if chars.next_if_eq(&'.').is_some() {
+            while chars.next_if(char::is_ascii_digit).is_some() {
+                digits += 1;
+            }
+        }
+        if digits == 0 {
+            return None;
+        }
+        if chars.next_if(|c| *c == 'e' || *c == 'E').is_some() {
+            chars.next_if(|c| *c == '+' || *c == '-');
+            let mut exp_digits = 0;
+            while chars.next_if(char::is_ascii_digit).is_some() {
+                exp_digits += 1;
+            }
+            if exp_digits == 0 {
+                return None;
+            }
+        }
+        if chars.next().is_some() {
+            return None;
+        }
+    }
+    text.parse().ok()
+}
+
+/// Python's `repr(float)`: shortest round-trip digits, positional for exponents -4..16 (with a
+/// trailing `.0` for whole numbers), otherwise `1.5e+16` / `1e-05` style.
+pub fn float_repr(x: f64) -> String {
+    if x.is_nan() {
+        return "nan".into();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 { "inf" } else { "-inf" }.into();
+    }
+    let sci = format!("{:e}", x.abs());
+    let (mantissa, exp) = sci
+        .split_once('e')
+        .expect("LowerExp always has an exponent");
+    let exp: i32 = exp.parse().expect("LowerExp exponent is an integer");
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let sign = if x.is_sign_negative() { "-" } else { "" };
+    if (-4..16).contains(&exp) {
+        let body = if exp < 0 {
+            format!("0.{}{digits}", "0".repeat((-exp - 1) as usize))
+        } else {
+            let point = exp as usize + 1;
+            if digits.len() <= point {
+                format!("{digits}{}.0", "0".repeat(point - digits.len()))
+            } else {
+                format!("{}.{}", &digits[..point], &digits[point..])
+            }
+        };
+        format!("{sign}{body}")
+    } else {
+        let mantissa = if digits.len() == 1 {
+            digits
+        } else {
+            format!("{}.{}", &digits[..1], &digits[1..])
+        };
+        let exp_sign = if exp < 0 { '-' } else { '+' };
+        format!("{sign}{mantissa}e{exp_sign}{:02}", exp.abs())
+    }
+}
+
 /// A number as Python emits it in JSON: `sum()` over nothing is the int `0` (`0`, not `0.0`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -188,5 +276,62 @@ mod tests {
             format!("0.0078125{}", "0".repeat(73))
         );
         assert_eq!(exact_decimal(-2.5), format!("-2.5{}", "0".repeat(79)));
+    }
+
+    #[test]
+    fn py_float_matches_python_float() {
+        // Expected values from CPython 3.14 `float(s)`; `None` where it raises ValueError.
+        let cases: [(&str, Option<f64>); 20] = [
+            ("inf", Some(f64::INFINITY)),
+            ("-Infinity", Some(f64::NEG_INFINITY)),
+            ("1_0", Some(10.0)),
+            ("1__0", None),
+            ("_1", None),
+            ("1_", None),
+            ("1e1_0", Some(1e10)),
+            (".5", Some(0.5)),
+            ("1.", Some(1.0)),
+            (".", None),
+            ("  7  ", Some(7.0)),
+            ("1_.5", None),
+            ("\u{a0}5", Some(5.0)),
+            ("+2.5E-3", Some(0.0025)),
+            ("1e", None),
+            ("abc", None),
+            ("", None),
+            ("0x10", None),
+            ("187.95", Some(187.95)),
+            ("-0", Some(-0.0)),
+        ];
+        for (raw, expected) in cases {
+            assert_eq!(py_float(raw), expected, "{raw:?}");
+        }
+        assert!(py_float("-nan").unwrap().is_nan());
+        assert!(py_float("+NaN").unwrap().is_nan());
+    }
+
+    #[test]
+    fn float_repr_matches_python_repr() {
+        for (x, expected) in [
+            (1e16, "1e+16"),
+            (1.5e16, "1.5e+16"),
+            (1e15, "1000000000000000.0"),
+            (123456789012345.6, "123456789012345.6"),
+            (0.0001, "0.0001"),
+            (0.00001, "1e-05"),
+            (-0.0, "-0.0"),
+            (1.25e-5, "1.25e-05"),
+            (5.0, "5.0"),
+            (-2.5e-300, "-2.5e-300"),
+            (1e22, "1e+22"),
+            (0.1, "0.1"),
+            (100.0, "100.0"),
+            (1234567890123456.7, "1234567890123456.8"),
+            (676421186.0, "676421186.0"),
+            (f64::NAN, "nan"),
+            (f64::NEG_INFINITY, "-inf"),
+        ] {
+            assert_eq!(float_repr(x), expected, "{x:e}");
+        }
     }
 }

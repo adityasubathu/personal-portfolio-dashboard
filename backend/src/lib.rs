@@ -13,6 +13,7 @@ pub mod extract;
 pub mod models;
 pub mod num;
 pub mod proxy;
+pub mod pycsv;
 pub mod routes;
 pub mod schemas;
 pub mod services;

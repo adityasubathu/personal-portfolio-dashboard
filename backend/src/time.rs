@@ -1,5 +1,9 @@
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
+
 use chrono::{Local, NaiveDate, NaiveDateTime, Timelike, Utc};
 use chrono_tz::Asia::Kolkata;
+use regex::Regex;
 
 /// Current India Standard Time wall clock as a naive datetime, like `app/time_util.py:now_ist`.
 pub fn now_ist() -> NaiveDateTime {
@@ -23,6 +27,94 @@ pub fn iso_datetime(datetime: NaiveDateTime) -> String {
         0 => base,
         micros => format!("{base}.{micros:06}"),
     }
+}
+
+/// Month names in the C locale; `%b` matches the first three letters.
+const MONTHS: [&str; 12] = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
+
+static STRPTIME_CACHE: LazyLock<Mutex<HashMap<&'static str, Regex>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// The regex `_strptime` builds for `format` (directives `%Y %y %m %d %b %B` only): whitespace
+/// runs match `\s+`, other characters match literally, case is ignored.
+fn strptime_regex(format: &str) -> Regex {
+    let mut pattern = String::from("(?i)^");
+    let mut chars = format.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '%' {
+            pattern.push_str(match chars.next() {
+                Some('Y') => r"(?P<Y>\d\d\d\d)",
+                Some('y') => r"(?P<y>\d\d)",
+                Some('m') => r"(?P<m>1[0-2]|0[1-9]|[1-9])",
+                Some('d') => r"(?P<d>3[0-1]|[1-2]\d|0[1-9]|[1-9]| [1-9])",
+                Some('b') => concat!("(?P<b>", "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec", ")"),
+                Some('B') => concat!(
+                    "(?P<B>",
+                    "september|february|november|december|january|october|august|march|april|june|july|may",
+                    ")"
+                ),
+                other => panic!("unsupported strptime directive %{other:?}"),
+            });
+        } else if c.is_whitespace() {
+            while chars.next_if(|n| n.is_whitespace()).is_some() {}
+            pattern.push_str(r"\s+");
+        } else {
+            pattern.push_str(&regex::escape(&c.to_string()));
+        }
+    }
+    Regex::new(&pattern).expect("strptime pattern is valid")
+}
+
+/// Python's `datetime.strptime(text, format).date()`, or `None` where it raises `ValueError`:
+/// the pattern must match from the start and consume the whole text, and the date must exist.
+/// `%y` maps 00–68 to 2000–2068 and 69–99 to 1969–1999.
+pub fn py_strptime_date(text: &str, format: &'static str) -> Option<NaiveDate> {
+    let regex = {
+        let mut cache = STRPTIME_CACHE.lock().expect("strptime cache poisoned");
+        cache
+            .entry(format)
+            .or_insert_with(|| strptime_regex(format))
+            .clone()
+    };
+    let caps = regex.captures(text)?;
+    if caps.get(0)?.end() != text.len() {
+        return None;
+    }
+    let int = |name: &str| {
+        caps.name(name)
+            .and_then(|m| m.as_str().trim().parse::<u32>().ok())
+    };
+    let year = match (int("Y"), int("y")) {
+        (Some(y), _) => i32::try_from(y).ok()?,
+        (None, Some(y)) if y <= 68 => 2000 + y as i32,
+        (None, Some(y)) => 1900 + y as i32,
+        (None, None) => 1900,
+    };
+    let month_name = caps.name("b").or_else(|| caps.name("B"));
+    let month = match month_name {
+        Some(m) => {
+            let lower = m.as_str().to_lowercase();
+            MONTHS
+                .iter()
+                .position(|full| full.starts_with(&lower[..3]))? as u32
+                + 1
+        }
+        None => int("m").unwrap_or(1),
+    };
+    NaiveDate::from_ymd_opt(year, month, int("d").unwrap_or(1))
 }
 
 #[cfg(test)]
@@ -57,5 +149,42 @@ mod tests {
     fn now_ist_is_five_and_a_half_hours_ahead_of_utc() {
         let offset = now_ist() - Utc::now().naive_utc();
         assert!((offset.num_seconds() - 19_800).abs() <= 5, "{offset}");
+    }
+
+    #[test]
+    fn py_strptime_date_matches_python() {
+        // Expected values from CPython 3.14 `datetime.strptime(s, fmt).date()`; `None` = ValueError.
+        let d = |y, m, day| NaiveDate::from_ymd_opt(y, m, day);
+        let cases: [(&str, &'static str, Option<NaiveDate>); 22] = [
+            ("22/03/23", "%d/%m/%y", d(2023, 3, 22)),
+            ("1/4/2023", "%d/%m/%y", None),
+            ("1/4/2023", "%d/%m/%Y", d(2023, 4, 1)),
+            ("01/02/69", "%d/%m/%y", d(1969, 2, 1)),
+            ("01/02/68", "%d/%m/%y", d(2068, 2, 1)),
+            ("2024-01-15", "%Y-%m-%d", d(2024, 1, 15)),
+            ("2024-1-5", "%Y-%m-%d", d(2024, 1, 5)),
+            ("2024-01-15 ", "%Y-%m-%d", None),
+            ("2022-13-09", "%Y-%m-%d", None),
+            ("2023-02-29", "%Y-%m-%d", None),
+            ("15-06-24", "%d-%m-%y", d(2024, 6, 15)),
+            ("15-06-24", "%d-%m-%Y", None),
+            ("21-Mar-2024", "%d-%b-%Y", d(2024, 3, 21)),
+            ("21-MAR-2024", "%d-%b-%Y", d(2024, 3, 21)),
+            ("21 mar   2024", "%d %b %Y", d(2024, 3, 21)),
+            ("21-March-2024", "%d-%B-%Y", d(2024, 3, 21)),
+            ("21-March-2024", "%d-%b-%Y", None),
+            ("21-Sept-2024", "%d-%B-%Y", None),
+            ("2024/03/21", "%Y/%m/%d", d(2024, 3, 21)),
+            (" 5/03/2024", "%d/%m/%Y", d(2024, 3, 5)),
+            ("5/3/24x", "%d/%m/%y", None),
+            ("31/04/2024", "%d/%m/%Y", None),
+        ];
+        for (text, format, expected) in cases {
+            assert_eq!(
+                py_strptime_date(text, format),
+                expected,
+                "{text:?} {format}"
+            );
+        }
     }
 }
