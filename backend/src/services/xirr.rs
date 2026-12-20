@@ -10,7 +10,7 @@ use sqlx::{PgConnection, PgPool};
 use crate::error::{AppError, AppResult};
 use crate::models::holding::Holding;
 use crate::models::trade::Trade;
-use crate::num::{py_sum, to_f64};
+use crate::num::{exact_decimal, py_sum, to_f64};
 use crate::time::{now_ist, today};
 
 pub type Cashflow = (NaiveDate, f64);
@@ -151,12 +151,6 @@ pub fn current_cycle_trades(trades: &[Trade]) -> &[Trade] {
         }
     }
     &trades[start..]
-}
-
-/// Python's `Decimal(float)`: the exact binary value in decimal. Eighty places are exact for
-/// every `|x| >= 2**-28`; below that the digits cut off cannot change a 6-place rounding.
-fn exact_decimal(x: f64) -> String {
-    format!("{x:.80}")
 }
 
 /// One instrument's current holding cycle: BUY negative, SELL positive, plus the terminal value
@@ -434,22 +428,6 @@ mod tests {
             trading_days_between(date("2024-01-15"), date("2024-01-08")),
             0
         );
-    }
-
-    #[test]
-    fn exact_decimal_is_the_binary_value() {
-        assert_eq!(
-            exact_decimal(0.1),
-            format!(
-                "0.1000000000000000055511151231257827021181583404541015625{}",
-                "0".repeat(25)
-            )
-        );
-        assert_eq!(
-            exact_decimal(0.0078125),
-            format!("0.0078125{}", "0".repeat(73))
-        );
-        assert_eq!(exact_decimal(-2.5), format!("-2.5{}", "0".repeat(79)));
     }
 
     #[test]

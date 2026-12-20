@@ -5,18 +5,18 @@ use std::collections::{HashMap, VecDeque};
 
 use chrono::{NaiveDate, NaiveDateTime};
 use rust_decimal::Decimal;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use crate::error::{AppError, AppResult};
 use crate::models::instrument::Instrument;
 use crate::models::trade::Trade;
-use crate::num::{py_round, py_sum, to_f64};
+use crate::num::{exact_decimal, py_round, py_sum, to_f64};
 use crate::schemas::portfolio::{
     Compare, DirectHoldingsResponse, HoldingRow, HoldingsQuery, HoldingsSection, Sections, SortDir,
 };
-use crate::schemas::trades::QuantityDiscrepancy;
+use crate::schemas::trades::{QuantityDiscrepancy, Violation};
 use crate::services::xirr::compute_holdings_xirr;
-use crate::time::{iso_date, today};
+use crate::time::{iso_date, now_ist, today};
 
 const TRADE_COLUMNS: &str = "id, instrument_id, trade_date, trade_type, quantity, price, amount, \
      brokerage, exchange, segment, notes, source, import_batch_id, order_id, created_at";
@@ -122,6 +122,104 @@ pub fn fifo_ledger(trades: &[Trade]) -> Ledger {
         unmatched_sell,
         first_unmatched_sell_date,
     }
+}
+
+/// Result of `recompute_holdings`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recompute {
+    pub count: i64,
+    pub violations: Vec<Violation>,
+}
+
+#[derive(sqlx::FromRow)]
+struct CachedPrice {
+    instrument_id: Option<i32>,
+    last_price: Option<Decimal>,
+    last_price_at: Option<NaiveDateTime>,
+    kite_synced: Option<bool>,
+    kite_synced_at: Option<NaiveDateTime>,
+}
+
+/// Rebuilds every holding from the trades table (`recompute_holdings`), keeping the price
+/// fields that Kite/AMFI syncs wrote, and reports instruments whose sells exceed their buys.
+/// Runs inside the caller's transaction; the caller commits.
+pub async fn recompute_holdings(conn: &mut PgConnection) -> AppResult<Recompute> {
+    let cached: Vec<CachedPrice> = sqlx::query_as(
+        "SELECT instrument_id, last_price, last_price_at, kite_synced, kite_synced_at FROM holdings",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let price_cache: HashMap<Option<i32>, CachedPrice> =
+        cached.into_iter().map(|c| (c.instrument_id, c)).collect();
+    let trades: Vec<Trade> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {TRADE_COLUMNS} FROM trades ORDER BY instrument_id, trade_date, id"
+    )))
+    .fetch_all(&mut *conn)
+    .await?;
+    let instruments: Vec<Instrument> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {INSTRUMENT_COLUMNS} FROM instruments"
+    )))
+    .fetch_all(&mut *conn)
+    .await?;
+    let instruments: HashMap<i32, Instrument> =
+        instruments.into_iter().map(|i| (i.id, i)).collect();
+
+    sqlx::query("DELETE FROM holdings")
+        .execute(&mut *conn)
+        .await?;
+
+    let mut count = 0;
+    let mut violations = Vec::new();
+    for group in trades.chunk_by(|a, b| a.instrument_id == b.instrument_id) {
+        let instrument_id = group[0].instrument_id;
+        let ledger = fifo_ledger(group);
+        if ledger.total_sell > ledger.total_buy + 1e-6 {
+            let instrument = instrument_id.and_then(|id| instruments.get(&id));
+            violations.push(Violation {
+                instrument_id,
+                tradingsymbol: match instrument {
+                    Some(i) => i.tradingsymbol.clone(),
+                    None => Some(match instrument_id {
+                        Some(id) => format!("#{id}"),
+                        None => "#None".to_string(),
+                    }),
+                },
+                isin: instrument.and_then(|i| i.isin.clone()),
+                instrument_type: instrument
+                    .map_or_else(|| "?".into(), |i| i.instrument_type.clone()),
+                total_buy: py_round(ledger.total_buy, 6),
+                total_sell: py_round(ledger.total_sell, 6),
+                net: py_round(ledger.total_buy - ledger.total_sell, 6),
+            });
+        }
+        if ledger.quantity <= 0.0 {
+            continue;
+        }
+
+        let cached = price_cache.get(&instrument_id);
+        let last_price = cached.and_then(|c| c.last_price);
+        let unrealised =
+            last_price.map(|p| py_round(ledger.quantity * (to_f64(p) - ledger.average_price), 6));
+        sqlx::query(
+            "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, last_price, \
+             last_price_at, unrealised_pnl, kite_synced, kite_synced_at, updated_at) \
+             VALUES ($1, $2::numeric, $3::numeric, $4::numeric, $5, $6, $7::numeric, $8, $9, $10)",
+        )
+        .bind(instrument_id)
+        .bind(exact_decimal(ledger.quantity))
+        .bind(exact_decimal(ledger.average_price))
+        .bind(exact_decimal(ledger.total_cost))
+        .bind(last_price)
+        .bind(cached.and_then(|c| c.last_price_at))
+        .bind(unrealised.map(exact_decimal))
+        .bind(cached.map_or(Some(false), |c| c.kite_synced))
+        .bind(cached.and_then(|c| c.kite_synced_at))
+        .bind(now_ist())
+        .execute(&mut *conn)
+        .await?;
+        count += 1;
+    }
+    Ok(Recompute { count, violations })
 }
 
 /// The discrepancy row for one instrument, or `None` when every sell was covered (float noise

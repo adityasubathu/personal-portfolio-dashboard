@@ -42,6 +42,14 @@ pub fn py_sum(values: impl IntoIterator<Item = f64>) -> f64 {
     sum
 }
 
+/// Python's `Decimal(float)`: the exact binary value in decimal, which is how asyncpg binds a
+/// float into a `NUMERIC` column (PostgreSQL then rounds it half away from zero). Eighty places
+/// are exact for every `|x| >= 2**-28`; below that the digits cut off cannot change a 6-place
+/// rounding. Bind it as text with a `::numeric` cast.
+pub fn exact_decimal(x: f64) -> String {
+    format!("{x:.80}")
+}
+
 /// A number as Python emits it in JSON: `sum()` over nothing is the int `0` (`0`, not `0.0`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -164,5 +172,21 @@ mod tests {
         assert_eq!(json(py_round_sum([], 2)), "0");
         assert_eq!(json(py_round_sum([0.0], 2)), "0.0");
         assert_eq!(json(py_round_sum([0.125, 1.0], 2)), "1.12");
+    }
+
+    #[test]
+    fn exact_decimal_is_the_binary_value() {
+        assert_eq!(
+            exact_decimal(0.1),
+            format!(
+                "0.1000000000000000055511151231257827021181583404541015625{}",
+                "0".repeat(25)
+            )
+        );
+        assert_eq!(
+            exact_decimal(0.0078125),
+            format!("0.0078125{}", "0".repeat(73))
+        );
+        assert_eq!(exact_decimal(-2.5), format!("-2.5{}", "0".repeat(79)));
     }
 }

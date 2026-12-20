@@ -5,9 +5,14 @@ use sqlx::PgPool;
 use crate::error::{AppError, AppResult};
 use crate::models::import_log::CsvImportLog;
 use crate::models::trade::Trade;
-use crate::num::{py_sum, to_f64};
-use crate::schemas::trades::{ImportBatch, TradeOrderRow, TradeRow, TradesListResponse};
-use crate::time::{iso_date, iso_datetime};
+use crate::num::{exact_decimal, py_sum, to_f64};
+use crate::schemas::trades::{
+    ImportBatch, RollbackResponse, SplitCreditForm, SplitCreditResponse, TradeOrderRow, TradeRow,
+    TradesListResponse,
+};
+use crate::services::holdings_engine::recompute_holdings;
+use crate::services::xirr::recompute_and_store_xirr;
+use crate::time::{iso_date, iso_datetime, now_ist};
 
 pub const TEMPLATE_CSV: &str =
     "date,type,symbol,isin,exchange,segment,quantity,price,brokerage,notes
@@ -185,6 +190,70 @@ pub async fn list_imports(pool: &PgPool) -> AppResult<Vec<ImportBatch>> {
             })
         })
         .collect()
+}
+
+/// `POST /trades/split-credit`: a zero-cost BUY that restores quantity lost to a split, bonus or
+/// consolidation, then a holdings rebuild and an XIRR refresh.
+pub async fn add_split_credit(
+    pool: &PgPool,
+    form: &SplitCreditForm,
+) -> AppResult<SplitCreditResponse> {
+    if !form.quantity.is_finite() {
+        return Err(AppError::Unprocessable(
+            "quantity: Input should be a finite number".into(),
+        ));
+    }
+    if form.quantity <= 0.0 {
+        return Err(AppError::BadRequest("quantity must be > 0".into()));
+    }
+    let mut tx = pool.begin().await?;
+    let found: Option<(i32,)> = sqlx::query_as("SELECT id FROM instruments WHERE id = $1")
+        .bind(form.instrument_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if found.is_none() {
+        return Err(AppError::NotFound(format!(
+            "instrument {} not found",
+            form.instrument_id
+        )));
+    }
+    sqlx::query(
+        "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, amount, \
+         brokerage, source, notes, created_at) VALUES ($1, $2, 'BUY', $3::numeric, 0, 0, 0, \
+         'SPLIT_CREDIT', 'Stock split / bonus / consolidation credit', $4)",
+    )
+    .bind(form.instrument_id)
+    .bind(form.trade_date)
+    .bind(exact_decimal(form.quantity))
+    .bind(now_ist())
+    .execute(&mut *tx)
+    .await?;
+    let recompute = recompute_holdings(&mut tx).await?;
+    tx.commit().await?;
+    recompute_and_store_xirr(pool).await?;
+    Ok(SplitCreditResponse {
+        violations: recompute.violations,
+    })
+}
+
+/// `DELETE /trades/import/{batch_id}`: removes the batch's trades and log row and rebuilds the
+/// holdings (without an XIRR refresh, as in Python).
+pub async fn rollback_import(pool: &PgPool, batch_id: &str) -> AppResult<RollbackResponse> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("DELETE FROM trades WHERE import_batch_id = $1")
+        .bind(batch_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM csv_import_log WHERE batch_id = $1")
+        .bind(batch_id)
+        .execute(&mut *tx)
+        .await?;
+    recompute_holdings(&mut tx).await?;
+    tx.commit().await?;
+    Ok(RollbackResponse {
+        ok: true,
+        batch_id: batch_id.to_string(),
+    })
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
@@ -72,6 +73,40 @@ pub struct QuantityDiscrepancy {
     pub net: f64,
     pub unmatched_sell: f64,
     pub first_unmatched_sell_date: String,
+}
+
+/// An instrument whose total SELL quantity exceeds its BUY quantity. `instrument_id` is NULL for
+/// trades without an instrument; `tradingsymbol` is `#<id>` when the instrument is missing.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Violation {
+    pub instrument_id: Option<i32>,
+    pub tradingsymbol: Option<String>,
+    pub isin: Option<String>,
+    pub instrument_type: String,
+    pub total_buy: f64,
+    pub total_sell: f64,
+    pub net: f64,
+}
+
+/// `POST /api/v1/trades/split-credit` response.
+#[derive(Debug, Serialize)]
+pub struct SplitCreditResponse {
+    pub violations: Vec<Violation>,
+}
+
+/// `DELETE /api/v1/trades/import/{batch_id}` response.
+#[derive(Debug, Serialize)]
+pub struct RollbackResponse {
+    pub ok: bool,
+    pub batch_id: String,
+}
+
+/// Form body of `POST /api/v1/trades/split-credit` (urlencoded, as the frontend sends it).
+#[derive(Debug, Deserialize)]
+pub struct SplitCreditForm {
+    pub instrument_id: i32,
+    pub trade_date: NaiveDate,
+    pub quantity: f64,
 }
 
 /// Query string of `GET /api/v1/trades`, validated like the FastAPI `Query(..)` bounds.

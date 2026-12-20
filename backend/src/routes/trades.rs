@@ -1,12 +1,15 @@
 use axum::extract::State;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::IntoResponse;
-use axum::routing::get;
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 
 use crate::error::AppResult;
-use crate::extract::Query;
-use crate::schemas::trades::{ImportBatch, QuantityDiscrepancy, TradesListResponse, TradesQuery};
+use crate::extract::{Form, Path, Query};
+use crate::schemas::trades::{
+    ImportBatch, QuantityDiscrepancy, RollbackResponse, SplitCreditForm, SplitCreditResponse,
+    TradesListResponse, TradesQuery,
+};
 use crate::services::{holdings_engine, trades};
 use crate::state::AppState;
 
@@ -16,6 +19,8 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/trades/imports", get(imports))
         .route("/api/v1/trades/template", get(template))
         .route("/api/v1/trades/discrepancies", get(discrepancies))
+        .route("/api/v1/trades/split-credit", post(split_credit))
+        .route("/api/v1/trades/import/{batch_id}", delete(rollback_import))
 }
 
 async fn list(
@@ -36,6 +41,20 @@ async fn discrepancies(State(state): State<AppState>) -> AppResult<Json<Vec<Quan
     Ok(Json(
         holdings_engine::list_quantity_discrepancies(&state.pool).await?,
     ))
+}
+
+async fn split_credit(
+    State(state): State<AppState>,
+    Form(form): Form<SplitCreditForm>,
+) -> AppResult<Json<SplitCreditResponse>> {
+    Ok(Json(trades::add_split_credit(&state.pool, &form).await?))
+}
+
+async fn rollback_import(
+    State(state): State<AppState>,
+    Path(batch_id): Path<String>,
+) -> AppResult<Json<RollbackResponse>> {
+    Ok(Json(trades::rollback_import(&state.pool, &batch_id).await?))
 }
 
 async fn template() -> impl IntoResponse {
