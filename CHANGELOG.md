@@ -4,6 +4,7 @@
 - Added Python-compatible number and time helpers and FastAPI-style 422 extractors to the Rust backend. (2026-12-20-18-01-30)
 - The Rust backend now serves the Settings routes (database info and the five delete actions) and has row models for instruments, trades, price history, NAV history and import logs. (2026-12-20-18-02-19)
 - The Rust backend now serves the four Charts routes (price and NAV instrument lists, price and NAV chart data with trade markers). (2026-12-20-18-02-50)
+- The Rust backend now serves the read-only Trades routes (grouped trade list with search and paging, import history, CSV template download). (2026-12-20-18-03-13)
 
 ## 2026-12-20-17-32-35 — Rust backend foundation and strangler proxy
 - The demo seed now works on a fresh database (dates parsed for asyncpg, MF breakdown rows inserted plainly), so a `DEMO_MODE` app starts and `/demo/reset` succeeds. (2026-12-20-17-32-35)

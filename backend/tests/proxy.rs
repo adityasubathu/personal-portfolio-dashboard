@@ -292,7 +292,7 @@ async fn unreachable_upstream_is_502() {
     drop(listener);
     let base = common::spawn_backend(&dead).await;
     let res = common::http_client()
-        .get(format!("{base}/api/v1/trades"))
+        .get(format!("{base}/api/v1/not-a-route"))
         .send()
         .await
         .unwrap();

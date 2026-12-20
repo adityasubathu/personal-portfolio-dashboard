@@ -1,0 +1,136 @@
+use serde::{Deserialize, Serialize};
+
+use crate::error::{AppError, AppResult};
+
+#[derive(Debug, Serialize)]
+pub struct TradeRow {
+    pub id: i32,
+    pub instrument_id: i32,
+    pub symbol: Option<String>,
+    pub isin: Option<String>,
+    pub trade_date: String,
+    pub trade_type: String,
+    pub quantity: f64,
+    pub price: f64,
+    pub amount: Option<f64>,
+    pub brokerage: f64,
+    pub exchange: Option<String>,
+    pub segment: Option<String>,
+    pub notes: Option<String>,
+    pub source: String,
+    pub import_batch_id: Option<String>,
+    pub order_id: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TradeOrderRow {
+    pub order_id: String,
+    pub instrument_id: i32,
+    pub symbol: Option<String>,
+    pub isin: Option<String>,
+    pub trade_date: String,
+    pub trade_type: String,
+    pub quantity: f64,
+    pub price: f64,
+    pub amount: f64,
+    pub exchange: Option<String>,
+    pub segment: Option<String>,
+    pub source: String,
+    pub trades: Vec<TradeRow>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TradesListResponse {
+    pub rows: Vec<TradeOrderRow>,
+    pub page: i64,
+    pub per_page: i64,
+    pub total: i64,
+    pub total_pages: i64,
+    pub q: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ImportBatch {
+    pub id: i32,
+    pub batch_id: String,
+    pub filename: Option<String>,
+    pub imported_at: String,
+    pub row_count: Option<i32>,
+    pub success_count: Option<i32>,
+    pub error_count: Option<i32>,
+}
+
+/// Query string of `GET /api/v1/trades`, validated like the FastAPI `Query(..)` bounds.
+#[derive(Debug, Deserialize)]
+pub struct TradesQuery {
+    #[serde(default = "default_page")]
+    pub page: i64,
+    #[serde(default = "default_per_page")]
+    pub per_page: i64,
+    #[serde(default)]
+    pub q: String,
+}
+
+fn default_page() -> i64 {
+    1
+}
+
+fn default_per_page() -> i64 {
+    50
+}
+
+impl TradesQuery {
+    pub fn validate(&self) -> AppResult<()> {
+        if self.page < 1 {
+            return Err(AppError::Unprocessable(
+                "page: Input should be greater than or equal to 1".into(),
+            ));
+        }
+        if !(1..=200).contains(&self.per_page) {
+            return Err(AppError::Unprocessable(
+                "per_page: Input should be between 1 and 200".into(),
+            ));
+        }
+        if self.q.chars().count() > 50 {
+            return Err(AppError::Unprocessable(
+                "q: String should have at most 50 characters".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn query(page: i64, per_page: i64, q: &str) -> TradesQuery {
+        TradesQuery {
+            page,
+            per_page,
+            q: q.into(),
+        }
+    }
+
+    #[test]
+    fn accepts_values_inside_fastapi_bounds() {
+        assert!(query(1, 1, "").validate().is_ok());
+        assert!(query(999, 200, &"a".repeat(50)).validate().is_ok());
+        assert!(query(1, 50, &"é".repeat(50)).validate().is_ok());
+    }
+
+    #[test]
+    fn rejects_values_outside_fastapi_bounds() {
+        for bad in [
+            query(0, 50, ""),
+            query(1, 0, ""),
+            query(1, 201, ""),
+            query(1, 50, &"a".repeat(51)),
+        ] {
+            assert!(
+                matches!(bad.validate(), Err(AppError::Unprocessable(_))),
+                "{bad:?}"
+            );
+        }
+    }
+}
