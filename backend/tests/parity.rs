@@ -39,8 +39,9 @@ struct RawCase {
 }
 
 /// Request body. Text in `path`, `Form` values and `Multipart` field values may contain
-/// `{instrument:SYMBOL}` (the instrument's lowest id) and `{batch:FILENAME}` (that import's
-/// `batch_id`), resolved after the reset and setup SQL of each run.
+/// `{instrument:SYMBOL}` (the instrument's lowest id), `{batch:FILENAME}` (that import's
+/// `batch_id`) and `{manual_asset:TYPE}` (the lowest manual asset id of that type), resolved
+/// after the reset and setup SQL of each run.
 #[allow(dead_code, reason = "Json is used by later stages' cases")]
 enum CaseBody {
     None,
@@ -146,6 +147,9 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/portfolio/summary-cards"),
     read("/api/v1/portfolio/instruments"),
     read("/api/v1/trades/discrepancies"),
+    // Stage 6 — manual assets, Kite status
+    read("/api/v1/manual-assets"),
+    read("/api/v1/kite/status"),
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
@@ -1082,7 +1086,547 @@ fn write_cases() -> Vec<WriteCase> {
             }],
         ),
     ]
+    .into_iter()
+    .chain(stage6_write_cases())
+    .collect()
 }
+
+const MANUAL_ASSETS: Table = Table {
+    name: "manual_assets",
+    ignore_columns: &["id", "created_at", "updated_at"],
+};
+/// Stage 6: the stored USD/INR payload with its timestamp masked (the text format is compared).
+const USDINR_RATE: Table = Table {
+    name: "(SELECT key, regexp_replace(value_json, '\"fetched_at\": \"[^\"]*\"', \
+           '\"fetched_at\": \"?\"') AS value_json FROM app_config WHERE key = 'usdinr_rate')",
+    ignore_columns: &[],
+};
+const KITE_CONFIG: Table = Table {
+    name: "kite_config",
+    ignore_columns: &["updated_at"],
+};
+const KITE_SYNC_LOG: Table = Table {
+    name: "kite_sync_log",
+    ignore_columns: &["id", "synced_at"],
+};
+const KITE_TABLES: &[Table] = &[KITE_CONFIG, KITE_SYNC_LOG];
+
+/// Stage 6 Kite states. No case gives Python a usable token while it would call Kite: Python's
+/// Kite URL is fixed, so a call would leave the parity stack.
+const KITE_CONFIGURED: &str = "INSERT INTO kite_config (id, api_key, api_secret, access_token, \
+     access_token_expiry, redirect_url, updated_at) VALUES (1, 'demo-key', 'demo-secret', \
+     'tok-abcdef123456', '2099-01-01 06:00:00', 'http://x/cb', '2026-01-01')";
+const KITE_EXPIRED: &str = "INSERT INTO kite_config (id, api_key, api_secret, access_token, \
+     access_token_expiry) VALUES (1, 'demo-key', 'demo-secret', 'tok', '2020-01-01 06:00:00')";
+const KITE_NO_TOKEN: &str =
+    "INSERT INTO kite_config (id, api_key, api_secret) VALUES (1, 'demo-key', 'demo-secret')";
+const KITE_SYNC_LOGS: &str = "INSERT INTO kite_sync_log (synced_at, status, holdings_count, \
+     positions_count, error_message, access_token_hint) VALUES \
+     ('2026-12-01 10:00:00', 'SUCCESS', 7, 1, NULL, '123456'), \
+     ('2026-12-02 10:00:00.5', 'MISMATCH', 6, 0, 'Out of sync: 1 new on Kite', '123456')";
+const KITE_SYNC_LOG_NULL: &str =
+    "INSERT INTO kite_sync_log (synced_at, status) VALUES (NULL, 'FAILED')";
+const NO_MARKET_HOLDINGS: &str = "DELETE FROM holdings WHERE instrument_id IN \
+     (SELECT id FROM instruments WHERE instrument_type <> 'MF')";
+
+/// A manual-asset route (urlencoded, as the frontend sends it); asset ids differ between runs.
+fn manual_asset_case(
+    name: &'static str,
+    method: Method,
+    path: &'static str,
+    fields: &'static [(&'static str, &'static str)],
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method,
+        path,
+        body: CaseBody::Form(fields),
+        setup_sql,
+        ignore_response_keys: &["id"],
+        tables: &[MANUAL_ASSETS],
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// A Kite or USD/INR route with no Kite call; volatile timestamps are ignored.
+fn kite_case(
+    name: &'static str,
+    method: Method,
+    path: &'static str,
+    fields: &'static [(&'static str, &'static str)],
+    setup_sql: &'static [&'static str],
+    tables: &'static [Table],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method,
+        path,
+        body: CaseBody::Form(fields),
+        setup_sql,
+        ignore_response_keys: &["synced_at", "timestamp", "fetched_at"],
+        tables,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+fn stage6_write_cases() -> Vec<WriteCase> {
+    use Method as M;
+    let fd = "/api/v1/manual-assets/fd";
+    vec![
+        manual_asset_case(
+            "manual assets add fd",
+            M::POST,
+            fd,
+            &[
+                ("label", "New FD"),
+                ("principal", "250000"),
+                ("interest_rate", "7.25"),
+                ("start_date", "2024-03-31"),
+                ("maturity_date", "2029-03-31"),
+                ("is_emergency_fund", "true"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets add fd, matured, no flag",
+            M::POST,
+            fd,
+            &[
+                ("label", "FD2"),
+                ("principal", "1000.5"),
+                ("interest_rate", "6.1234"),
+                ("start_date", "2027-01-01"),
+                ("maturity_date", "2026-01-01"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets add fd, zero principal",
+            M::POST,
+            fd,
+            &[
+                ("label", "Z"),
+                ("principal", "0"),
+                ("interest_rate", "7"),
+                ("start_date", "2025-01-01"),
+                ("maturity_date", "2026-01-01"),
+                ("is_emergency_fund", "false"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets add fd, bad date",
+            M::POST,
+            fd,
+            &[
+                ("label", "FD3"),
+                ("principal", "1000"),
+                ("interest_rate", "7"),
+                ("start_date", "2025/01/01"),
+                ("maturity_date", "2026-01-01"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets add fd, empty label",
+            M::POST,
+            fd,
+            &[
+                ("label", ""),
+                ("principal", "1000"),
+                ("interest_rate", "7"),
+                ("start_date", "2025-01-01"),
+                ("maturity_date", "2026-01-01"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets fd emergency flag",
+            M::PUT,
+            "/api/v1/manual-assets/fd/{manual_asset:FD}/emergency-fund",
+            &[("is_emergency_fund", "true")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets emergency flag on a non-FD",
+            M::PUT,
+            "/api/v1/manual-assets/fd/{manual_asset:PPF}/emergency-fund",
+            &[("is_emergency_fund", "true")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets emergency flag missing",
+            M::PUT,
+            "/api/v1/manual-assets/fd/{manual_asset:FD}/emergency-fund",
+            &[],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets emergency flag not a bool",
+            M::PUT,
+            "/api/v1/manual-assets/fd/{manual_asset:FD}/emergency-fund",
+            &[("is_emergency_fund", "maybe")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets ppf update",
+            M::POST,
+            "/api/v1/manual-assets/ppf",
+            &[("label", "PPF"), ("current_value", "812345.67")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets ppf create, default label",
+            M::POST,
+            "/api/v1/manual-assets/ppf",
+            &[("current_value", "5")],
+            &["DELETE FROM manual_assets WHERE asset_type = 'PPF'"],
+        ),
+        manual_asset_case(
+            "manual assets ppf with two rows",
+            M::POST,
+            "/api/v1/manual-assets/ppf",
+            &[("current_value", "5")],
+            &[
+                "INSERT INTO manual_assets (asset_type, label, current_value) \
+               VALUES ('PPF', 'PPF 2', 1)",
+            ],
+        ),
+        manual_asset_case(
+            "manual assets nps update",
+            M::POST,
+            "/api/v1/manual-assets/nps",
+            &[("label", "NPS Tier 1"), ("current_value", "310000")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets cash, empty label",
+            M::POST,
+            "/api/v1/manual-assets/cash",
+            &[("label", ""), ("current_value", "99.99")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets usd cash create",
+            M::POST,
+            "/api/v1/manual-assets/usd-cash",
+            &[("label", "INDMoney Wallet"), ("current_value", "1234.56")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets usd cash, bad number",
+            M::POST,
+            "/api/v1/manual-assets/usd-cash",
+            &[("current_value", "abc")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets foreign equity add",
+            M::POST,
+            "/api/v1/manual-assets/foreign-equity",
+            &[
+                ("label", "VOO"),
+                ("current_value", "5000"),
+                ("invested_value", "4200.5"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets foreign equity add, no invested value",
+            M::POST,
+            "/api/v1/manual-assets/foreign-equity",
+            &[("label", "QQQ"), ("current_value", "100")],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets foreign equity update",
+            M::PUT,
+            "/api/v1/manual-assets/foreign-equity/{manual_asset:FOREIGN_EQ}",
+            &[
+                ("label", "US Tech"),
+                ("current_value", "1300"),
+                ("invested_value", "0"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets foreign equity update on an FD",
+            M::PUT,
+            "/api/v1/manual-assets/foreign-equity/{manual_asset:FD}",
+            &[
+                ("label", "US Tech"),
+                ("current_value", "1300"),
+                ("invested_value", "10"),
+            ],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets delete",
+            M::DELETE,
+            "/api/v1/manual-assets/{manual_asset:FD}",
+            &[],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets delete unknown id",
+            M::DELETE,
+            "/api/v1/manual-assets/999999",
+            &[],
+            &[],
+        ),
+        manual_asset_case(
+            "manual assets list, usd cash, no stored rate",
+            M::GET,
+            "/api/v1/manual-assets",
+            &[],
+            &[
+                "DELETE FROM app_config WHERE key = 'usdinr_rate'",
+                "INSERT INTO manual_assets (asset_type, label, current_value) \
+                 VALUES ('USD_CASH', 'W', 100.5)",
+            ],
+        ),
+        manual_asset_case(
+            "manual assets list, rate stored as text",
+            M::GET,
+            "/api/v1/manual-assets",
+            &[],
+            &["UPDATE app_config SET value_json = '{\"rate\": \"86.5\"}' \
+               WHERE key = 'usdinr_rate'"],
+        ),
+        manual_asset_case(
+            "manual assets list, unreadable rate",
+            M::GET,
+            "/api/v1/manual-assets",
+            &[],
+            &["UPDATE app_config SET value_json = 'garbage' WHERE key = 'usdinr_rate'"],
+        ),
+        manual_asset_case(
+            "manual assets list, none",
+            M::GET,
+            "/api/v1/manual-assets",
+            &[],
+            &["DELETE FROM manual_assets"],
+        ),
+        manual_asset_case(
+            "manual assets list, NULL emergency flag",
+            M::GET,
+            "/api/v1/manual-assets",
+            &[],
+            &["UPDATE manual_assets SET is_emergency_fund = NULL WHERE asset_type = 'FD'"],
+        ),
+        kite_case(
+            "usdinr manual",
+            M::POST,
+            "/api/v1/usdinr/manual",
+            &[("rate", "91.25")],
+            &[],
+            &[USDINR_RATE],
+        ),
+        kite_case(
+            "usdinr manual, whole number",
+            M::POST,
+            "/api/v1/usdinr/manual",
+            &[("rate", "88")],
+            &[],
+            &[USDINR_RATE],
+        ),
+        kite_case(
+            "usdinr manual, empty rate",
+            M::POST,
+            "/api/v1/usdinr/manual",
+            &[("rate", "")],
+            &[],
+            &[USDINR_RATE],
+        ),
+        kite_case(
+            "kite status, configured with logs",
+            M::GET,
+            "/api/v1/kite/status",
+            &[],
+            &[KITE_CONFIGURED, KITE_SYNC_LOGS],
+            &[],
+        ),
+        kite_case(
+            "kite status, expired token",
+            M::GET,
+            "/api/v1/kite/status",
+            &[],
+            &[KITE_EXPIRED, KITE_SYNC_LOGS],
+            &[],
+        ),
+        kite_case(
+            "kite status, no token",
+            M::GET,
+            "/api/v1/kite/status",
+            &[],
+            &[KITE_NO_TOKEN],
+            &[],
+        ),
+        kite_case(
+            "kite status, logs without config",
+            M::GET,
+            "/api/v1/kite/status",
+            &[],
+            &[KITE_SYNC_LOGS],
+            &[],
+        ),
+        kite_case(
+            "kite status, log without time",
+            M::GET,
+            "/api/v1/kite/status",
+            &[],
+            &[KITE_CONFIGURED, KITE_SYNC_LOGS, KITE_SYNC_LOG_NULL],
+            &[],
+        ),
+        kite_case(
+            "kite config create",
+            M::PUT,
+            "/api/v1/kite/config",
+            &[("api_key", "new-key"), ("api_secret", "new-secret")],
+            &[],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite config replace",
+            M::PUT,
+            "/api/v1/kite/config",
+            &[("api_key", "k&y=1 é"), ("api_secret", "new-secret")],
+            &[KITE_CONFIGURED, KITE_SYNC_LOGS],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite config, missing secret",
+            M::PUT,
+            "/api/v1/kite/config",
+            &[("api_key", "new-key")],
+            &[],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite config, empty key",
+            M::PUT,
+            "/api/v1/kite/config",
+            &[("api_key", ""), ("api_secret", "s")],
+            &[],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite config delete",
+            M::DELETE,
+            "/api/v1/kite/config",
+            &[],
+            &[KITE_CONFIGURED, KITE_SYNC_LOGS],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite config delete, none",
+            M::DELETE,
+            "/api/v1/kite/config",
+            &[],
+            &[],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite sync, not configured",
+            M::POST,
+            "/api/v1/kite/sync",
+            &[],
+            &[],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite sync, no token",
+            M::POST,
+            "/api/v1/kite/sync",
+            &[],
+            &[KITE_NO_TOKEN],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "kite sync, expired token",
+            M::POST,
+            "/api/v1/kite/sync",
+            &[],
+            &[KITE_EXPIRED],
+            KITE_TABLES,
+        ),
+        kite_case(
+            "update ltp, not configured",
+            M::POST,
+            "/api/v1/portfolio/update-ltp",
+            &[],
+            &[],
+            &[HOLDINGS],
+        ),
+        kite_case(
+            "update ltp, no token",
+            M::POST,
+            "/api/v1/portfolio/update-ltp",
+            &[],
+            &[KITE_NO_TOKEN],
+            &[HOLDINGS],
+        ),
+        kite_case(
+            "update ltp, expired token",
+            M::POST,
+            "/api/v1/portfolio/update-ltp",
+            &[],
+            &[KITE_EXPIRED],
+            &[HOLDINGS],
+        ),
+        kite_case(
+            "update ltp, nothing to quote",
+            M::POST,
+            "/api/v1/portfolio/update-ltp",
+            &[],
+            &[KITE_CONFIGURED, NO_MARKET_HOLDINGS],
+            &[HOLDINGS],
+        ),
+        kite_case(
+            "usdinr refresh, not configured",
+            M::POST,
+            "/api/v1/usdinr/refresh",
+            &[],
+            &[],
+            &[USDINR_RATE],
+        ),
+        kite_case(
+            "usdinr refresh, no token",
+            M::POST,
+            "/api/v1/usdinr/refresh",
+            &[],
+            &[KITE_NO_TOKEN],
+            &[USDINR_RATE],
+        ),
+        kite_case(
+            "usdinr refresh, expired token",
+            M::POST,
+            "/api/v1/usdinr/refresh",
+            &[],
+            &[KITE_EXPIRED],
+            &[USDINR_RATE],
+        ),
+    ]
+}
+
+/// Stage 6: `GET /kite/auth/callback` answers with a redirect; status and `Location` must match.
+/// None of these reaches Kite (see `write_parity_kite` for the token exchange).
+const REDIRECT_CASES: &[(&str, &[&str])] = &[
+    (
+        "/api/v1/kite/auth/callback?action=login&type=login&status=error",
+        &[KITE_CONFIGURED],
+    ),
+    (
+        "/api/v1/kite/auth/callback?status=success",
+        &[KITE_CONFIGURED],
+    ),
+    (
+        "/api/v1/kite/auth/callback?status=success&request_token=abc",
+        &[],
+    ),
+    ("/api/v1/kite/auth/callback", &[]),
+];
 
 struct Target {
     rust: String,
@@ -1135,6 +1679,11 @@ async fn resolve(pool: &PgPool, text: &str) -> String {
             Some((
                 "SELECT min(id)::text FROM instruments WHERE tradingsymbol = $1",
                 symbol,
+            ))
+        } else if let Some(asset_type) = token.strip_prefix("manual_asset:") {
+            Some((
+                "SELECT min(id)::text FROM manual_assets WHERE asset_type = $1",
+                asset_type,
             ))
         } else {
             token.strip_prefix("batch:").map(|file| {
@@ -1472,6 +2021,46 @@ async fn write_parity() {
     }
     reset_demo(&client, &target.python).await;
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+/// Named `write_parity_*` so that `--skip write_parity` also skips it on the live stack.
+#[tokio::test]
+#[ignore]
+async fn write_parity_redirects() {
+    let target = Target::from_env();
+    let client = client();
+    let pool = PgPool::connect(&target.database).await.unwrap();
+    let mut failures = Vec::new();
+    for (path, setup_sql) in REDIRECT_CASES {
+        let mut runs = Vec::new();
+        for base in [&target.python, &target.rust] {
+            reset_demo(&client, &target.python).await;
+            for sql in *setup_sql {
+                sqlx::query(sqlx::AssertSqlSafe(*sql))
+                    .execute(&pool)
+                    .await
+                    .unwrap_or_else(|err| panic!("setup SQL {sql:?} failed: {err}"));
+            }
+            let res = client
+                .get(format!("{base}{path}"))
+                .send()
+                .await
+                .expect("request failed");
+            let location = res
+                .headers()
+                .get("location")
+                .map(|v| v.to_str().unwrap().to_string());
+            runs.push((res.status().as_u16(), location));
+        }
+        if runs[0] != runs[1] {
+            failures.push(format!(
+                "GET {path}: {:?} (python) vs {:?} (rust)",
+                runs[0], runs[1]
+            ));
+        }
+    }
+    reset_demo(&client, &target.python).await;
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
 /// `app/services/xirr.py` on freshly reset demo data, as of 2026-12-20: `portfolio_xirr`,
