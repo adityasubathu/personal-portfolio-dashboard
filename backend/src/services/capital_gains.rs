@@ -9,14 +9,19 @@
 //!   `max(cost, min(FMV on 31 Jan 2018, sale value))` as cost.
 //! - CII is frozen at 2024-25.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::LazyLock;
 
 use chrono::{Datelike, NaiveDate};
 use regex::Regex;
+use rust_decimal::Decimal;
+use sqlx::PgPool;
 
-use crate::num::{py_round, py_sum};
-use crate::schemas::capital_gains::{AttentionItem, GainBucket, IntradayInfo};
+use crate::error::{AppError, AppResult};
+use crate::num::{py_round, py_round_sum, py_sum, to_f64};
+use crate::schemas::capital_gains::{
+    AttentionItem, CapitalGainsResponse, CgTotals, GainBucket, IntradayInfo, RealizedLotOut,
+};
 use crate::time::iso_date;
 
 /// Cost Inflation Index by FY.
@@ -505,6 +510,200 @@ pub fn apply_setoff(bucket_gains: &[(&str, f64)], fy: &str) -> Vec<GainBucket> {
         });
     }
     result
+}
+
+const GRANDFATHERING_FMV_DATE: NaiveDate = NaiveDate::from_ymd_opt(2018, 1, 31).unwrap();
+/// Start of FY 2020-21, the earliest FY `/years` offers.
+const FY_FLOOR_START: NaiveDate = NaiveDate::from_ymd_opt(2020, 4, 1).unwrap();
+
+/// FYs with at least one SELL trade, from FY 2020-21 on, ascending.
+pub async fn get_available_fys(pool: &PgPool) -> AppResult<Vec<String>> {
+    let dates: Vec<(NaiveDate,)> =
+        sqlx::query_as("SELECT DISTINCT trade_date FROM trades WHERE trade_type = 'SELL'")
+            .fetch_all(pool)
+            .await?;
+    let fys: BTreeSet<String> = dates
+        .into_iter()
+        .filter(|(d,)| *d >= FY_FLOOR_START)
+        .map(|(d,)| date_to_fy(d))
+        .collect();
+    Ok(fys.into_iter().collect())
+}
+
+#[derive(sqlx::FromRow)]
+struct TradeInstrumentRow {
+    trade_date: NaiveDate,
+    trade_type: String,
+    quantity: Decimal,
+    price: Decimal,
+    brokerage: Option<Decimal>,
+    instrument_id: i32,
+    instrument_type: String,
+    name: Option<String>,
+    tradingsymbol: Option<String>,
+}
+
+/// Tax category of an instrument: `STOCK` → equity; `ETF` and `MF` by name keywords; `BOND`.
+fn asset_category(
+    instrument_type: &str,
+    name: Option<&str>,
+    tradingsymbol: Option<&str>,
+) -> &'static str {
+    match instrument_type {
+        "STOCK" => "equity",
+        "ETF" => match classify_mf_orientation(name, tradingsymbol) {
+            "equity" => "equity",
+            "gold" => "gold_etf",
+            "intl_fund" => "intl_etf",
+            "hybrid_mf" => "hybrid_mf",
+            _ => "debt_mf",
+        },
+        "BOND" => "bond",
+        "MF" => match classify_mf_orientation(name, tradingsymbol) {
+            "gold" => "gold_mf",
+            other => other,
+        },
+        _ => "equity",
+    }
+}
+
+/// Realised gains for one FY (e.g. `"2024-25"`). Every trade in history is FIFO-matched, so
+/// cost bases from earlier years are right; only lots sold inside the FY are reported.
+pub async fn get_capital_gains(pool: &PgPool, fy: &str) -> AppResult<CapitalGainsResponse> {
+    let (fy_start, fy_end) = fy_to_dates(fy)
+        .ok_or_else(|| AppError::Internal(format!("invalid financial year: {fy:?}")))?;
+
+    let rows: Vec<TradeInstrumentRow> = sqlx::query_as(
+        "SELECT trades.trade_date, trades.trade_type, trades.quantity, trades.price, \
+         trades.brokerage, instruments.id AS instrument_id, instruments.instrument_type, \
+         instruments.name, instruments.tradingsymbol \
+         FROM trades JOIN instruments ON trades.instrument_id = instruments.id \
+         ORDER BY trades.instrument_id, trades.trade_date, trades.id",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let mut grandfather_ids: Vec<i32> = rows
+        .iter()
+        .filter(|r| {
+            matches!(r.instrument_type.as_str(), "STOCK" | "ETF")
+                && r.trade_date < GRANDFATHERING_CUTOFF
+        })
+        .map(|r| r.instrument_id)
+        .collect();
+    grandfather_ids.sort_unstable();
+    grandfather_ids.dedup();
+    let mut fmv_map: HashMap<i32, f64> = HashMap::new();
+    if !grandfather_ids.is_empty() {
+        let closes: Vec<(Option<i32>, Decimal)> = sqlx::query_as(
+            "SELECT instrument_id, close FROM price_history \
+             WHERE instrument_id = ANY($1) AND price_date = $2",
+        )
+        .bind(&grandfather_ids)
+        .bind(GRANDFATHERING_FMV_DATE)
+        .fetch_all(pool)
+        .await?;
+        for (id, close) in closes {
+            if let Some(id) = id {
+                fmv_map.insert(id, to_f64(close));
+            }
+        }
+    }
+
+    let (start_iso, end_iso) = (iso_date(fy_start), iso_date(fy_end));
+    let mut all_realized: Vec<RealizedLot> = Vec::new();
+    let mut all_attention: Vec<AttentionItem> = Vec::new();
+    let mut intraday_totals = IntradayInfo {
+        trades: 0,
+        pnl: 0.0,
+    };
+    for group in rows.chunk_by(|a, b| a.instrument_id == b.instrument_id) {
+        let first = &group[0];
+        let trades = group
+            .iter()
+            .map(|r| {
+                let brokerage = r.brokerage.ok_or_else(|| {
+                    AppError::Internal(
+                        "float() argument must be a string or a real number, not 'NoneType'".into(),
+                    )
+                })?;
+                Ok(CgTrade {
+                    trade_date: r.trade_date,
+                    trade_type: r.trade_type.clone(),
+                    quantity: to_f64(r.quantity),
+                    price: to_f64(r.price),
+                    brokerage: to_f64(brokerage),
+                })
+            })
+            .collect::<AppResult<Vec<CgTrade>>>()?;
+
+        let name = first.name.as_deref();
+        let tradingsymbol = first.tradingsymbol.as_deref();
+        let category = asset_category(&first.instrument_type, name, tradingsymbol);
+        let symbol = tradingsymbol
+            .filter(|s| !s.is_empty())
+            .or(name.filter(|s| !s.is_empty()))
+            .map_or_else(|| first.instrument_id.to_string(), str::to_string);
+        let fmv = fmv_map.get(&first.instrument_id).copied();
+
+        let (realized, attention, intraday) = fifo_match(&trades, &symbol, name, category, fmv);
+        all_realized.extend(
+            realized
+                .into_iter()
+                .filter(|lot| fy_start <= lot.sell_date && lot.sell_date <= fy_end),
+        );
+        all_attention.extend(
+            attention
+                .into_iter()
+                .filter(|a| start_iso <= a.sell_date && a.sell_date <= end_iso),
+        );
+        intraday_totals.trades += intraday.trades;
+        intraday_totals.pnl = py_round(intraday_totals.pnl + intraday.pnl, 2);
+    }
+
+    let mut bucket_gains: Vec<(&str, f64)> = Vec::new();
+    for lot in &all_realized {
+        match bucket_gains.iter_mut().find(|(k, _)| *k == lot.tax_bucket) {
+            Some((_, gain)) => *gain += lot.gain,
+            None => bucket_gains.push((lot.tax_bucket, 0.0 + lot.gain)),
+        }
+    }
+    let buckets = apply_setoff(&bucket_gains, fy);
+
+    let total_gross = py_round_sum(all_realized.iter().map(|lot| lot.gain), 2);
+    let total_est_tax = py_round_sum(buckets.iter().filter_map(|b| b.est_tax), 2);
+
+    all_realized.sort_by(|a, b| (a.sell_date, &a.symbol).cmp(&(b.sell_date, &b.symbol)));
+    let lots = all_realized
+        .into_iter()
+        .map(|lot| RealizedLotOut {
+            symbol: lot.symbol,
+            name: lot.name,
+            asset_category: lot.asset_category.to_string(),
+            buy_date: iso_date(lot.buy_date),
+            sell_date: iso_date(lot.sell_date),
+            qty: py_round(lot.qty, 4),
+            buy_value: py_round(lot.buy_value, 2),
+            sell_value: py_round(lot.sell_value, 2),
+            expenses: py_round(lot.expenses, 2),
+            gain: py_round(lot.gain, 2),
+            holding_days: lot.holding_days,
+            tax_bucket: lot.tax_bucket.to_string(),
+            flags: lot.flags.iter().map(|f| f.to_string()).collect(),
+        })
+        .collect();
+
+    Ok(CapitalGainsResponse {
+        fy: fy.to_string(),
+        buckets,
+        lots,
+        intraday: intraday_totals,
+        attention: all_attention,
+        totals: CgTotals {
+            gross_gain: total_gross,
+            est_tax: total_est_tax,
+        },
+    })
 }
 
 #[cfg(test)]
@@ -1060,5 +1259,47 @@ mod tests {
         );
         let keys: Vec<&str> = r.iter().map(|b| b.key.as_str()).collect();
         assert_eq!(keys, ["hybrid_ltcg_125", "equity_stcg_20"]);
+    }
+
+    #[test]
+    fn asset_category_by_instrument_type() {
+        assert_eq!(asset_category("STOCK", Some("Gold Corp"), None), "equity");
+        assert_eq!(
+            asset_category("ETF", Some("Nippon India ETF Gold BeES"), Some("GOLDBEES")),
+            "gold_etf"
+        );
+        assert_eq!(
+            asset_category("ETF", Some("Motilal Oswal Nasdaq 100 ETF"), Some("MON100")),
+            "intl_etf"
+        );
+        assert_eq!(
+            asset_category("ETF", Some("Nifty 50 ETF"), Some("NIFTYBEES")),
+            "equity"
+        );
+        assert_eq!(
+            asset_category("ETF", Some("Some Multi Asset ETF"), None),
+            "hybrid_mf"
+        );
+        assert_eq!(
+            asset_category("ETF", Some("Mystery ETF"), Some("MYST")),
+            "debt_mf"
+        );
+        assert_eq!(
+            asset_category("BOND", Some("Sovereign Gold Bond"), None),
+            "bond"
+        );
+        assert_eq!(
+            asset_category("MF", Some("HDFC Gold Fund"), None),
+            "gold_mf"
+        );
+        assert_eq!(
+            asset_category("MF", Some("SBI Magnum Fund"), None),
+            "unknown_mf"
+        );
+        assert_eq!(
+            asset_category("MF", Some("Motilal Oswal Nasdaq 100 FOF"), None),
+            "intl_fund"
+        );
+        assert_eq!(asset_category("INDEX", None, None), "equity");
     }
 }

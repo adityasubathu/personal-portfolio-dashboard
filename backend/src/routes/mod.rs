@@ -2,6 +2,7 @@ use axum::Router;
 
 use crate::state::AppState;
 
+mod capital_gains;
 mod charts;
 mod demo;
 mod market_sentiment;
@@ -17,4 +18,5 @@ pub fn router() -> Router<AppState> {
         .merge(trades::router())
         .merge(market_sentiment::router())
         .merge(portfolio::router())
+        .merge(capital_gains::router())
 }
