@@ -121,3 +121,25 @@ fn default_sections() -> Sections {
 fn default_compare() -> Compare {
     Compare::PrevClose
 }
+
+/// `GET /api/v1/portfolio/summary-cards` (`SummaryCards` in `frontend/src/types/portfolio.ts`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SummaryCards {
+    pub total_cost: f64,
+    pub total_value: f64,
+    pub total_pnl: f64,
+    pub last_ltp_update: Option<String>,
+    pub xirr: Option<f64>,
+}
+
+/// One row of `GET /api/v1/portfolio/instruments` (`InstrumentListItem`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct InstrumentListItem {
+    pub id: i32,
+    pub symbol: Option<String>,
+    pub isin: Option<String>,
+    pub name: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub n_prices: i64,
+}
