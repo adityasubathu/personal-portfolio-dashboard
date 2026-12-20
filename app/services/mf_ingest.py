@@ -78,8 +78,11 @@ _SUFFIX_RE = re.compile(
     re.IGNORECASE,
 )
 _TRAILING_JUNK = re.compile(r"[\s.*\-]+$")
-# Rights entitlements ("Ola Electric Mobility Ltd - Rights") are the same company.
-_RIGHTS_SUFFIX_RE = re.compile(r"\s*-\s*rights(?:\s+entitlements?)?$")
+# Rights entitlements ("Ola Electric Mobility Ltd - Rights") and partly paid shares
+# ("Ola Electric Mobility Ltd Partly Paid") are the same company.
+_SHARE_VARIANT_SUFFIX_RE = re.compile(
+    r"\s*(?:-\s*rights(?:\s+entitlements?)?|-?\s*\bpartly\s+paid(?:\s+up)?)$"
+)
 # Stray share-class letter after the suffix ("HEG Graphite Ltd. A").
 _POST_SUFFIX_LETTER_RE = re.compile(r"\blimited\s+[a-z]$")
 _MULTI_SPACE = re.compile(r"\s+")
@@ -111,7 +114,7 @@ def normalize_company_name(name: str) -> str:
     s = _POST_SUFFIX_LETTER_RE.sub("limited", s)
     s = _SUFFIX_RE.sub("", s)
     s = s.replace("(", " ").replace(")", " ").replace(".", " ")
-    s = _RIGHTS_SUFFIX_RE.sub("", s.strip())
+    s = _SHARE_VARIANT_SUFFIX_RE.sub("", s.strip())
     s = _TRAILING_JUNK.sub("", s)
     s = _MULTI_SPACE.sub(" ", s).strip()
     for alias, canonical in _NAME_ALIASES.items():
