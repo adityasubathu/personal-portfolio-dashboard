@@ -1,0 +1,76 @@
+use anyhow::{Context, bail};
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    pub database_url: String,
+    pub frontend_url: String,
+    pub kite_redirect_url: String,
+    pub demo_mode: bool,
+    pub python_backend_url: String,
+    pub bind_addr: String,
+}
+
+impl Config {
+    pub fn from_env() -> anyhow::Result<Self> {
+        let demo_mode = match std::env::var("DEMO_MODE") {
+            Ok(raw) => parse_bool(&raw).context("DEMO_MODE")?,
+            Err(_) => false,
+        };
+        Ok(Self {
+            database_url: strip_asyncpg(&env_or(
+                "DATABASE_URL",
+                "postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio",
+            )),
+            frontend_url: env_or("FRONTEND_URL", "http://localhost:5173"),
+            kite_redirect_url: env_or(
+                "KITE_REDIRECT_URL",
+                "http://localhost:8000/api/v1/kite/auth/callback",
+            ),
+            demo_mode,
+            python_backend_url: env_or("PYTHON_BACKEND_URL", "http://app:8000"),
+            bind_addr: env_or("BIND_ADDR", "0.0.0.0:8000"),
+        })
+    }
+}
+
+fn env_or(key: &str, default: &str) -> String {
+    std::env::var(key).unwrap_or_else(|_| default.to_string())
+}
+
+fn strip_asyncpg(url: &str) -> String {
+    url.replace("+asyncpg", "")
+}
+
+fn parse_bool(raw: &str) -> anyhow::Result<bool> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "t" | "yes" | "y" | "on" => Ok(true),
+        "0" | "false" | "f" | "no" | "n" | "off" => Ok(false),
+        other => bail!("invalid boolean {other:?}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_asyncpg_driver() {
+        assert_eq!(
+            strip_asyncpg("postgresql+asyncpg://u:p@db:5432/x"),
+            "postgresql://u:p@db:5432/x"
+        );
+        assert_eq!(strip_asyncpg("postgres://u:p@h/x"), "postgres://u:p@h/x");
+    }
+
+    #[test]
+    fn parses_pydantic_booleans() {
+        for raw in ["1", "true", "True", "t", "yes", "Y", "on", " TRUE "] {
+            assert!(parse_bool(raw).unwrap(), "{raw}");
+        }
+        for raw in ["0", "false", "False", "f", "no", "N", "off"] {
+            assert!(!parse_bool(raw).unwrap(), "{raw}");
+        }
+        assert!(parse_bool("maybe").is_err());
+        assert!(parse_bool("").is_err());
+    }
+}
