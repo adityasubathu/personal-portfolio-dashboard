@@ -1,0 +1,57 @@
+name: portfolio-parity
+
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio
+      POSTGRES_DB: portfolio
+    volumes:
+      - parity_pg_data:/var/lib/postgresql
+    ports:
+      - "15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "18001:8000"
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./data/demo:/app/data/demo:ro
+    environment:
+      DATABASE_URL: postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio
+      DEMO_MODE: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/status')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  api:
+    build: ./backend
+    init: true
+    ports:
+      - "18000:8000"
+    volumes:
+      - ./data/demo:/app/data/demo:ro
+    environment:
+      DATABASE_URL: postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio
+      DEMO_MODE: "true"
+      PYTHON_BACKEND_URL: http://app:8000
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  parity_pg_data:
