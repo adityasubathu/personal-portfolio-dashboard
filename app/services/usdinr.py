@@ -7,7 +7,7 @@ a live Kite session (returns the last stored value).
 """
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -19,39 +19,35 @@ from app.services.kite_sync import assert_token_valid, get_config
 from app.time_util import now_ist
 
 _APP_CONFIG_KEY = "usdinr_rate"
-_USDINR_SYMBOL_RE = re.compile(r"^USDINR\d", re.IGNORECASE)
+_USDINR_MONTHLY_RE = re.compile(r"^USDINR\d{2}[A-Z]{3}FUT$")
 _DEFAULT_RATE = 85.0
 
 
-async def _resolve_near_month_symbol() -> str | None:
-    """Find the nearest non-expired USDINR futures tradingsymbol from Kite's instruments dump."""
-    try:
-        instruments = await kite_client.get_instruments_dump()
-    except Exception:
-        return None
-
+def pick_near_month_symbol(instruments: list[dict], today: date) -> str | None:
+    """The nearest non-expired monthly USDINR future. Weekly contracts (USDINR26D24FUT)
+    are skipped: they barely trade, so their LTP can be a stale placeholder."""
     candidates = []
-    today = datetime.utcnow().date()
     for row in instruments:
-        if row.get("exchange") != "CDS":
-            continue
-        if row.get("instrument_type") != "FUT":
+        if row.get("exchange") != "CDS" or row.get("instrument_type") != "FUT":
             continue
         sym = row.get("tradingsymbol", "")
-        if not _USDINR_SYMBOL_RE.match(sym):
+        if not _USDINR_MONTHLY_RE.match(sym):
             continue
-        expiry_raw = row.get("expiry", "")
         try:
-            expiry = datetime.strptime(expiry_raw, "%Y-%m-%d").date()
+            expiry = datetime.strptime(row.get("expiry", ""), "%Y-%m-%d").date()
         except (ValueError, TypeError):
             continue
         if expiry >= today:
             candidates.append((expiry, sym))
+    return min(candidates)[1] if candidates else None
 
-    if not candidates:
+
+async def _resolve_near_month_symbol() -> str | None:
+    try:
+        instruments = await kite_client.get_instruments_dump()
+    except Exception:
         return None
-    candidates.sort(key=lambda x: x[0])
-    return candidates[0][1]
+    return pick_near_month_symbol(instruments, now_ist().date())
 
 
 async def _store_payload(db: AsyncSession, payload: dict) -> None:

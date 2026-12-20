@@ -126,7 +126,7 @@ portfolio-mac-arm/
 │       ├── allocation.py        # Category/asset-class totals, targets, comparison, rebalance plan
 │       ├── composition.py       # Per-category/sector composition, per-scheme breakdown, manual taxonomy overrides (any of the four NSE levels, cascading up the hierarchy)
 │       ├── manual_assets.py     # FD FV calc, manual assets summary (incl. FOREIGN_EQ → INR conversion)
-│       ├── usdinr.py            # USDINR rate: fetch from Kite CDS near-month FUT, persist, read stored rate
+│       ├── usdinr.py            # USDINR rate: fetch from Kite CDS near-month monthly FUT (weeklies skipped), persist, read stored rate
 │       ├── manual_ohlc.py       # Manual OHLC CSV upload for delisted stocks
 │       ├── nav_history.py       # Day-by-day portfolio value reconstruction
 │       ├── policy_tracker.py    # 15 trigger evaluators across 7 sections; returns section/trigger tree
@@ -425,7 +425,7 @@ The per-fund sector view collapses debt, cash, commodities and arbitrage/derivat
 ### USDINR (`/api/v1/usdinr`)
 | Endpoint | Description |
 |---|---|
-| `POST /refresh` | Fetch live rate from Kite CDS USDINR near-month futures |
+| `POST /refresh` | Fetch live rate from the nearest monthly Kite CDS USDINR future (weekly contracts skipped) |
 | `POST /manual` | Override rate manually |
 
 ### Status / Demo (`/api/v1`)
