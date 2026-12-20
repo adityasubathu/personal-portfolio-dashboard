@@ -663,6 +663,102 @@ async fn write_parity() {
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
 }
 
+/// `app/services/xirr.py` on freshly reset demo data, as of 2026-12-20: `portfolio_xirr`,
+/// `compute_holdings_xirr` (nothing stored yet), then the values `recompute_and_store_xirr` left
+/// in `holdings.xirr`. Produced in the parity `app` container during stage 4 planning.
+const XIRR_AS_OF: &str = "2026-12-20";
+const PY_PORTFOLIO_XIRR: f64 = 0.04606879012803264;
+const PY_HOLDINGS_XIRR: &[(&str, f64, &str)] = &[
+    ("CDSL", 0.10708613328400625, "0.107086"),
+    ("HDFCBANK", 0.06846163783456174, "0.068462"),
+    ("INF174KA1CK2", 0.05917131172689352, "0.059171"),
+    ("INF247L01AP3", 0.034412633604729084, "0.034413"),
+    ("INF789F01YN0", -0.0544056037940758, "-0.054406"),
+    ("INFY", 0.07949312738700644, "0.079493"),
+    ("PERSISTENT", 0.0755653615763946, "0.075565"),
+    ("RELIANCE", 0.20576420659832917, "0.205764"),
+    ("SGBAUG29", 0.07841680282448826, "0.078417"),
+    ("TATAELXSI", 0.027306759991177286, "0.027307"),
+];
+
+/// Stage 4: `recompute_and_store_xirr` has no route until stage 5, so the Rust functions are
+/// called in-process against the parity database and compared with Python's recorded results.
+/// The name contains `write_parity`, so `--skip write_parity` also skips it on the live stack.
+#[tokio::test]
+#[ignore]
+async fn write_parity_xirr() {
+    use backend::services::xirr;
+
+    let target = Target::from_env();
+    let client = client();
+    let (_, status) = fetch(client.get(format!("{}/api/v1/status", target.python))).await;
+    assert_eq!(
+        status["demo_mode"],
+        Value::Bool(true),
+        "write_parity_xirr runs only against a DEMO_MODE stack"
+    );
+    let pool = PgPool::connect(&target.database).await.unwrap();
+    let as_of = chrono::NaiveDate::parse_from_str(XIRR_AS_OF, "%Y-%m-%d").unwrap();
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-12 * a.abs().max(1.0);
+    reset_demo(&client, &target.python).await;
+
+    let mut diffs = Vec::new();
+    let portfolio = xirr::portfolio_xirr(&pool, as_of).await.unwrap();
+    if !portfolio.is_some_and(|r| close(r, PY_PORTFOLIO_XIRR)) {
+        diffs.push(format!(
+            "portfolio_xirr: {portfolio:?} (rust) vs {PY_PORTFOLIO_XIRR} (python)"
+        ));
+    }
+
+    let symbols: Vec<(i32, String)> =
+        sqlx::query_as("SELECT id, tradingsymbol FROM instruments WHERE tradingsymbol IS NOT NULL")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    let symbol_of = |id: Option<i32>| {
+        symbols
+            .iter()
+            .find(|(i, _)| Some(*i) == id)
+            .map(|(_, s)| s.clone())
+            .unwrap_or_default()
+    };
+    let computed = xirr::compute_holdings_xirr(&pool, as_of).await.unwrap();
+    let mut got: Vec<(String, f64)> = computed
+        .iter()
+        .map(|(id, rate)| (symbol_of(*id), *rate))
+        .collect();
+    got.sort_by(|a, b| a.0.cmp(&b.0));
+    let matches = got.len() == PY_HOLDINGS_XIRR.len()
+        && got
+            .iter()
+            .zip(PY_HOLDINGS_XIRR)
+            .all(|((s, r), (ps, pr, _))| s == ps && close(*r, *pr));
+    if !matches {
+        diffs.push(format!("compute_holdings_xirr: {got:?}"));
+    }
+
+    xirr::recompute_and_store_xirr_as_of(&pool, as_of)
+        .await
+        .unwrap();
+    let stored: Vec<(String, Option<String>, Option<chrono::NaiveDate>)> = sqlx::query_as(
+        "SELECT i.tradingsymbol, h.xirr::text, h.xirr_as_of FROM holdings h \
+         JOIN instruments i ON i.id = h.instrument_id ORDER BY i.tradingsymbol",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let expected: Vec<(String, Option<String>, Option<chrono::NaiveDate>)> = PY_HOLDINGS_XIRR
+        .iter()
+        .map(|(s, _, text)| (s.to_string(), Some(text.to_string()), Some(as_of)))
+        .collect();
+    if stored != expected {
+        diffs.push(format!("stored holdings.xirr: {stored:?}"));
+    }
+
+    reset_demo(&client, &target.python).await;
+    assert!(diffs.is_empty(), "\n{}", diffs.join("\n"));
+}
+
 #[cfg(test)]
 mod compare_tests {
     use super::*;

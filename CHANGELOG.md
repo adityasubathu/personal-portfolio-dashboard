@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-20-19-18-15 — Rust backend stage 4: XIRR, NAV history, capital gains
+- The Rust backend has a port of the XIRR service (solver, holding-cycle detection, cashflows, stored per-holding XIRR), checked against Python on 419 reference cashflow sets and on the parity database. (2026-12-20-19-18-15)
+
 ## 2026-12-20-18-33-24 — Rust backend stage 3: market sentiment
 - The Rust backend has pandas-exact ports of the EWM and rolling-window kernels and the moving-average and momentum indicators, tested against pandas reference fixtures. (2026-12-20-18-33-24)
 - The Rust backend now also ports the trend, volatility, drawdown, gap and return indicators. (2026-12-20-18-33-39)
