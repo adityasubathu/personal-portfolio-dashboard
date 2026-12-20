@@ -2,8 +2,11 @@
 //!
 //! Live cases are `#[ignore]`d. Run them against the parity stack with
 //! `PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored`.
-//! `read_parity` alone may also run against the live stack (:8000 vs :8001); `write_parity` refuses
-//! to run unless the target is in demo mode.
+//! Add `--test-threads=1`: `write_parity` resets the demo data that `read_parity` reads.
+//! `read_parity` and `raw_parity` may also run against the live stack (:8000 vs :8001) with
+//! `--skip write_parity`; `write_parity` refuses to run unless the target is in demo mode.
+//! A 422 or 500 answered by both sides is compared by status only: those bodies come from
+//! FastAPI/Starlette, not from the app, and are not part of the API contract.
 
 use reqwest::Method;
 use serde_json::Value;
@@ -17,7 +20,21 @@ struct ReadCase {
     rel_tol: f64,
 }
 
-#[allow(dead_code, reason = "None and Json are used by later stages' cases")]
+/// One read case per item of `list_path` (fetched from Python): `{id}` in `path` is replaced by
+/// the item's `id`. Instrument ids change on every demo reset, so they cannot be hard-coded.
+struct ExpandCase {
+    list_path: &'static str,
+    path: &'static str,
+    rel_tol: f64,
+}
+
+/// Non-JSON response: status, exact body bytes and the listed headers must match.
+struct RawCase {
+    path: &'static str,
+    headers: &'static [&'static str],
+}
+
+#[allow(dead_code, reason = "Json is used by later stages' cases")]
 enum CaseBody {
     None,
     Json(&'static str),
@@ -34,15 +51,111 @@ struct WriteCase {
     method: Method,
     path: &'static str,
     body: CaseBody,
+    /// SQL run against the parity database after the demo reset and before the call.
+    setup_sql: &'static [&'static str],
     ignore_response_keys: &'static [&'static str],
     tables: &'static [Table],
     rel_tol: f64,
 }
 
-const READ_CASES: &[ReadCase] = &[ReadCase {
-    path: "/api/v1/status",
-    rel_tol: DEFAULT_TOL,
+const fn read(path: &'static str) -> ReadCase {
+    ReadCase {
+        path,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+const READ_CASES: &[ReadCase] = &[
+    read("/api/v1/status"),
+    // Stage 2 — settings
+    read("/api/v1/settings/db-info"),
+    // Stage 2 — charts
+    read("/api/v1/charts/instruments"),
+    read("/api/v1/charts/nav-instruments"),
+    read("/api/v1/charts/price/0"),
+    read("/api/v1/charts/nav/0"),
+    read("/api/v1/charts/price/abc"),
+    read("/api/v1/charts/nav/abc"),
+    // Stage 2 — trades
+    read("/api/v1/trades"),
+    read("/api/v1/trades?page=1&q="),
+    read("/api/v1/trades?page=2&q="),
+    read("/api/v1/trades?page=999&q="),
+    read("/api/v1/trades?page=1&q=reli"),
+    read("/api/v1/trades?page=1&q=INE0"),
+    read("/api/v1/trades?page=1&q=%20infy%20"),
+    read("/api/v1/trades?page=1&q=zzzz"),
+    read("/api/v1/trades?page=1&q=%25"),
+    read("/api/v1/trades?page=3&per_page=5&q="),
+    read("/api/v1/trades?per_page=1"),
+    read("/api/v1/trades?per_page=200"),
+    read("/api/v1/trades?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+    read("/api/v1/trades?page=0"),
+    read("/api/v1/trades?page=abc"),
+    read("/api/v1/trades?per_page=0"),
+    read("/api/v1/trades?per_page=201"),
+    read("/api/v1/trades?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+    read("/api/v1/trades/imports"),
+];
+
+const EXPAND_CASES: &[ExpandCase] = &[
+    ExpandCase {
+        list_path: "/api/v1/charts/instruments",
+        path: "/api/v1/charts/price/{id}",
+        rel_tol: DEFAULT_TOL,
+    },
+    ExpandCase {
+        list_path: "/api/v1/charts/instruments",
+        path: "/api/v1/charts/nav/{id}",
+        rel_tol: DEFAULT_TOL,
+    },
+    ExpandCase {
+        list_path: "/api/v1/charts/nav-instruments",
+        path: "/api/v1/charts/nav/{id}",
+        rel_tol: DEFAULT_TOL,
+    },
+];
+
+const RAW_CASES: &[RawCase] = &[RawCase {
+    path: "/api/v1/trades/template",
+    headers: &["content-type", "content-disposition"],
 }];
+
+const INSTRUMENTS: Table = Table {
+    name: "instruments",
+    ignore_columns: &["id", "created_at", "updated_at"],
+};
+const TRADES: Table = Table {
+    name: "trades",
+    ignore_columns: &["id", "instrument_id", "import_batch_id", "created_at"],
+};
+const HOLDINGS: Table = Table {
+    name: "holdings",
+    ignore_columns: &[
+        "id",
+        "instrument_id",
+        "last_price_at",
+        "kite_synced_at",
+        "updated_at",
+    ],
+};
+const CSV_IMPORT_LOG: Table = Table {
+    name: "csv_import_log",
+    ignore_columns: &["id", "batch_id", "imported_at"],
+};
+
+fn delete_case(name: &'static str, path: &'static str, tables: &'static [Table]) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::DELETE,
+        path,
+        body: CaseBody::None,
+        setup_sql: &[],
+        ignore_response_keys: &[],
+        tables,
+        rel_tol: DEFAULT_TOL,
+    }
+}
 
 fn write_cases() -> Vec<WriteCase> {
     vec![
@@ -55,6 +168,7 @@ fn write_cases() -> Vec<WriteCase> {
                 ("label", "Savings / Current"),
                 ("current_value", "123456.78"),
             ]),
+            setup_sql: &[],
             ignore_response_keys: &["id"],
             tables: &[Table {
                 name: "manual_assets",
@@ -62,6 +176,67 @@ fn write_cases() -> Vec<WriteCase> {
             }],
             rel_tol: DEFAULT_TOL,
         },
+        // Stage 2 — settings deletes.
+        // On demo data the orphan-instrument delete hits price_history's foreign key: 500, rolled back.
+        delete_case(
+            "settings delete trades (FK failure, rolled back)",
+            "/api/v1/settings/trades",
+            &[TRADES, HOLDINGS, CSV_IMPORT_LOG, INSTRUMENTS],
+        ),
+        WriteCase {
+            setup_sql: &[
+                "DELETE FROM nav_tracked_instruments",
+                "DELETE FROM price_history",
+                "DELETE FROM nav_history",
+            ],
+            ..delete_case(
+                "settings delete trades (no history left)",
+                "/api/v1/settings/trades",
+                &[TRADES, HOLDINGS, CSV_IMPORT_LOG, INSTRUMENTS],
+            )
+        },
+        delete_case(
+            "settings delete price history",
+            "/api/v1/settings/price-history",
+            &[Table {
+                name: "price_history",
+                ignore_columns: &["id", "instrument_id", "created_at"],
+            }],
+        ),
+        delete_case(
+            "settings delete nav history",
+            "/api/v1/settings/nav-history",
+            &[Table {
+                name: "nav_history",
+                ignore_columns: &["id", "instrument_id", "created_at"],
+            }],
+        ),
+        delete_case(
+            "settings delete mf breakdown",
+            "/api/v1/settings/mf-breakdown",
+            &[
+                Table {
+                    name: "mf_scheme_breakdown",
+                    ignore_columns: &["id", "updated_at"],
+                },
+                Table {
+                    name: "amfi_market_cap",
+                    ignore_columns: &["id", "updated_at"],
+                },
+                Table {
+                    name: "mf_disclosure_book",
+                    ignore_columns: &["id", "fetched_at"],
+                },
+            ],
+        ),
+        delete_case(
+            "settings delete manual assets",
+            "/api/v1/settings/manual-assets",
+            &[Table {
+                name: "manual_assets",
+                ignore_columns: &["id", "created_at", "updated_at"],
+            }],
+        ),
     ]
 }
 
@@ -202,6 +377,45 @@ fn report(label: &str, diffs: &[String]) -> Option<String> {
     ))
 }
 
+/// 422 and 500 bodies are generated by FastAPI/Starlette and are not part of the API contract.
+fn body_is_contract(status: u16) -> bool {
+    !matches!(status, 422 | 500)
+}
+
+fn compare_responses(
+    python: (u16, &Value),
+    rust: (u16, &Value),
+    label: &str,
+    rel_tol: f64,
+    diffs: &mut Vec<String>,
+) {
+    if python.0 != rust.0 {
+        diffs.push(format!("status {} (python) vs {} (rust)", python.0, rust.0));
+    } else if !body_is_contract(python.0) {
+        return;
+    }
+    compare(label, python.1, rust.1, rel_tol, diffs);
+}
+
+async fn read_case(
+    target: &Target,
+    client: &reqwest::Client,
+    path: &str,
+    rel_tol: f64,
+) -> Option<String> {
+    let (p_status, p_body) = fetch(client.get(format!("{}{path}", target.python))).await;
+    let (r_status, r_body) = fetch(client.get(format!("{}{path}", target.rust))).await;
+    let mut diffs = Vec::new();
+    compare_responses(
+        (p_status, &p_body),
+        (r_status, &r_body),
+        "$",
+        rel_tol,
+        &mut diffs,
+    );
+    report(&format!("GET {path}"), &diffs)
+}
+
 #[tokio::test]
 #[ignore]
 async fn read_parity() {
@@ -209,13 +423,70 @@ async fn read_parity() {
     let client = client();
     let mut failures = Vec::new();
     for case in READ_CASES {
-        let (p_status, p_body) = fetch(client.get(format!("{}{}", target.python, case.path))).await;
-        let (r_status, r_body) = fetch(client.get(format!("{}{}", target.rust, case.path))).await;
-        let mut diffs = Vec::new();
-        if p_status != r_status {
-            diffs.push(format!("status {p_status} (python) vs {r_status} (rust)"));
+        failures.extend(read_case(&target, &client, case.path, case.rel_tol).await);
+    }
+    for case in EXPAND_CASES {
+        let (status, list) =
+            fetch(client.get(format!("{}{}", target.python, case.list_path))).await;
+        assert_eq!(status, 200, "GET {} answered {status}", case.list_path);
+        let items = list.as_array().expect("expand list must be a JSON array");
+        assert!(
+            !items.is_empty(),
+            "GET {} returned no items to expand",
+            case.list_path
+        );
+        for item in items {
+            let path = case.path.replace("{id}", &item["id"].to_string());
+            failures.extend(read_case(&target, &client, &path, case.rel_tol).await);
         }
-        compare("$", &p_body, &r_body, case.rel_tol, &mut diffs);
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+#[tokio::test]
+#[ignore]
+async fn raw_parity() {
+    let target = Target::from_env();
+    let client = client();
+    let mut failures = Vec::new();
+    for case in RAW_CASES {
+        let mut responses = Vec::new();
+        for base in [&target.python, &target.rust] {
+            let res = client
+                .get(format!("{base}{}", case.path))
+                .send()
+                .await
+                .expect("request failed");
+            let status = res.status().as_u16();
+            let headers: Vec<Option<String>> = case
+                .headers
+                .iter()
+                .map(|name| {
+                    res.headers()
+                        .get(*name)
+                        .map(|v| v.to_str().unwrap().to_string())
+                })
+                .collect();
+            let body = res.bytes().await.unwrap();
+            responses.push((status, headers, body));
+        }
+        let (python, rust) = (&responses[0], &responses[1]);
+        let mut diffs = Vec::new();
+        if python.0 != rust.0 {
+            diffs.push(format!("status {} (python) vs {} (rust)", python.0, rust.0));
+        }
+        for (name, (p, r)) in case.headers.iter().zip(python.1.iter().zip(&rust.1)) {
+            if p != r {
+                diffs.push(format!("header {name}: {p:?} (python) vs {r:?} (rust)"));
+            }
+        }
+        if python.2 != rust.2 {
+            diffs.push(format!(
+                "body differs\n  python: {:?}\n  rust:   {:?}",
+                String::from_utf8_lossy(&python.2),
+                String::from_utf8_lossy(&rust.2)
+            ));
+        }
         failures.extend(report(&format!("GET {}", case.path), &diffs));
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
@@ -240,6 +511,12 @@ async fn write_parity() {
         let mut runs = Vec::new();
         for base in [&target.python, &target.rust] {
             reset_demo(&client, &target.python).await;
+            for sql in case.setup_sql {
+                sqlx::query(sqlx::AssertSqlSafe(*sql))
+                    .execute(&pool)
+                    .await
+                    .unwrap_or_else(|err| panic!("setup SQL {sql:?} failed: {err}"));
+            }
             let (status, mut body) = fetch(build(&client, base, &case)).await;
             strip_keys(&mut body, case.ignore_response_keys);
             let mut tables = Vec::new();
@@ -250,10 +527,13 @@ async fn write_parity() {
         }
         let (python, rust) = (&runs[0], &runs[1]);
         let mut diffs = Vec::new();
-        if python.0 != rust.0 {
-            diffs.push(format!("status {} (python) vs {} (rust)", python.0, rust.0));
-        }
-        compare("$response", &python.1, &rust.1, case.rel_tol, &mut diffs);
+        compare_responses(
+            (python.0, &python.1),
+            (rust.0, &rust.1),
+            "$response",
+            case.rel_tol,
+            &mut diffs,
+        );
         for (table, (p_rows, r_rows)) in case.tables.iter().zip(python.2.iter().zip(&rust.2)) {
             compare(
                 &format!("${}", table.name),
