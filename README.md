@@ -76,6 +76,7 @@ The backend is being rewritten from Python to Rust, one group of routes at a tim
 | `GET /api/v1/trades`, `GET /api/v1/trades/imports`, `GET /api/v1/trades/template` | 2 |
 | `GET /api/v1/market-sentiment/{summary,series,breadth,sector-trends}` | 3 |
 | `GET /api/v1/capital-gains/years`, `GET /api/v1/capital-gains/{fy}`, `GET /api/v1/portfolio/nav-history` | 4 |
+| `GET /api/v1/portfolio/{direct,summary-cards,instruments}`, `POST /api/v1/portfolio/upload-ohlc`; `POST /api/v1/trades/{import,split-credit}`, `GET /api/v1/trades/discrepancies`, `DELETE /api/v1/trades/import/{batch_id}` | 5 |
 
 Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
 
@@ -92,7 +93,7 @@ PYTHON_BACKEND_URL=http://localhost:8001 BIND_ADDR=127.0.0.1:8002 cargo run
 docker compose -f docker-compose.parity.yml up -d --build --wait
 cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored --test-threads=1
 ```
-`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
+`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. Write cases can upload fixture files (`CaseBody::Multipart`, files under `backend/tests/fixtures/`) and use `{instrument:SYMBOL}` / `{batch:FILENAME}` placeholders, resolved against the parity database after each reset. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
 
 ---
 
@@ -109,14 +110,15 @@ portfolio-mac-arm/
 │   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, PYTHON_BACKEND_URL, BIND_ADDR)
 │   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client); lazy PgPool
 │   │   ├── error.rs             # AppError → {"detail": ...}
-│   │   ├── extract.rs           # Path/Query extractors that reject with 422 like FastAPI
-│   │   ├── num.rs / time.rs     # Python-compatible float(), round(), sum() (incl. the int 0 of an empty sum) and numpy round(); IST clock and isoformat()
+│   │   ├── extract.rs           # Path/Query/Form/Multipart extractors that reject with 422 like FastAPI; pydantic-style int parsing
+│   │   ├── num.rs / time.rs     # Python-compatible float() parsing and repr, round(), sum() (incl. the int 0 of an empty sum), numpy round() and Decimal(float); IST clock, isoformat() and strptime()
 │   │   ├── models/              # sqlx row structs (nullability follows the live schema)
 │   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
+│   │   ├── pycsv.rs             # utf-8-sig decoding with CPython's errors, repr(str), CSV tokenizer (CPython csv and pandas dialects)
 │   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment, portfolio, capital_gains)
 │   │   ├── services/            # business logic and SQL, one file per Python service/router
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
-│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates)
+│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates), tradebooks.rs + fixtures/tradebooks/ (pandas importer reference output), fixtures/ohlc/ (OHLC upload cases)
 ├── app/
 │   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (alembic upgrade + demo seed), router registration
 │   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE

@@ -36,11 +36,19 @@ struct RawCase {
     headers: &'static [&'static str],
 }
 
+/// Request body. Text in `path`, `Form` values and `Multipart` field values may contain
+/// `{instrument:SYMBOL}` (the instrument's lowest id) and `{batch:FILENAME}` (that import's
+/// `batch_id`), resolved after the reset and setup SQL of each run.
 #[allow(dead_code, reason = "Json is used by later stages' cases")]
 enum CaseBody {
     None,
     Json(&'static str),
     Form(&'static [(&'static str, &'static str)]),
+    /// Text fields, then file parts `(field name, path under tests/fixtures/)`.
+    Multipart {
+        fields: &'static [(&'static str, &'static str)],
+        files: &'static [(&'static str, &'static str)],
+    },
 }
 
 struct Table {
@@ -124,7 +132,36 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/capital-gains/0000-01"),
     read("/api/v1/capital-gains/9999-00"),
     read("/api/v1/portfolio/nav-history"),
+    // Stage 5 — holdings, summary cards, traded instruments, quantity discrepancies
+    read("/api/v1/portfolio/direct"),
+    read("/api/v1/portfolio/direct?sort=bogus"),
+    read("/api/v1/portfolio/direct?sort=type&dir=desc&sections=off"),
+    read("/api/v1/portfolio/direct?sort=as_of"),
+    read("/api/v1/portfolio/direct?sort=ltp&dir=desc&compare=open"),
+    read("/api/v1/portfolio/direct?dir=up"),
+    read("/api/v1/portfolio/direct?sections=maybe"),
+    read("/api/v1/portfolio/direct?compare=close"),
+    read("/api/v1/portfolio/summary-cards"),
+    read("/api/v1/portfolio/instruments"),
+    read("/api/v1/trades/discrepancies"),
 ];
+
+/// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
+fn holdings_paths() -> Vec<String> {
+    let mut paths = Vec::new();
+    for sort in ["symbol", "value", "pnl", "xirr", "day_chg_abs", "cost"] {
+        for dir in ["asc", "desc"] {
+            for sections in ["on", "off"] {
+                for compare in ["prev_close", "open"] {
+                    paths.push(format!(
+                        "/api/v1/portfolio/direct?sort={sort}&dir={dir}&sections={sections}&compare={compare}"
+                    ));
+                }
+            }
+        }
+    }
+    paths
+}
 
 const EXPAND_CASES: &[ExpandCase] = &[
     ExpandCase {
@@ -182,6 +219,107 @@ const CSV_IMPORT_LOG: Table = Table {
     ignore_columns: &["id", "batch_id", "imported_at"],
 };
 
+/// Stage 5: trades, holdings and prices keyed by instrument symbol (ids differ between runs).
+const TRADES_WITH_SYMBOL: Table = Table {
+    name: "(SELECT trades.*, instruments.tradingsymbol AS instrument_symbol FROM trades \
+           LEFT JOIN instruments ON instruments.id = trades.instrument_id)",
+    ignore_columns: &["id", "instrument_id", "import_batch_id", "created_at"],
+};
+const HOLDINGS_WITH_SYMBOL: Table = Table {
+    name: "(SELECT holdings.*, instruments.tradingsymbol AS instrument_symbol FROM holdings \
+           LEFT JOIN instruments ON instruments.id = holdings.instrument_id)",
+    ignore_columns: &[
+        "id",
+        "instrument_id",
+        "last_price_at",
+        "kite_synced_at",
+        "updated_at",
+    ],
+};
+const PRICE_HISTORY_WITH_SYMBOL: Table = Table {
+    name: "(SELECT price_history.*, instruments.tradingsymbol AS instrument_symbol \
+           FROM price_history LEFT JOIN instruments ON instruments.id = price_history.instrument_id)",
+    ignore_columns: &["id", "instrument_id", "created_at"],
+};
+const TRADE_WRITE_TABLES: &[Table] = &[
+    TRADES_WITH_SYMBOL,
+    HOLDINGS_WITH_SYMBOL,
+    INSTRUMENTS,
+    CSV_IMPORT_LOG,
+];
+
+/// `POST /api/v1/trades/import` with fixture files under `tests/fixtures/`.
+fn import_case(
+    name: &'static str,
+    files: &'static [(&'static str, &'static str)],
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::POST,
+        path: "/api/v1/trades/import",
+        body: CaseBody::Multipart { fields: &[], files },
+        setup_sql,
+        ignore_response_keys: &["batch_id", "instrument_id"],
+        tables: TRADE_WRITE_TABLES,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// `POST /api/v1/portfolio/upload-ohlc`.
+fn upload_ohlc_case(
+    name: &'static str,
+    fields: &'static [(&'static str, &'static str)],
+    files: &'static [(&'static str, &'static str)],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::POST,
+        path: "/api/v1/portfolio/upload-ohlc",
+        body: CaseBody::Multipart { fields, files },
+        setup_sql: &[],
+        ignore_response_keys: &[],
+        tables: &[PRICE_HISTORY_WITH_SYMBOL],
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// `POST /api/v1/trades/split-credit` (urlencoded, as the frontend sends it).
+fn split_credit_case(
+    name: &'static str,
+    fields: &'static [(&'static str, &'static str)],
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::POST,
+        path: "/api/v1/trades/split-credit",
+        body: CaseBody::Form(fields),
+        setup_sql,
+        ignore_response_keys: &["instrument_id"],
+        tables: TRADE_WRITE_TABLES,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// `DELETE /api/v1/trades/import/{batch_id}`.
+fn rollback_case(
+    name: &'static str,
+    path: &'static str,
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::DELETE,
+        path,
+        body: CaseBody::None,
+        setup_sql,
+        ignore_response_keys: &["batch_id"],
+        tables: TRADE_WRITE_TABLES,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
 fn delete_case(name: &'static str, path: &'static str, tables: &'static [Table]) -> WriteCase {
     WriteCase {
         name,
@@ -195,7 +333,9 @@ fn delete_case(name: &'static str, path: &'static str, tables: &'static [Table])
     }
 }
 
-/// A GET compared after `setup_sql` has trimmed the demo data (no tables snapshotted).
+/// A GET compared after `setup_sql` has changed the demo data (no tables snapshotted). Each run
+/// resets the demo data, so ids and reset-time timestamps differ between the two runs; list
+/// such keys in `ignore_response_keys`.
 fn get_after_setup(
     name: &'static str,
     path: &'static str,
@@ -238,7 +378,9 @@ const NO_INDEX_HISTORY: &[&str] = &["DELETE FROM price_history WHERE instrument_
 /// does not: grandfathering with and without a 31 Jan 2018 close, indexation, the §112A cap,
 /// set-off, a missing cost basis, intraday netting, a sell before FY 2020-21, every asset
 /// category, and an instrument whose symbol is empty. The NAV walk then starts in 2016 and
-/// crosses the unit-NAV base date with a Nifty 50 close on the Friday before it.
+/// crosses the unit-NAV base date with a Nifty 50 close on the Friday before it. The trades are
+/// inserted in a fixed order: same-day trades (CDSL) are walked in id order, and without the
+/// `ORDER BY` the join's output order follows planner statistics, which change between runs.
 const CG_HISTORY: &[&str] = &[
     "INSERT INTO instruments (tradingsymbol, exchange, instrument_type, name) VALUES \
      ('LIQUIDBEES', 'NSE', 'ETF', 'Nippon India ETF Liquid BeES'), \
@@ -277,7 +419,8 @@ const CG_HISTORY: &[&str] = &[
      ('MAGNUMX', '2022-02-01', 'BUY', 10, 100, 0), ('MAGNUMX', '2022-12-01', 'SELL', 10, 90, 0), \
      ('HDFCGOLDX', '2022-03-01', 'BUY', 20, 50, 0), ('HDFCGOLDX', '2024-07-23', 'SELL', 20, 65, 0), \
      ('', '2020-06-01', 'BUY', 1, 10, 0), ('', '2020-12-01', 'SELL', 1, 12, 0)) \
-     AS v(sym, d, t, q, p, b) JOIN instruments i ON i.tradingsymbol = v.sym",
+     AS v(sym, d, t, q, p, b) JOIN instruments i ON i.tradingsymbol = v.sym \
+     ORDER BY v.d, v.sym, v.t",
 ];
 
 /// Trades with no instrument: `/years` and the NAV walk count them, the capital-gains join drops
@@ -294,8 +437,420 @@ const NULL_BROKERAGE: &[&str] =
 
 const NO_TRADES: &[&str] = &["DELETE FROM trades"];
 
+/// Stage 5: holdings the demo seed lacks: an ETF with a NAV and its own last price, an ETF with
+/// no price at all, an INDEX holding priced only by OHLC, a price older than the OHLC, a NULL
+/// cost, a stored XIRR, a latest bar without an open, an MF with a single NAV.
+const HOLDINGS_EDGE: &[&str] = &[
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, last_price, \
+     last_price_at, kite_synced) SELECT id, 10, 40, 400, 52.5, '2020-01-01 10:00:00', false \
+     FROM instruments WHERE tradingsymbol = 'GOLDBEES'",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, kite_synced) \
+     SELECT id, 3, 90, 270, false FROM instruments WHERE tradingsymbol = 'SILVERIETF'",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, last_price, \
+     kite_synced) SELECT id, 1, 0, 0, 0, false FROM instruments WHERE tradingsymbol = 'NIFTY 50'",
+    "UPDATE holdings SET last_price_at = '2020-01-01 10:00:00' WHERE instrument_id = \
+     (SELECT id FROM instruments WHERE tradingsymbol = 'INFY')",
+    "UPDATE holdings SET total_cost = NULL, average_price = 0 WHERE instrument_id = \
+     (SELECT id FROM instruments WHERE tradingsymbol = 'TATAELXSI')",
+    "UPDATE holdings SET xirr = 0.123456 WHERE instrument_id = \
+     (SELECT id FROM instruments WHERE tradingsymbol = 'PERSISTENT')",
+    "UPDATE price_history SET open = NULL WHERE id = (SELECT p.id FROM price_history p \
+     JOIN instruments i ON i.id = p.instrument_id WHERE i.tradingsymbol = 'RELIANCE' \
+     ORDER BY p.price_date DESC LIMIT 1)",
+    "DELETE FROM nav_history WHERE instrument_id = (SELECT id FROM instruments \
+     WHERE tradingsymbol = 'INF247L01AP3') AND nav_date < (SELECT max(nav_date) FROM nav_history n \
+     JOIN instruments i ON i.id = n.instrument_id WHERE i.tradingsymbol = 'INF247L01AP3')",
+];
+
+const NO_HOLDINGS: &[&str] = &["DELETE FROM holdings"];
+
+/// Sells beyond the buys for two stocks, plus a SELL with no instrument.
+const OVERSELL: &[&str] = &[
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source) \
+     SELECT id, '2026-01-05', 'SELL', 100, 10, 0, 'TEST' FROM instruments \
+     WHERE tradingsymbol IN ('INFY', 'RELIANCE')",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source) \
+     VALUES (NULL, '2026-01-05', 'SELL', 3, 10, 0, 'TEST')",
+];
+
+/// `OVERSELL` plus an oversold stock whose symbol is NULL: Python's response models reject it.
+const OVERSELL_NAMELESS: &[&str] = &[
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source) \
+     SELECT id, '2026-01-05', 'SELL', 100, 10, 0, 'TEST' FROM instruments \
+     WHERE tradingsymbol IN ('INFY', 'RELIANCE')",
+    "INSERT INTO instruments (tradingsymbol, exchange, instrument_type, name) \
+     VALUES (NULL, 'NSE', 'STOCK', 'Nameless')",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source) \
+     SELECT id, '2026-01-06', 'SELL', 2, 10, 0, 'TEST' FROM instruments WHERE name = 'Nameless'",
+];
+
+/// Two instruments with the same symbol and exchange: `find_or_create` cannot pick one.
+const DUPLICATE_INSTRUMENTS: &[&str] = &["INSERT INTO instruments \
+     (tradingsymbol, exchange, instrument_type, name) VALUES \
+     ('DUPCO', 'NSE', 'STOCK', 'Dup 1'), ('DUPCO', 'NSE', 'STOCK', 'Dup 2')"];
+
 fn write_cases() -> Vec<WriteCase> {
     vec![
+        // Stage 5 — holdings reads on data the demo seed does not have.
+        WriteCase {
+            ignore_response_keys: &["instrument_id"],
+            ..get_after_setup(
+                "holdings, edge holdings, sections",
+                "/api/v1/portfolio/direct?sort=symbol&dir=asc&sections=on&compare=prev_close",
+                HOLDINGS_EDGE,
+            )
+        },
+        WriteCase {
+            ignore_response_keys: &["instrument_id"],
+            ..get_after_setup(
+                "holdings, edge holdings, flat by value vs open",
+                "/api/v1/portfolio/direct?sort=value&dir=desc&sections=off&compare=open",
+                HOLDINGS_EDGE,
+            )
+        },
+        WriteCase {
+            ignore_response_keys: &["instrument_id"],
+            ..get_after_setup(
+                "holdings, edge holdings, flat by xirr",
+                "/api/v1/portfolio/direct?sort=xirr&dir=asc&sections=off&compare=prev_close",
+                HOLDINGS_EDGE,
+            )
+        },
+        WriteCase {
+            ignore_response_keys: &["last_ltp_update"],
+            ..get_after_setup(
+                "summary cards, edge holdings",
+                "/api/v1/portfolio/summary-cards",
+                HOLDINGS_EDGE,
+            )
+        },
+        get_after_setup(
+            "holdings, no holdings",
+            "/api/v1/portfolio/direct",
+            NO_HOLDINGS,
+        ),
+        get_after_setup(
+            "summary cards, no holdings",
+            "/api/v1/portfolio/summary-cards",
+            NO_HOLDINGS,
+        ),
+        WriteCase {
+            ignore_response_keys: &["id"],
+            ..get_after_setup(
+                "traded instruments, history",
+                "/api/v1/portfolio/instruments",
+                CG_HISTORY,
+            )
+        },
+        WriteCase {
+            ignore_response_keys: &["instrument_id"],
+            ..get_after_setup(
+                "discrepancies, oversold",
+                "/api/v1/trades/discrepancies",
+                OVERSELL,
+            )
+        },
+        get_after_setup(
+            "discrepancies, oversold instrument without symbol (500)",
+            "/api/v1/trades/discrepancies",
+            OVERSELL_NAMELESS,
+        ),
+        // Stage 5 — trade import, one file per layout and failure kind.
+        import_case(
+            "import kite current EQ",
+            &[("files", "tradebooks/kite_current_eq.csv")],
+            &[],
+        ),
+        import_case(
+            "import kite current EQX (IPO rows, bond dedup)",
+            &[("files", "tradebooks/kite_current_eqx.csv")],
+            &[],
+        ),
+        import_case(
+            "import kite current MF",
+            &[("files", "tradebooks/kite_current_mf.csv")],
+            &[],
+        ),
+        import_case(
+            "import kite legacy (BOM, CRLF, alias)",
+            &[("files", "tradebooks/kite_legacy.csv")],
+            &[],
+        ),
+        import_case(
+            "import generic template",
+            &[("files", "tradebooks/generic_template.csv")],
+            &[],
+        ),
+        import_case(
+            "import generic variants (bonds, T-bill)",
+            &[("files", "tradebooks/generic_variants.csv")],
+            &[],
+        ),
+        import_case(
+            "import generic row errors",
+            &[("files", "tradebooks/generic_row_errors.csv")],
+            &[],
+        ),
+        import_case(
+            "import generic numeric columns",
+            &[("files", "tradebooks/generic_numeric_columns.csv")],
+            &[],
+        ),
+        import_case(
+            "import with ambiguous instrument",
+            &[("files", "tradebooks/generic_multiple_rows.csv")],
+            DUPLICATE_INSTRUMENTS,
+        ),
+        import_case(
+            "import oversell (violations)",
+            &[("files", "tradebooks/oversell.csv")],
+            &[],
+        ),
+        import_case(
+            "import empty file",
+            &[("files", "tradebooks/err_empty.csv")],
+            &[],
+        ),
+        import_case(
+            "import blank lines only",
+            &[("files", "tradebooks/err_blank_lines.csv")],
+            &[],
+        ),
+        import_case(
+            "import too many fields",
+            &[("files", "tradebooks/err_too_many_fields.csv")],
+            &[],
+        ),
+        import_case(
+            "import open quote at end",
+            &[("files", "tradebooks/err_eof_in_quote.csv")],
+            &[],
+        ),
+        import_case(
+            "import invalid UTF-8",
+            &[("files", "tradebooks/err_bad_utf8.csv")],
+            &[],
+        ),
+        import_case(
+            "import bad date (500)",
+            &[("files", "tradebooks/n500_bad_date.csv")],
+            &[],
+        ),
+        import_case(
+            "import generic missing columns (500)",
+            &[("files", "tradebooks/n500_generic_missing_columns.csv")],
+            &[],
+        ),
+        import_case(
+            "import legacy blank ISIN column (500)",
+            &[("files", "tradebooks/n500_legacy_blank_isin.csv")],
+            &[],
+        ),
+        import_case(
+            "import implicit index (500)",
+            &[("files", "tradebooks/n500_implicit_index.csv")],
+            &[],
+        ),
+        import_case(
+            "import infinite quantity (500)",
+            &[("files", "tradebooks/db500_inf_quantity.csv")],
+            &[],
+        ),
+        import_case(
+            "import blank exchange (500)",
+            &[("files", "tradebooks/db500_blank_exchange.csv")],
+            &[],
+        ),
+        import_case(
+            "import three files",
+            &[
+                ("files", "tradebooks/kite_current_eq.csv"),
+                ("files", "tradebooks/kite_legacy.csv"),
+                ("files", "tradebooks/generic_row_errors.csv"),
+            ],
+            &[],
+        ),
+        import_case(
+            "import good file then failing file (500, first kept)",
+            &[
+                ("files", "tradebooks/kite_current_mf.csv"),
+                ("files", "tradebooks/n500_bad_date.csv"),
+                ("files", "tradebooks/oversell.csv"),
+            ],
+            &[],
+        ),
+        import_case(
+            "import same file twice",
+            &[
+                ("files", "tradebooks/kite_current_eq.csv"),
+                ("files", "tradebooks/kite_current_eqx.csv"),
+                ("files", "tradebooks/kite_current_eq.csv"),
+            ],
+            &[],
+        ),
+        import_case(
+            "import with an oversold nameless instrument (500)",
+            &[("files", "tradebooks/generic_template.csv")],
+            OVERSELL_NAMELESS,
+        ),
+        WriteCase {
+            body: CaseBody::Multipart {
+                fields: &[("other", "x")],
+                files: &[],
+            },
+            ..import_case("import without files (422)", &[], &[])
+        },
+        WriteCase {
+            body: CaseBody::Multipart {
+                fields: &[("files", "not a file")],
+                files: &[],
+            },
+            ..import_case("import with a text part (422)", &[], &[])
+        },
+        // Stage 5 — split credit and import rollback.
+        split_credit_case(
+            "split credit",
+            &[
+                ("instrument_id", "{instrument:INFY}"),
+                ("trade_date", "2025-06-01"),
+                ("quantity", "20.123457"),
+            ],
+            &[],
+        ),
+        split_credit_case(
+            "split credit with violations",
+            &[
+                ("instrument_id", "{instrument:INFY}"),
+                ("trade_date", "2025-06-01"),
+                ("quantity", "5"),
+            ],
+            OVERSELL_NAMELESS,
+        ),
+        split_credit_case(
+            "split credit zero quantity (400)",
+            &[
+                ("instrument_id", "{instrument:INFY}"),
+                ("trade_date", "2025-06-01"),
+                ("quantity", "0"),
+            ],
+            &[],
+        ),
+        split_credit_case(
+            "split credit unknown instrument (404)",
+            &[
+                ("instrument_id", "999999"),
+                ("trade_date", "2025-06-01"),
+                ("quantity", "3"),
+            ],
+            &[],
+        ),
+        split_credit_case(
+            "split credit bad instrument id (422)",
+            &[
+                ("instrument_id", "abc"),
+                ("trade_date", "2025-06-01"),
+                ("quantity", "3"),
+            ],
+            &[],
+        ),
+        split_credit_case(
+            "split credit bad date (422)",
+            &[
+                ("instrument_id", "{instrument:INFY}"),
+                ("trade_date", "2025-13-01"),
+                ("quantity", "3"),
+            ],
+            &[],
+        ),
+        rollback_case(
+            "rollback demo import",
+            "/api/v1/trades/import/{batch:kite_tradebook_2024_2025.csv}",
+            &[],
+        ),
+        rollback_case(
+            "rollback import without trades, oversold",
+            "/api/v1/trades/import/{batch:kite_tradebook_2023_2024.csv}",
+            OVERSELL,
+        ),
+        rollback_case(
+            "rollback unknown batch",
+            "/api/v1/trades/import/no-such-batch",
+            &[],
+        ),
+        // Stage 5 — manual OHLC upload.
+        upload_ohlc_case(
+            "upload ohlc mixed rows",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/mixed_rows.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc adj close, CRLF",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/adj_close_crlf.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc latin-1, missing columns",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/latin1_missing_columns.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc empty file",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/empty.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc blank first line",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/blank_first_line.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc duplicate headers",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/duplicate_headers.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc NaN and inf closes (500)",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/nan_and_inf_closes.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc many errors",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/many_errors.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc unprintable header",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[("file", "ohlc/unprintable_header.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc over existing closes",
+            &[("instrument_id", "{instrument:RELIANCE}")],
+            &[("file", "ohlc/overlap_existing.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc unknown instrument",
+            &[("instrument_id", " 0999999 ")],
+            &[("file", "ohlc/mixed_rows.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc bad instrument id (422)",
+            &[("instrument_id", "abc")],
+            &[("file", "ohlc/mixed_rows.csv")],
+        ),
+        upload_ohlc_case(
+            "upload ohlc without file (422)",
+            &[("instrument_id", "{instrument:SGBAUG29}")],
+            &[],
+        ),
+        upload_ohlc_case(
+            "upload ohlc file as text (422)",
+            &[
+                ("instrument_id", "{instrument:SGBAUG29}"),
+                ("file", "hello"),
+            ],
+            &[],
+        ),
         // Stage 4 — capital gains and NAV history on data the demo seed does not have.
         get_after_setup(
             "capital gains years, history",
@@ -547,9 +1102,12 @@ impl Target {
     }
 }
 
+/// No connection reuse: uvicorn closes idle keep-alive connections after 5 s, and a request sent
+/// on one it is closing fails with `IncompleteMessage`.
 fn client() -> reqwest::Client {
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
+        .pool_max_idle_per_host(0)
         .build()
         .unwrap()
 }
@@ -562,14 +1120,81 @@ async fn fetch(request: reqwest::RequestBuilder) -> (u16, Value) {
     (status, body)
 }
 
-fn build(client: &reqwest::Client, base: &str, case: &WriteCase) -> reqwest::RequestBuilder {
-    let request = client.request(case.method.clone(), format!("{base}{}", case.path));
+/// Replaces `{instrument:SYMBOL}` and `{batch:FILENAME}` with values from the parity database.
+async fn resolve(pool: &PgPool, text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find('{') {
+        let Some(len) = rest[start..].find('}') else {
+            break;
+        };
+        let token = &rest[start + 1..start + len];
+        let lookup = if let Some(symbol) = token.strip_prefix("instrument:") {
+            Some((
+                "SELECT min(id)::text FROM instruments WHERE tradingsymbol = $1",
+                symbol,
+            ))
+        } else {
+            token.strip_prefix("batch:").map(|file| {
+                (
+                    "SELECT batch_id FROM csv_import_log WHERE filename = $1",
+                    file,
+                )
+            })
+        };
+        out.push_str(&rest[..start]);
+        match lookup {
+            Some((sql, key)) => {
+                let value: Option<String> = sqlx::query_scalar(sql)
+                    .bind(key)
+                    .fetch_one(pool)
+                    .await
+                    .unwrap_or_else(|err| panic!("placeholder {token} failed: {err}"));
+                out.push_str(
+                    &value.unwrap_or_else(|| panic!("placeholder {token} matched nothing")),
+                );
+            }
+            None => out.push_str(&rest[start..start + len + 1]),
+        }
+        rest = &rest[start + len + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+async fn build(
+    client: &reqwest::Client,
+    pool: &PgPool,
+    base: &str,
+    case: &WriteCase,
+) -> reqwest::RequestBuilder {
+    let path = resolve(pool, case.path).await;
+    let request = client.request(case.method.clone(), format!("{base}{path}"));
     match &case.body {
         CaseBody::None => request,
         CaseBody::Json(raw) => request
             .header("content-type", "application/json")
             .body(*raw),
-        CaseBody::Form(fields) => request.form(fields),
+        CaseBody::Form(fields) => {
+            let mut resolved = Vec::new();
+            for (key, value) in *fields {
+                resolved.push((*key, resolve(pool, value).await));
+            }
+            request.form(&resolved)
+        }
+        CaseBody::Multipart { fields, files } => {
+            let mut form = reqwest::multipart::Form::new();
+            for (key, value) in *fields {
+                form = form.text(*key, resolve(pool, value).await);
+            }
+            for (key, file) in *files {
+                let path = format!("{}/tests/fixtures/{file}", env!("CARGO_MANIFEST_DIR"));
+                let bytes = std::fs::read(&path).unwrap_or_else(|err| panic!("{path}: {err}"));
+                let name = file.rsplit('/').next().unwrap_or(file).to_string();
+                form = form.part(*key, reqwest::multipart::Part::bytes(bytes).file_name(name));
+            }
+            request.multipart(form)
+        }
     }
 }
 
@@ -712,6 +1337,9 @@ async fn read_parity() {
     for case in READ_CASES {
         failures.extend(read_case(&target, &client, case.path, case.rel_tol).await);
     }
+    for path in holdings_paths() {
+        failures.extend(read_case(&target, &client, &path, DEFAULT_TOL).await);
+    }
     for case in EXPAND_CASES {
         let (status, list) =
             fetch(client.get(format!("{}{}", target.python, case.list_path))).await;
@@ -812,7 +1440,7 @@ async fn write_parity() {
                     .await
                     .unwrap_or_else(|err| panic!("setup SQL {sql:?} failed: {err}"));
             }
-            let (status, mut body) = fetch(build(&client, base, &case)).await;
+            let (status, mut body) = fetch(build(&client, &pool, base, &case).await).await;
             strip_keys(&mut body, case.ignore_response_keys);
             let mut tables = Vec::new();
             for table in case.tables {
