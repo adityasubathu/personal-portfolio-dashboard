@@ -1,0 +1,1924 @@
+{
+ "sync success": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "status": "SUCCESS",
+   "holdings_count": 8,
+   "positions_count": 3,
+   "error_message": null,
+   "discrepancies": []
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "last_price": 3790.5,
+     "total_cost": 37100.0,
+     "kite_synced": true,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19747.5,
+     "kite_trade_time": null,
+     "instrument_symbol": "RELIANCE"
+    },
+    {
+     "quantity": 25.0,
+     "last_price": 1830.75,
+     "total_cost": 38080.0,
+     "kite_synced": true,
+     "average_price": 1523.2,
+     "unrealised_pnl": 0.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1701.25,
+     "total_cost": 28450.0,
+     "kite_synced": true,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5516.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5123.45,
+     "total_cost": 43500.0,
+     "kite_synced": true,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7734.5,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2061.2,
+     "total_cost": 48800.0,
+     "kite_synced": true,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 13036.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7388.0,
+     "total_cost": 55600.0,
+     "kite_synced": true,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3504.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7461.0,
+     "total_cost": 25120.0,
+     "kite_synced": true,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4724.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "SGBAUG29"
+    },
+    {
+     "quantity": 0.0,
+     "last_price": 3455.0,
+     "total_cost": 0.0,
+     "kite_synced": true,
+     "average_price": 3410.123457,
+     "unrealised_pnl": 0.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TCS"
+    }
+   ],
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE467B01029",
+     "name": "TCS",
+     "exchange": "NSE",
+     "tradingsymbol": "TCS",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "IRCTC",
+     "exchange": "NSE",
+     "tradingsymbol": "IRCTC",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    }
+   ],
+   "kite_sync_log": [
+    {
+     "status": "SUCCESS",
+     "error_message": null,
+     "holdings_count": 8,
+     "positions_count": 3,
+     "access_token_hint": "abc123",
+     "mf_holdings_count": null
+    }
+   ]
+  }
+ },
+ "sync mismatch": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "status": "MISMATCH",
+   "holdings_count": 7,
+   "positions_count": 3,
+   "error_message": "Out of sync: 2 new on Kite, 1 missing from Kite, 1 quantity mismatch(es)",
+   "discrepancies": [
+    {
+     "kind": "quantity_mismatch",
+     "symbol": "HDFCBANK",
+     "isin": "INE040A01034",
+     "kite_qty": "24.5",
+     "local_qty": "25"
+    },
+    {
+     "kind": "new_on_kite",
+     "symbol": "GOLDBEES",
+     "isin": "INF204KB17I5",
+     "kite_qty": "120",
+     "local_qty": null
+    },
+    {
+     "kind": "new_on_kite",
+     "symbol": "INE335Y01020",
+     "isin": "INE335Y01020",
+     "kite_qty": "3",
+     "local_qty": null
+    },
+    {
+     "kind": "missing_from_kite",
+     "symbol": "PERSISTENT",
+     "isin": "INE262H01021",
+     "kite_qty": null,
+     "local_qty": "10"
+    }
+   ]
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "kite_synced": false,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "RELIANCE"
+    },
+    {
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "kite_synced": false,
+     "average_price": 1523.2,
+     "unrealised_pnl": 7420.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "kite_synced": false,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "kite_synced": false,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7500.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "kite_synced": false,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 12700.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "kite_synced": false,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3600.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "kite_synced": false,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4680.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "SGBAUG29"
+    }
+   ],
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    }
+   ],
+   "kite_sync_log": [
+    {
+     "status": "MISMATCH",
+     "error_message": "Out of sync: 2 new on Kite, 1 missing from Kite, 1 quantity mismatch(es)",
+     "holdings_count": 7,
+     "positions_count": 3,
+     "access_token_hint": "abc123",
+     "mf_holdings_count": null
+    }
+   ]
+  }
+ },
+ "sync positions fail": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "status": "FAILED",
+   "holdings_count": 8,
+   "positions_count": 0,
+   "error_message": "equity: Server error '500 Internal Server Error' for url '{KITE}/portfolio/positions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "discrepancies": []
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "last_price": 3790.5,
+     "total_cost": 37100.0,
+     "kite_synced": true,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19747.5,
+     "kite_trade_time": null,
+     "instrument_symbol": "RELIANCE"
+    },
+    {
+     "quantity": 25.0,
+     "last_price": 1830.75,
+     "total_cost": 38080.0,
+     "kite_synced": true,
+     "average_price": 1523.2,
+     "unrealised_pnl": 0.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1698.3,
+     "total_cost": 28450.0,
+     "kite_synced": true,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5516.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5123.45,
+     "total_cost": 43500.0,
+     "kite_synced": true,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7734.5,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2061.2,
+     "total_cost": 48800.0,
+     "kite_synced": true,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 13036.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7388.0,
+     "total_cost": 55600.0,
+     "kite_synced": true,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3504.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7461.0,
+     "total_cost": 25120.0,
+     "kite_synced": true,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4724.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "SGBAUG29"
+    },
+    {
+     "quantity": 0.0,
+     "last_price": 3455.0,
+     "total_cost": 0.0,
+     "kite_synced": true,
+     "average_price": 3410.123457,
+     "unrealised_pnl": 0.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TCS"
+    }
+   ],
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE467B01029",
+     "name": "TCS",
+     "exchange": "NSE",
+     "tradingsymbol": "TCS",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    }
+   ],
+   "kite_sync_log": [
+    {
+     "status": "FAILED",
+     "error_message": "equity: Server error '500 Internal Server Error' for url '{KITE}/portfolio/positions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "holdings_count": 8,
+     "positions_count": 0,
+     "access_token_hint": "abc123",
+     "mf_holdings_count": null
+    }
+   ]
+  }
+ },
+ "sync holdings 403": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "status": "FAILED",
+   "holdings_count": 0,
+   "positions_count": 0,
+   "error_message": "equity: Client error '403 Forbidden' for url '{KITE}/portfolio/holdings'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403",
+   "discrepancies": []
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "kite_synced": false,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "RELIANCE"
+    },
+    {
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "kite_synced": false,
+     "average_price": 1523.2,
+     "unrealised_pnl": 7420.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "kite_synced": false,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "kite_synced": false,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7500.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "kite_synced": false,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 12700.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "kite_synced": false,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3600.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "kite_synced": false,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4680.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "SGBAUG29"
+    }
+   ],
+   "kite_sync_log": [
+    {
+     "status": "FAILED",
+     "error_message": "equity: Client error '403 Forbidden' for url '{KITE}/portfolio/holdings'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403",
+     "holdings_count": 0,
+     "positions_count": 0,
+     "access_token_hint": "abc123",
+     "mf_holdings_count": null
+    }
+   ]
+  }
+ },
+ "sync error envelope": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "status": "FAILED",
+   "holdings_count": 0,
+   "positions_count": 0,
+   "error_message": "equity: Kite holdings fetch failed: Kite is under maintenance.",
+   "discrepancies": []
+  },
+  "tables": {
+   "kite_sync_log": [
+    {
+     "status": "FAILED",
+     "error_message": "equity: Kite holdings fetch failed: Kite is under maintenance.",
+     "holdings_count": 0,
+     "positions_count": 0,
+     "access_token_hint": "abc123",
+     "mf_holdings_count": null
+    }
+   ]
+  }
+ },
+ "sync duplicate instruments": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "status": "FAILED",
+   "holdings_count": 0,
+   "positions_count": 0,
+   "error_message": "Multiple rows were found when one or none was required",
+   "discrepancies": []
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "kite_synced": false,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "RELIANCE"
+    },
+    {
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "kite_synced": false,
+     "average_price": 1523.2,
+     "unrealised_pnl": 7420.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "kite_synced": false,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "kite_synced": false,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7500.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "kite_synced": false,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 12700.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "kite_synced": false,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3600.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "kite_synced": false,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4680.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "SGBAUG29"
+    }
+   ],
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "IRCTC",
+     "exchange": "NSE",
+     "tradingsymbol": "IRCTC",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "IRCTC",
+     "exchange": "NSE",
+     "tradingsymbol": "IRCTC",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null,
+     "kite_instrument_token": null
+    }
+   ],
+   "kite_sync_log": []
+  }
+ },
+ "update ltp": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "updated": 5,
+   "errors": []
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 25.0,
+     "last_price": 1833.05,
+     "total_cost": 38080.0,
+     "kite_synced": false,
+     "average_price": 1523.2,
+     "unrealised_pnl": 7420.0,
+     "kite_trade_time": "2020-06-12T15:59:00",
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1702.0,
+     "total_cost": 28450.0,
+     "kite_synced": false,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "kite_synced": false,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7500.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "kite_synced": false,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 12700.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7412.6,
+     "total_cost": 55600.0,
+     "kite_synced": false,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3600.0,
+     "kite_trade_time": "2020-06-12T15:29:58",
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7466.5,
+     "total_cost": 25120.0,
+     "kite_synced": false,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4680.0,
+     "kite_trade_time": "2020-06-12T15:29:59.25",
+     "instrument_symbol": "SGBAUG29"
+    },
+    {
+     "quantity": 15.0,
+     "last_price": 3801.4,
+     "total_cost": 37100.0,
+     "kite_synced": false,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19150.0,
+     "kite_trade_time": "2020-06-12T15:29:59",
+     "instrument_symbol": "RELIANCE"
+    }
+   ],
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 91.4825, \"source\": \"CDS:USDINR99JANFUT\", \"fetched_at\": \"?\"}"
+    }
+   ]
+  }
+ },
+ "update ltp quote 429": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "updated": 0,
+   "errors": [
+    "Client error '429 Too Many Requests' for url '{KITE}/quote?i=NSE%3ARELIANCE&i=NSE%3AHDFCBANK&i=NSE%3AINFY&i=NSE%3APERSISTENT&i=NSE%3ACDSL&i=NSE%3ATATAELXSI&i=NSE%3ASGBAUG29'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+   ]
+  },
+  "tables": {
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "kite_synced": false,
+     "average_price": 2473.3333,
+     "unrealised_pnl": 19150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "RELIANCE"
+    },
+    {
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "kite_synced": false,
+     "average_price": 1523.2,
+     "unrealised_pnl": 7420.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "HDFCBANK"
+    },
+    {
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "kite_synced": false,
+     "average_price": 1422.5,
+     "unrealised_pnl": 5150.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "INFY"
+    },
+    {
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "kite_synced": false,
+     "average_price": 4350.0,
+     "unrealised_pnl": 7500.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "PERSISTENT"
+    },
+    {
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "kite_synced": false,
+     "average_price": 1626.6667,
+     "unrealised_pnl": 12700.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "CDSL"
+    },
+    {
+     "quantity": 8.0,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "kite_synced": false,
+     "average_price": 6950.0,
+     "unrealised_pnl": 3600.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "TATAELXSI"
+    },
+    {
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "kite_synced": false,
+     "average_price": 191.003,
+     "unrealised_pnl": -12252.93,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF789F01YN0"
+    },
+    {
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "kite_synced": false,
+     "average_price": 207.8242,
+     "unrealised_pnl": 4807.1,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF174KA1CK2"
+    },
+    {
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "kite_synced": false,
+     "average_price": 70.2089,
+     "unrealised_pnl": 1421.76,
+     "kite_trade_time": null,
+     "instrument_symbol": "INF247L01AP3"
+    },
+    {
+     "quantity": 4.0,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "kite_synced": false,
+     "average_price": 6280.0,
+     "unrealised_pnl": 4680.0,
+     "kite_trade_time": null,
+     "instrument_symbol": "SGBAUG29"
+    }
+   ],
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 85.5, \"source\": \"demo\", \"fetched_at\": \"?\"}"
+    }
+   ]
+  }
+ },
+ "usdinr refresh": {
+  "status": 200,
+  "location": null,
+  "body": {
+   "rate": 91.4825,
+   "source": "CDS:USDINR99JANFUT"
+  },
+  "tables": {
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 91.4825, \"source\": \"CDS:USDINR99JANFUT\", \"fetched_at\": \"?\"}"
+    }
+   ]
+  }
+ },
+ "usdinr refresh dump fails": {
+  "status": 400,
+  "location": null,
+  "body": {
+   "error": "Could not resolve near-month USDINR futures symbol from Kite instruments dump"
+  },
+  "tables": {
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 85.5, \"source\": \"demo\", \"fetched_at\": \"?\"}"
+    }
+   ]
+  }
+ },
+ "usdinr refresh quote missing": {
+  "status": 400,
+  "location": null,
+  "body": {
+   "error": "Kite did not return a quote for CDS:USDINR99JANFUT"
+  },
+  "tables": {
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 85.5, \"source\": \"demo\", \"fetched_at\": \"?\"}"
+    }
+   ]
+  }
+ },
+ "usdinr refresh quote 403": {
+  "status": 400,
+  "location": null,
+  "body": {
+   "error": "Client error '403 Forbidden' for url '{KITE}/quote?i=CDS%3AUSDINR99JANFUT'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+  },
+  "tables": {
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 85.5, \"source\": \"demo\", \"fetched_at\": \"?\"}"
+    }
+   ]
+  }
+ },
+ "callback success": {
+  "status": 307,
+  "location": "http://localhost:5173/kite?login=success",
+  "body": "",
+  "tables": {
+   "kite_config": [
+    {
+     "id": 1,
+     "api_key": "demo-key",
+     "api_secret": "demo-secret",
+     "expiry_time": "06:00:00",
+     "access_token": "demo-access-token-0123456789",
+     "redirect_url": null,
+     "expiry_within_a_day": true
+    }
+   ]
+  }
+ },
+ "callback exchange 403": {
+  "status": 307,
+  "location": "http://localhost:5173/kite?error=Client%20error%20'403%20Forbidden'%20for%20url%20'{KITE}/session/token'%0AFor%20",
+  "body": "",
+  "tables": {
+   "kite_config": [
+    {
+     "id": 1,
+     "api_key": "demo-key",
+     "api_secret": "demo-secret",
+     "expiry_time": null,
+     "access_token": null,
+     "redirect_url": null,
+     "expiry_within_a_day": null
+    }
+   ]
+  }
+ },
+ "callback error envelope": {
+  "status": 307,
+  "location": "http://localhost:5173/kite?error=Kite%20token%20exchange%20failed:%20Kite%20is%20under%20maintenance.",
+  "body": "",
+  "tables": {
+   "kite_config": [
+    {
+     "id": 1,
+     "api_key": "demo-key",
+     "api_secret": "demo-secret",
+     "expiry_time": null,
+     "access_token": null,
+     "redirect_url": null,
+     "expiry_within_a_day": null
+    }
+   ]
+  }
+ }
+}

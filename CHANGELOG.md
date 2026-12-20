@@ -8,6 +8,7 @@
 - The Rust backend now serves the Kite config, status and login callback routes. (2026-12-20-23-47-52)
 - The Rust backend now serves Kite holdings sync with reconciliation against local holdings. (2026-12-20-23-48-26)
 - The Rust backend now serves the LTP update and the USD/INR refresh from Kite; all stage-6 routes are Rust. (2026-12-20-23-49-05)
+- A parity test replays 15 Kite scenarios against a mocked Kite and compares them with results recorded from the Python backend. (2026-12-20-23-49-31)
 
 ## 2026-12-20-22-33-08 — Rust backend stage 5: holdings and trade import
 - The Rust backend has the FIFO holdings ledger and serves the quantity-discrepancy check. (2026-12-20-22-33-08)

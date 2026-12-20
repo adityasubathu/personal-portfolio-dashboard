@@ -8,6 +8,8 @@
 //! A 422 or 500 answered by both sides is compared by status only: those bodies come from
 //! FastAPI/Starlette, not from the app, and are not part of the API contract.
 
+mod common;
+
 use reqwest::Method;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -1566,6 +1568,161 @@ async fn write_parity_xirr() {
 
     reset_demo(&client, &target.python).await;
     assert!(diffs.is_empty(), "\n{}", diffs.join("\n"));
+}
+
+/// Stage 6: the Kite routes that call Kite, against `tests/fixtures/kite/expected.json`, which
+/// `gen_kite_expected.py` (stage 6 subplan fixtures) recorded from the Python backend with the
+/// same scenarios and a mocked Kite. Python's Kite base URL is fixed, so it cannot be pointed at
+/// a mock from outside: the Rust app runs in-process against the parity database, with
+/// `KITE_BASE_URL` at a wiremock server serving each scenario's `upstream` responses. The mock's
+/// base URL is written as `{KITE}` on both sides; both are `http://127.0.0.1:` + five digits, so
+/// the 80-character cut of the callback error falls in the same place.
+#[tokio::test]
+#[ignore]
+async fn write_parity_kite() {
+    use wiremock::matchers::{method, path, query_param};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    let fixtures = format!("{}/tests/fixtures/kite", env!("CARGO_MANIFEST_DIR"));
+    let read = |name: &str| {
+        std::fs::read_to_string(format!("{fixtures}/{name}"))
+            .unwrap_or_else(|err| panic!("{name}: {err}"))
+    };
+    let spec: Value = serde_json::from_str(&read("scenarios.json")).unwrap();
+    let expected: Value = serde_json::from_str(&read("expected.json")).unwrap();
+    let target = Target::from_env();
+    let client = client();
+    let (_, status) = fetch(client.get(format!("{}/api/v1/status", target.python))).await;
+    assert_eq!(
+        status["demo_mode"],
+        Value::Bool(true),
+        "write_parity_kite runs only against a DEMO_MODE stack"
+    );
+    let pool = PgPool::connect(&target.database).await.unwrap();
+
+    let mut failures = Vec::new();
+    for scenario in spec["scenarios"].as_array().unwrap() {
+        let name = scenario["name"].as_str().unwrap();
+        let server = MockServer::start().await;
+        let base = server.uri();
+        assert_eq!(
+            base.len(),
+            "http://127.0.0.1:18555".len(),
+            "mock URL {base}"
+        );
+        for (i, up) in scenario["upstream"].as_array().unwrap().iter().enumerate() {
+            let file = up["file"].as_str();
+            let body = file.map(&read).unwrap_or_default();
+            let content_type = match file {
+                Some(f) if f.ends_with(".csv") => "text/csv",
+                _ => "application/json",
+            };
+            let response = ResponseTemplate::new(up["status"].as_u64().unwrap() as u16)
+                .set_body_raw(body, content_type);
+            let mut mock = Mock::given(method(up["method"].as_str().unwrap()))
+                .and(path(up["path"].as_str().unwrap()));
+            if let Some(i_value) = up["query_i"].as_str() {
+                mock = mock.and(query_param("i", i_value));
+            }
+            mock.respond_with(response)
+                .with_priority(i as u8 + 1)
+                .mount(&server)
+                .await;
+        }
+
+        let mut config = common::test_config(&target.python);
+        config.database_url = target.database.clone();
+        config.kite_base_url = base.clone();
+        let state = backend::state::AppState::new(config).unwrap();
+        let rust = format!("http://{}", common::spawn(backend::app(state)).await);
+
+        reset_demo(&client, &target.python).await;
+        for sql in scenario["setup_sql"].as_array().unwrap() {
+            sqlx::query(sqlx::AssertSqlSafe(sql.as_str().unwrap().to_string()))
+                .execute(&pool)
+                .await
+                .unwrap_or_else(|err| panic!("{name}: setup SQL failed: {err}"));
+        }
+        let request = &scenario["request"];
+        let res = client
+            .request(
+                request["method"].as_str().unwrap().parse().unwrap(),
+                format!("{rust}{}", request["path"].as_str().unwrap()),
+            )
+            .send()
+            .await
+            .expect("request failed");
+        let status = res.status().as_u16();
+        let location = res
+            .headers()
+            .get("location")
+            .map(|v| v.to_str().unwrap().replace(&base, "{KITE}"));
+        let text = res.text().await.unwrap().replace(&base, "{KITE}");
+        let mut body = serde_json::from_str(&text).unwrap_or(Value::String(text));
+        let ignore: Vec<&str> = scenario["ignore_response_keys"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|k| k.as_str().unwrap())
+            .collect();
+        strip_keys(&mut body, &ignore);
+
+        let want = &expected[name];
+        let mut diffs = Vec::new();
+        if want["status"] != status {
+            diffs.push(format!(
+                "status {} (python) vs {status} (rust)",
+                want["status"]
+            ));
+        }
+        if want["location"].as_str() != location.as_deref() {
+            diffs.push(format!(
+                "location {} (python) vs {location:?} (rust)",
+                want["location"]
+            ));
+        }
+        compare("$response", &want["body"], &body, DEFAULT_TOL, &mut diffs);
+        for table in scenario["tables"].as_array().unwrap() {
+            let table = table.as_str().unwrap();
+            let table_spec = &spec["tables"][table];
+            let sql = table_spec["sql"].as_str().unwrap().to_string();
+            let ignore_columns: Vec<String> = table_spec["ignore"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| c.as_str().unwrap().to_string())
+                .collect();
+            let rows: Vec<(Value,)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+                "SELECT to_jsonb(t) - $1::text[] FROM {sql} t"
+            )))
+            .bind(ignore_columns)
+            .fetch_all(&pool)
+            .await
+            .unwrap_or_else(|err| panic!("{name}: snapshot of {table} failed: {err}"));
+            let sorted = |mut rows: Vec<Value>| {
+                rows.sort_by_cached_key(|row| row.to_string());
+                Value::Array(rows)
+            };
+            let got = sorted(
+                rows.into_iter()
+                    .map(|(row,)| {
+                        serde_json::from_str(&row.to_string().replace(&base, "{KITE}")).unwrap()
+                    })
+                    .collect(),
+            );
+            let want_rows = sorted(want["tables"][table].as_array().unwrap().clone());
+            compare(
+                &format!("${table}"),
+                &want_rows,
+                &got,
+                DEFAULT_TOL,
+                &mut diffs,
+            );
+        }
+        failures.extend(report(name, &diffs));
+    }
+    reset_demo(&client, &target.python).await;
+    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
 }
 
 #[cfg(test)]
