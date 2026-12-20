@@ -5,6 +5,7 @@ use crate::state::AppState;
 mod capital_gains;
 mod charts;
 mod demo;
+mod manual_assets;
 mod market_sentiment;
 mod portfolio;
 mod settings;
@@ -19,4 +20,5 @@ pub fn router() -> Router<AppState> {
         .merge(market_sentiment::router())
         .merge(portfolio::router())
         .merge(capital_gains::router())
+        .merge(manual_assets::router())
 }

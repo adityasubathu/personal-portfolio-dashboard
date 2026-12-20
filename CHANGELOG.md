@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-20-23-44-30 — Rust backend stage 6: Kite core, USD/INR, manual assets
+- The Rust backend now serves the manual-assets summary (FD values, USD conversion at the stored USD/INR rate). (2026-12-20-23-44-30)
+
 ## 2026-12-20-22-33-08 — Rust backend stage 5: holdings and trade import
 - The Rust backend has the FIFO holdings ledger and serves the quantity-discrepancy check. (2026-12-20-22-33-08)
 - The Rust backend now serves the dashboard holdings table (every sort, sections and compare mode). (2026-12-20-22-34-11)
