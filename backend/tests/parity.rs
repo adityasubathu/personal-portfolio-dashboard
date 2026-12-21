@@ -2425,11 +2425,36 @@ async fn write_parity_kite() {
                 want["location"]
             ));
         }
-        compare("$response", &want["body"], &body, DEFAULT_TOL, &mut diffs);
+        let mut want_body = want["body"].clone();
+        canonical_quote_order(&mut want_body);
+        canonical_quote_order(&mut body);
+        compare("$response", &want_body, &body, DEFAULT_TOL, &mut diffs);
         replay.compare_tables(&scenario, &base, &mut diffs).await;
         failures.extend(report(name, &diffs));
     }
     replay.finish(failures).await;
+}
+
+/// The Kite LTP update reads its holdings with no `ORDER BY`
+/// (`app/services/kite_sync.py:33`), so the `i=` symbols of its `/quote` request follow heap order
+/// and an error text that quotes that URL (`update ltp quote 429`) can list them in another order
+/// in each backend. Sorts the query parameters of every `/quote?` URL in every string.
+fn canonical_quote_order(value: &mut Value) {
+    static QUOTE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"/quote\?([^'\s]+)").unwrap());
+    match value {
+        Value::String(s) => {
+            let sorted = QUOTE.replace_all(s, |caps: &regex::Captures| {
+                let mut params: Vec<&str> = caps[1].split('&').collect();
+                params.sort_unstable();
+                format!("/quote?{}", params.join("&"))
+            });
+            *s = sorted.into_owned();
+        }
+        Value::Array(items) => items.iter_mut().for_each(canonical_quote_order),
+        Value::Object(map) => map.values_mut().for_each(canonical_quote_order),
+        _ => {}
+    }
 }
 
 /// A recorded-upstream scenario file: `tests/fixtures/{dir}/{prefix}scenarios.json` and the
@@ -3290,6 +3315,31 @@ mod compare_tests {
         canonical_nav_order(&mut python);
         canonical_nav_order(&mut rust);
         assert_ne!(python, rust);
+    }
+
+    #[test]
+    fn quote_symbols_compare_as_a_set() {
+        let error = |symbols: &str| {
+            json!({"updated": 0, "errors": [format!(
+                "Client error '429 Too Many Requests' for url '{{KITE}}/quote?{symbols}'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+            )]})
+        };
+        let mut python = error("i=NSE%3ARELIANCE&i=NSE%3AINFY&i=NSE%3ACDSL");
+        let mut rust = error("i=NSE%3ACDSL&i=NSE%3ARELIANCE&i=NSE%3AINFY");
+        assert_eq!(diffs(python.clone(), rust.clone(), DEFAULT_TOL).len(), 1);
+        canonical_quote_order(&mut python);
+        canonical_quote_order(&mut rust);
+        assert!(diffs(python.clone(), rust, DEFAULT_TOL).is_empty());
+        assert!(
+            python["errors"][0]
+                .as_str()
+                .unwrap()
+                .contains("/quote?i=NSE%3ACDSL&i=NSE%3AINFY&i=NSE%3ARELIANCE'\n")
+        );
+
+        let mut missing = error("i=NSE%3ARELIANCE&i=NSE%3AINFY");
+        canonical_quote_order(&mut missing);
+        assert_eq!(diffs(python, missing, DEFAULT_TOL).len(), 1);
     }
 
     #[test]
