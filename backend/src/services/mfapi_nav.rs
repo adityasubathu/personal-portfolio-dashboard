@@ -21,6 +21,7 @@ use crate::error::{AppError, AppResult};
 use crate::models::instrument::Instrument;
 use crate::num::{exact_decimal, py_float, to_f64};
 use crate::progress::Progress;
+use crate::schemas::mf::NavTrackedInstrument;
 use crate::services::amfi_nav::{self, non_empty, price_holding};
 use crate::services::kite_client::{py_float_value, raise_for_status, truthy, type_name};
 use crate::time::{iso_date, now_ist, py_strptime_date, today};
@@ -590,6 +591,60 @@ pub async fn sync_nav_history(
         failed,
         per_fund,
     })
+}
+
+/// `get_nav_tracked_instruments`: the NAV-tracked instruments by name; `name` falls back to the
+/// symbol, then the ISIN.
+pub async fn get_nav_tracked_instruments(pool: &PgPool) -> AppResult<Vec<NavTrackedInstrument>> {
+    let rows: Vec<Instrument> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {FUND_COLUMNS} FROM nav_tracked_instruments \
+         JOIN instruments ON nav_tracked_instruments.instrument_id = instruments.id \
+         ORDER BY instruments.name"
+    )))
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|i| NavTrackedInstrument {
+            instrument_id: i.id,
+            name: non_empty(i.name.as_deref())
+                .or(non_empty(i.tradingsymbol.as_deref()))
+                .map(str::to_string)
+                .or(i.isin.clone()),
+            isin: i.isin,
+            instrument_type: i.instrument_type,
+        })
+        .collect())
+}
+
+/// `remove_nav_tracked_instrument`: stops tracking the instrument; one that was never traded is
+/// deleted with its NAV history (whether or not it was tracked). A foreign key that still points
+/// at it fails the whole call.
+pub async fn remove_nav_tracked_instrument(pool: &PgPool, instrument_id: i32) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    let has_trades: Option<i32> =
+        sqlx::query_scalar("SELECT trades.id FROM trades WHERE trades.instrument_id = $1 LIMIT 1")
+            .bind(instrument_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    sqlx::query(
+        "DELETE FROM nav_tracked_instruments WHERE nav_tracked_instruments.instrument_id = $1",
+    )
+    .bind(instrument_id)
+    .execute(&mut *tx)
+    .await?;
+    if has_trades.is_none() {
+        sqlx::query("DELETE FROM nav_history WHERE nav_history.instrument_id = $1")
+            .bind(instrument_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM instruments WHERE instruments.id = $1")
+            .bind(instrument_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }
 
 #[cfg(test)]

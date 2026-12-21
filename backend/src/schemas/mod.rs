@@ -4,6 +4,7 @@ pub mod jobs;
 pub mod kite;
 pub mod manual_assets;
 pub mod market_sentiment;
+pub mod mf;
 pub mod portfolio;
 pub mod settings;
 pub mod status;

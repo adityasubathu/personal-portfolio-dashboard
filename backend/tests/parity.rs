@@ -149,6 +149,8 @@ const READ_CASES: &[ReadCase] = &[
     // Stage 6 — manual assets, Kite status
     read("/api/v1/manual-assets"),
     read("/api/v1/kite/status"),
+    // Stage 9 — NAV-tracked instruments
+    read("/api/v1/mf/nav-tracked"),
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
@@ -1088,6 +1090,7 @@ fn write_cases() -> Vec<WriteCase> {
     .into_iter()
     .chain(stage6_write_cases())
     .chain(stage8_write_cases())
+    .chain(stage9_write_cases())
     .collect()
 }
 
@@ -1720,6 +1723,94 @@ fn stage8_write_cases() -> Vec<WriteCase> {
         job_start_case(
             "job start, form body",
             CaseBody::Form(&[("kind", "kite_index_history")]),
+        ),
+    ]
+}
+
+const NAV_TRACKED: Table = Table {
+    name: "(SELECT instruments.tradingsymbol, instruments.isin FROM nav_tracked_instruments \
+           JOIN instruments ON instruments.id = nav_tracked_instruments.instrument_id)",
+    ignore_columns: &[],
+};
+const NAV_HISTORY_COUNTS: Table = Table {
+    name: "(SELECT instruments.tradingsymbol, count(*) AS n, max(nav_history.nav_date) AS last_date \
+           FROM nav_history LEFT JOIN instruments ON instruments.id = nav_history.instrument_id \
+           GROUP BY instruments.tradingsymbol)",
+    ignore_columns: &[],
+};
+const NAV_TRACKED_TABLES: &[Table] = &[NAV_TRACKED, INSTRUMENTS, NAV_HISTORY_COUNTS];
+
+/// Stage 9: tracked-only instruments (never traded): one with NAV history and a name, one with
+/// only a symbol, one with only an ISIN; plus an untracked, never-traded stock.
+const TRACKED_ONLY: &[&str] = &[
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, created_at, updated_at) VALUES \
+     ('INF000TRACK1', 'TRACKONLY', 'BSE', 'MF', 'Aardvark Tracked Fund', now(), now()), \
+     (NULL, 'SYMBOLONLY', 'BSE', 'MF', NULL, now(), now()), \
+     ('INF000TRACK3', NULL, 'BSE', 'ETF', '', now(), now()), \
+     ('INE000UNTRK1', 'UNTRACKED', 'NSE', 'STOCK', 'Untracked Stock', now(), now())",
+    "INSERT INTO nav_tracked_instruments (instrument_id, created_at) SELECT id, now() FROM instruments \
+     WHERE isin IN ('INF000TRACK1', 'INF000TRACK3') OR tradingsymbol = 'SYMBOLONLY' ORDER BY id",
+    "INSERT INTO nav_history (instrument_id, nav_date, nav, created_at) SELECT id, d::date, 10.5, now() \
+     FROM instruments, generate_series('2026-07-01'::date, '2026-07-05'::date, '1 day') AS d \
+     WHERE tradingsymbol = 'TRACKONLY'",
+];
+/// Stage 9: a never-traded instrument that still has a holding (the instrument delete fails).
+const UNTRADED_HOLDING: &[&str] = &["DELETE FROM trades WHERE instrument_id = \
+     (SELECT id FROM instruments WHERE tradingsymbol = 'INF789F01YN0')"];
+
+fn nav_tracked_delete_case(
+    name: &'static str,
+    path: &'static str,
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        setup_sql,
+        ignore_response_keys: &["instrument_id"],
+        ..delete_case(name, path, NAV_TRACKED_TABLES)
+    }
+}
+
+/// Stage 9: the NAV-tracked routes. The MF NAV job itself is replayed against mocked upstreams
+/// in `write_parity_mf_nav_jobs`.
+fn stage9_write_cases() -> Vec<WriteCase> {
+    vec![
+        WriteCase {
+            ignore_response_keys: &["instrument_id"],
+            ..get_after_setup(
+                "nav-tracked, name fallbacks and order",
+                "/api/v1/mf/nav-tracked",
+                TRACKED_ONLY,
+            )
+        },
+        nav_tracked_delete_case(
+            "nav-tracked delete, traded fund",
+            "/api/v1/mf/nav-tracked/{instrument:INF789F01YN0}",
+            &[],
+        ),
+        nav_tracked_delete_case(
+            "nav-tracked delete, tracked only",
+            "/api/v1/mf/nav-tracked/{instrument:TRACKONLY}",
+            TRACKED_ONLY,
+        ),
+        nav_tracked_delete_case(
+            "nav-tracked delete, untracked and never traded",
+            "/api/v1/mf/nav-tracked/{instrument:UNTRACKED}",
+            TRACKED_ONLY,
+        ),
+        nav_tracked_delete_case(
+            "nav-tracked delete, never traded but held",
+            "/api/v1/mf/nav-tracked/{instrument:INF789F01YN0}",
+            UNTRADED_HOLDING,
+        ),
+        nav_tracked_delete_case(
+            "nav-tracked delete, missing",
+            "/api/v1/mf/nav-tracked/999999",
+            &[],
+        ),
+        nav_tracked_delete_case(
+            "nav-tracked delete, bad id",
+            "/api/v1/mf/nav-tracked/abc",
+            &[],
         ),
     ]
 }
