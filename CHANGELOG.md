@@ -2,6 +2,7 @@
 
 ## 2026-12-22-01-52-49 — Backend query speed-ups
 - Fuzzy company-name matching skips candidates that cannot beat the best match, so `/mf-breakdown/changes` answers in ~80 ms instead of ~1 s with identical output. (2026-12-22-01-52-49)
+- A migration drops six indexes that duplicated unique constraints on `price_history`, `nav_history`, `equity_sector_override` and `mf_disclosure_book`, so writes maintain fewer indexes. (2026-12-22-01-54-15)
 
 ## 2026-12-22-01-03-11 — Rust backend stage 15: Decommission Python
 - The Rust backend no longer proxies unknown paths or forwards jobs to Python; unknown paths answer 404. (2026-12-22-01-03-11)

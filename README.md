@@ -91,7 +91,7 @@ portfolio-mac-arm/
 ├── backend/                     # Rust API (axum + sqlx)
 │   ├── Cargo.toml / Cargo.lock  # exact version pins
 │   ├── Dockerfile               # cargo-chef build → debian:bookworm-slim
-│   ├── migrations/              # sqlx migrations, embedded at compile time and applied at startup (0001_baseline.sql, 0002_drop_alembic_version.sql)
+│   ├── migrations/              # sqlx migrations, embedded at compile time and applied at startup (0001_baseline.sql, 0002_drop_alembic_version.sql, 0003_drop_redundant_indexes.sql)
 │   ├── src/
 │   │   ├── main.rs              # config → state → sqlx migrations → demo seed (DEMO_MODE) → job startup sweep → serve
 │   │   ├── bin/fetch_demo_data.rs # refreshes data/demo/ (Yahoo chart API + mfapi.in; CPython-identical random-walk fallback)
@@ -535,6 +535,7 @@ Managed by **sqlx**. Migration files live in `backend/migrations/` as `<NNNN>_<d
 
 - `0001_baseline.sql` is the schema as the earlier Python backend's Alembic migrations left it, written idempotently (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). On a database Alembic built it changes nothing but adds its `_sqlx_migrations` row; on an empty one it builds the full schema plus the six default `free_float` allocation targets.
 - `0002_drop_alembic_version.sql` drops Alembic's leftover `alembic_version` table (a no-op on a database sqlx built).
+- `0003_drop_redundant_indexes.sql` drops six Alembic-era indexes that duplicated a unique constraint or were its leading-column prefix (on `price_history`, `nav_history`, `equity_sector_override`, `mf_disclosure_book`).
 - Never edit a migration that any database has applied: sqlx checks each file's checksum at startup and refuses to start if one changed. Add a new numbered file instead.
 - There are no down-migrations. To undo a migration, add a new migration.
 

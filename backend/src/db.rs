@@ -66,6 +66,7 @@ mod tests {
             vec![
                 (1, "baseline".to_string()),
                 (2, "drop alembic version".to_string()),
+                (3, "drop redundant indexes".to_string()),
             ]
         );
     }
