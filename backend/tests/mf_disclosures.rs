@@ -1,6 +1,7 @@
 //! OpenFin (catalog, holdings book) and NSE (equity master, quote API) against wiremock, with real
 //! payloads captured during stage 10 planning (`tests/fixtures/mf_disclosures/`). No database.
-//! The filings call and every path through the job are covered by `write_parity_mf_disclosure_jobs`.
+//! The filings call and the job as a whole were checked against the Python backend's recordings
+//! until the Python backend was removed (stage 15).
 
 use backend::services::mf_ingest::{OpenfinError, fetch_catalog, fetch_fund_holdings};
 use backend::services::nse_industry::{

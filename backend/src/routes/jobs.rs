@@ -1,19 +1,16 @@
-//! `app/routers/jobs.py`. Starting or cancelling a job of a Python-owned kind is forwarded to the
-//! Python app (TRANSITIONAL, `jobs::PYTHON_OWNED_KINDS`); everything else is served here.
+//! `app/routers/jobs.py`.
 
-use axum::body::{Body, Bytes};
-use axum::extract::{Request, State};
+use axum::body::Bytes;
+use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::http::header::CONTENT_TYPE;
-use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
 use crate::error::{AppError, AppResult};
 use crate::extract::Path;
-use crate::jobs::{is_python_owned, manager, runners};
-use crate::proxy;
+use crate::jobs::{manager, runners};
 use crate::schemas::jobs::{JobDetail, JobStartRequest, JobSummary};
 use crate::state::AppState;
 
@@ -32,21 +29,13 @@ async fn list_jobs(State(state): State<AppState>) -> AppResult<Json<Vec<JobSumma
     Ok(Json(manager::list_jobs(&state.pool).await?))
 }
 
-async fn start_job(State(state): State<AppState>, req: Request) -> Response {
-    let (parts, body) = req.into_parts();
-    let bytes = match axum::body::to_bytes(body, usize::MAX).await {
-        Ok(bytes) => bytes,
-        Err(error) => return AppError::BadRequest(error.to_string()).into_response(),
-    };
-    let request = match parse_start_request(&parts.headers, &bytes) {
-        Ok(request) => request,
-        Err(error) => return error.into_response(),
-    };
-    if is_python_owned(&request.kind) {
-        let req = Request::from_parts(parts, Body::from(bytes));
-        return proxy::forward(State(state), req).await;
-    }
-    start(&state, request).await.into_response()
+async fn start_job(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> AppResult<Json<JobSummary>> {
+    let request = parse_start_request(&headers, &body)?;
+    start(&state, request).await
 }
 
 /// FastAPI's JSON body rule: no content type or `application/json` / `application/*+json` is
@@ -71,7 +60,7 @@ fn parse_start_request(headers: &HeaderMap, body: &Bytes) -> AppResult<JobStartR
     }
     let request: JobStartRequest = serde_json::from_slice(body)
         .map_err(|error| AppError::Unprocessable(format!("body: {error}")))?;
-    if !is_python_owned(&request.kind) && runners::runnable(&request.kind).is_none() {
+    if runners::runnable(&request.kind).is_none() {
         return Err(AppError::Unprocessable(format!(
             "body.kind: unknown job kind {:?}",
             request.kind
@@ -118,16 +107,9 @@ async fn mark_read(
 async fn cancel_job(
     State(state): State<AppState>,
     Path(job_id): Path<i32>,
-    req: Request,
-) -> Response {
-    match manager::job_kind(&state.pool, job_id).await {
-        Ok(Some(kind)) if is_python_owned(&kind) => proxy::forward(State(state), req).await,
-        Ok(_) => match manager::cancel_job(&state, job_id).await {
-            Ok(()) => Json(json!({"ok": true})).into_response(),
-            Err(error) => error.into_response(),
-        },
-        Err(error) => error.into_response(),
-    }
+) -> AppResult<Json<Value>> {
+    manager::cancel_job(&state, job_id).await?;
+    Ok(Json(json!({"ok": true})))
 }
 
 async fn delete_job(

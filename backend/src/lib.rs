@@ -6,6 +6,8 @@ use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 
+use crate::error::AppError;
+
 pub mod config;
 pub mod db;
 pub mod error;
@@ -14,7 +16,6 @@ pub mod jobs;
 pub mod models;
 pub mod num;
 pub mod progress;
-pub mod proxy;
 pub mod pycsv;
 pub mod pyjson;
 pub mod routes;
@@ -39,8 +40,12 @@ pub fn app(state: AppState) -> Router {
         .on_response(DefaultOnResponse::new().level(Level::INFO));
 
     routes::router()
-        .fallback(proxy::forward)
+        .fallback(not_found)
         .layer(cors)
         .layer(trace)
         .with_state(state)
+}
+
+async fn not_found() -> AppError {
+    AppError::NotFound("Not Found".into())
 }

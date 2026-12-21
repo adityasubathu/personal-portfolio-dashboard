@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-22-01-03-11 — Rust backend stage 15: Decommission Python
+- The Rust backend no longer proxies unknown paths or forwards jobs to Python; unknown paths answer 404. (2026-12-22-01-03-11)
+
 ## 2026-12-22-00-02-15 — Rust backend stage 14: Schema ownership to sqlx
 - The Rust backend applies a sqlx baseline migration at startup, identical to the Alembic schema, in place of waiting for Python to create it. (2026-12-22-00-02-15)
 - The Python app no longer runs Alembic; the Rust api starts first and reports health, and the Python app waits for it. (2026-12-22-00-03-43)

@@ -12,7 +12,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::task::{AbortHandle, JoinHandle};
 
 use crate::error::{AppError, AppResult};
-use crate::jobs::{PYTHON_OWNED_KINDS, runners};
+use crate::jobs::runners;
 use crate::models::background_job::BackgroundJob;
 use crate::progress::Progress;
 use crate::schemas::jobs::{JobDetail, JobSummary};
@@ -204,16 +204,6 @@ pub async fn cancel_job(state: &AppState, id: i32) -> AppResult<()> {
     Ok(())
 }
 
-/// The kind of job `id`, if it exists (decides whether a cancel is forwarded to Python).
-pub async fn job_kind(pool: &PgPool, id: i32) -> AppResult<Option<String>> {
-    Ok(
-        sqlx::query_scalar("SELECT kind FROM background_job WHERE background_job.id = $1")
-            .bind(id)
-            .fetch_optional(pool)
-            .await?,
-    )
-}
-
 /// `list_jobs`: purges expired notifications, then every job, newest first.
 pub async fn list_jobs(pool: &PgPool) -> AppResult<Vec<JobSummary>> {
     purge_expired(pool).await?;
@@ -294,17 +284,14 @@ pub async fn purge_expired(pool: &PgPool) -> AppResult<()> {
     Ok(())
 }
 
-/// `mark_interrupted_jobs`, narrowed to the kinds this process owns: tasks do not survive a
-/// restart, so their active rows are failed. Python-owned rows belong to the Python process.
+/// `mark_interrupted_jobs`: tasks do not survive a restart, so every active row is failed.
 pub async fn mark_interrupted_jobs(pool: &PgPool) -> AppResult<()> {
     sqlx::query(
         "UPDATE background_job SET status = 'failed', error = $1, summary = $1, finished_at = $2 \
-         WHERE background_job.status IN ('running', 'waiting_login') \
-         AND background_job.kind <> ALL($3)",
+         WHERE background_job.status IN ('running', 'waiting_login')",
     )
     .bind(INTERRUPTED_MSG)
     .bind(now_ist())
-    .bind(PYTHON_OWNED_KINDS.to_vec())
     .execute(pool)
     .await?;
     purge_expired(pool).await

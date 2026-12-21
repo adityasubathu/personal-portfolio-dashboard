@@ -3607,7 +3607,7 @@ impl KiteReplay {
 
     /// The Rust app in-process, on the parity database, with every upstream at `base`.
     async fn spawn_rust(&self, base: &str) -> String {
-        let mut config = common::test_config(&self.target.python);
+        let mut config = common::test_config();
         config.database_url = self.target.database.clone();
         config.kite_base_url = base.to_string();
         config.amfi_nav_url = format!("{base}/spages/NAVAll.txt");

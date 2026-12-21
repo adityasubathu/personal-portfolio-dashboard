@@ -15,7 +15,6 @@ pub struct Config {
     pub nse_quote_url: String,
     pub mf_breakdown_dir: String,
     pub demo_data_dir: String,
-    pub python_backend_url: String,
     pub bind_addr: String,
 }
 
@@ -26,10 +25,10 @@ impl Config {
             Err(_) => false,
         };
         Ok(Self {
-            database_url: strip_asyncpg(&env_or(
+            database_url: env_or(
                 "DATABASE_URL",
-                "postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio",
-            )),
+                "postgresql://portfolio:portfolio@db:5432/portfolio",
+            ),
             frontend_url: env_or("FRONTEND_URL", "http://localhost:5173"),
             kite_redirect_url: env_or(
                 "KITE_REDIRECT_URL",
@@ -54,7 +53,6 @@ impl Config {
             ),
             mf_breakdown_dir: env_or("MF_BREAKDOWN_DIR", "data/mf_portfolio_breakdown"),
             demo_data_dir: env_or("DEMO_DATA_DIR", "data/demo"),
-            python_backend_url: env_or("PYTHON_BACKEND_URL", "http://app:8000"),
             bind_addr: env_or("BIND_ADDR", "0.0.0.0:8000"),
         })
     }
@@ -62,10 +60,6 @@ impl Config {
 
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
-}
-
-fn strip_asyncpg(url: &str) -> String {
-    url.replace("+asyncpg", "")
 }
 
 fn parse_bool(raw: &str) -> anyhow::Result<bool> {
@@ -79,15 +73,6 @@ fn parse_bool(raw: &str) -> anyhow::Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn strips_asyncpg_driver() {
-        assert_eq!(
-            strip_asyncpg("postgresql+asyncpg://u:p@db:5432/x"),
-            "postgresql://u:p@db:5432/x"
-        );
-        assert_eq!(strip_asyncpg("postgres://u:p@h/x"), "postgres://u:p@h/x");
-    }
 
     #[test]
     fn parses_pydantic_booleans() {

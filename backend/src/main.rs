@@ -24,11 +24,7 @@ async fn main() -> anyhow::Result<()> {
     manager::mark_interrupted_jobs(&state.pool).await?;
 
     let listener = TcpListener::bind(&state.config.bind_addr).await?;
-    tracing::info!(
-        addr = %state.config.bind_addr,
-        python = %state.config.python_backend_url,
-        "listening"
-    );
+    tracing::info!(addr = %state.config.bind_addr, "listening");
     axum::serve(listener, app(state)).await?;
     Ok(())
 }

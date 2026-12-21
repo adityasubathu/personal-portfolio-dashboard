@@ -9,7 +9,7 @@ use tokio::net::TcpListener;
 
 pub const FRONTEND_URL: &str = "http://localhost:5173";
 
-pub fn test_config(python_backend_url: &str) -> Config {
+pub fn test_config() -> Config {
     Config {
         database_url: "postgres://portfolio:portfolio@127.0.0.1:1/unused".to_string(),
         frontend_url: FRONTEND_URL.to_string(),
@@ -24,7 +24,6 @@ pub fn test_config(python_backend_url: &str) -> Config {
         nse_quote_url: "http://127.0.0.1:1/api/NextApi/apiClient/GetQuoteApi".to_string(),
         mf_breakdown_dir: "/nonexistent/mf_portfolio_breakdown".to_string(),
         demo_data_dir: concat!(env!("CARGO_MANIFEST_DIR"), "/../data/demo").to_string(),
-        python_backend_url: python_backend_url.to_string(),
         bind_addr: "127.0.0.1:0".to_string(),
     }
 }
@@ -36,8 +35,8 @@ pub async fn spawn(router: Router) -> SocketAddr {
     addr
 }
 
-pub async fn spawn_backend(python_backend_url: &str) -> String {
-    let state = AppState::new(test_config(python_backend_url)).unwrap();
+pub async fn spawn_backend() -> String {
+    let state = AppState::new(test_config()).unwrap();
     let addr = spawn(backend::app(state)).await;
     format!("http://{addr}")
 }
