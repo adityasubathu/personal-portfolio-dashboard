@@ -159,6 +159,16 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/mf-breakdown/allocation-comparison?mode=bogus"),
     read("/api/v1/mf-breakdown/allocation-comparison?mode="),
     read("/api/v1/mf-breakdown/asset-class-comparison"),
+    read("/api/v1/mf-breakdown/rebalance-plan"),
+    read("/api/v1/mf-breakdown/rebalance-plan?mode=anchored"),
+    read("/api/v1/mf-breakdown/rebalance-plan?mode=free_float"),
+    read("/api/v1/mf-breakdown/rebalance-plan?mode=anchored&cash=50000"),
+    read("/api/v1/mf-breakdown/rebalance-plan?mode=free_float&cash=12345.67"),
+    read("/api/v1/mf-breakdown/rebalance-plan?mode=anchored&cash=0"),
+    read("/api/v1/mf-breakdown/rebalance-plan?mode=free_float&cash=-100000"),
+    read("/api/v1/mf-breakdown/rebalance-plan?cash=1_000"),
+    read("/api/v1/mf-breakdown/rebalance-plan?cash=abc"),
+    read("/api/v1/mf-breakdown/rebalance-plan?cash=nan"),
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
@@ -1844,6 +1854,8 @@ const ALLOCATION_PATHS: &[&str] = &[
     "/api/v1/mf-breakdown/allocation-comparison?mode=anchored",
     "/api/v1/mf-breakdown/allocation-comparison?mode=free_float",
     "/api/v1/mf-breakdown/asset-class-comparison",
+    "/api/v1/mf-breakdown/rebalance-plan?mode=anchored",
+    "/api/v1/mf-breakdown/rebalance-plan?mode=free_float&cash=25000",
 ];
 
 const fn allocation_scenario(name: &'static str, setup_sql: &'static [&'static str]) -> Scenario {

@@ -13,7 +13,8 @@ use sqlx::PgPool;
 use crate::error::{AppError, AppResult};
 use crate::models::allocation_target::{AllocationTarget, AssetClassTarget};
 use crate::num::{
-    PyNumber, decimal_eq_float, exact_decimal, py_round, py_round_sum, py_sum_numbers, to_f64,
+    PyNumber, decimal_eq_float, exact_decimal, py_format_grouped, py_round, py_round_sum,
+    py_sum_numbers, to_f64,
 };
 use crate::schemas::manual_assets::ManualAssetsSummary;
 use crate::services::holdings_engine::HeldInstrument;
@@ -863,6 +864,239 @@ fn free_float_comparison(
     })
 }
 
+/// The result of `_full_rebalance_plan`.
+struct Plan {
+    cash_amount: PyNumber,
+    new_pool: PyNumber,
+    total_buy: PyNumber,
+    total_sell: PyNumber,
+    buckets: Vec<Value>,
+}
+
+/// A JSON object's number (`b["current_value"]`).
+fn num(value: &Value, key: &str) -> PyNumber {
+    PyNumber::of(&value[key])
+}
+
+/// `_full_rebalance_plan`: the buy (or sell) per bucket that lands every bucket exactly on its
+/// target share of the pool plus `cash_amount`. Each bucket keeps its own keys, then gains
+/// `invest`, `new_value`, `new_pct` and `remaining_drift`.
+fn full_rebalance_plan(buckets: Vec<Value>, pool: PyNumber, cash_amount: Option<f64>) -> Plan {
+    let cash = PyNumber::Float(cash_amount.filter(|c| *c != 0.0).unwrap_or(0.0));
+    let new_pool = pool + cash;
+    let hundred = PyNumber::Int(100);
+    let mut total_buy = 0.0;
+    let mut total_sell = 0.0;
+    let mut result = Vec::new();
+    for b in buckets {
+        let target_pct = num(&b, "target_pct");
+        let target_value = new_pool * target_pct / hundred;
+        let invest = target_value - num(&b, "current_value");
+        if invest.as_f64() > 0.0 {
+            total_buy += invest.as_f64();
+        } else {
+            total_sell += -invest.as_f64();
+        }
+        let new_pct = if new_pool.as_f64() > 0.0 {
+            target_value / new_pool * hundred
+        } else {
+            PyNumber::Float(0.0)
+        };
+        let mut bucket = match b {
+            Value::Object(map) => map,
+            _ => Map::new(),
+        };
+        bucket.insert("invest".into(), json!(invest.round(2)));
+        bucket.insert("new_value".into(), json!(target_value.round(2)));
+        bucket.insert("new_pct".into(), json!(new_pct.round(2)));
+        bucket.insert(
+            "remaining_drift".into(),
+            json!((new_pct - target_pct).round(2)),
+        );
+        result.push(Value::Object(bucket));
+    }
+    Plan {
+        cash_amount: cash.round(2),
+        new_pool: new_pool.round(2),
+        total_buy: PyNumber::Float(total_buy).round(2),
+        total_sell: PyNumber::Float(total_sell).round(2),
+        buckets: result,
+    }
+}
+
+/// `_conflict_note`: the asset-class moves outside equity (|invest| > 1) that the equity-only
+/// category plan does not cover.
+fn conflict_note(asset_class_plan: &Plan) -> Option<String> {
+    let parts: Vec<String> = asset_class_plan
+        .buckets
+        .iter()
+        .filter(|b| b["category"] != "Equity" && num(b, "invest").abs().as_f64() > 1.0)
+        .map(|b| {
+            let invest = num(b, "invest");
+            format!(
+                "{} ₹{} {}",
+                if invest.as_f64() > 0.0 { "buy" } else { "sell" },
+                py_format_grouped(invest.abs().as_f64(), 0),
+                b["category"].as_str().unwrap_or_default()
+            )
+        })
+        .collect();
+    if parts.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "Asset-class rebalance also calls for: {} — the equity-only plan above doesn't cover this.",
+        parts.join(", ")
+    ))
+}
+
+/// `get_rebalance_plan`: the category plan of `mode` (free float: the six buckets; anchored: the
+/// equity pool solved as one, domestic shown as shares of the domestic sub-pool) and the
+/// asset-class plan, both with optional extra cash.
+pub async fn get_rebalance_plan(
+    pool: &PgPool,
+    mode: &str,
+    cash_amount: Option<f64>,
+) -> AppResult<Value> {
+    let comparison = get_allocation_comparison(pool, mode).await?;
+    let asset_class = get_asset_class_comparison(pool).await?;
+    let rows = |value: &Value| value["rows"].as_array().cloned().unwrap_or_default();
+
+    let asset_class_buckets = rows(&asset_class)
+        .iter()
+        .map(|r| {
+            json!({
+                "category": r["asset_class"],
+                "current_value": r["current_value"],
+                "target_pct": r["target_pct"],
+                "current_pct": r["current_pct"],
+            })
+        })
+        .collect();
+    let asset_class_plan = full_rebalance_plan(
+        asset_class_buckets,
+        num(&asset_class, "investable_total"),
+        cash_amount,
+    );
+    let note = conflict_note(&asset_class_plan);
+
+    if mode == "free_float" {
+        let buckets = rows(&comparison)
+            .iter()
+            .map(|r| {
+                json!({
+                    "category": r["category"],
+                    "current_value": r["current_value"],
+                    "target_pct": r["target_pct"],
+                    "current_pct": r["current_pct"],
+                })
+            })
+            .collect();
+        let pool_value = num(&comparison, "pool");
+        let category_plan = full_rebalance_plan(buckets, pool_value, cash_amount);
+        return Ok(json!({
+            "mode": mode,
+            "pool": pool_value.round(2),
+            "cash_amount": category_plan.cash_amount,
+            "new_pool": category_plan.new_pool,
+            "total_buy": category_plan.total_buy,
+            "total_sell": category_plan.total_sell,
+            "buckets": category_plan.buckets,
+            "asset_class": asset_class_plan.buckets,
+            "asset_class_total_buy": asset_class_plan.total_buy,
+            "asset_class_total_sell": asset_class_plan.total_sell,
+            "conflict_note": note,
+        }));
+    }
+
+    let rows = rows(&comparison);
+    let (domestic_rows, foreign_rows): (Vec<&Value>, Vec<&Value>) =
+        rows.iter().partition(|r| r["category"] != EQUITY_FOREIGN);
+    let foreign_row = foreign_rows
+        .first()
+        .copied()
+        .ok_or_else(|| AppError::Internal("StopIteration: no Equity - Foreign row".into()))?;
+
+    let targets = &comparison["targets"];
+    let target_of = |key: &str, default: PyNumber| match targets.get(key) {
+        Some(v) => PyNumber::of(v),
+        None => default,
+    };
+    let large_target = target_of("Large Cap", PyNumber::Int(50));
+    let foreign_target_pct = target_of(EQUITY_FOREIGN, PyNumber::Int(0));
+    let anchor_ratio = foreign_anchor_ratio(foreign_target_pct.as_f64(), large_target.as_f64());
+    let domestic_target_total = PyNumber::Float(100.0) - foreign_target_pct;
+    let hundred = PyNumber::Int(100);
+
+    let total_equity_pool = num(&comparison, "domestic_equity") + num(foreign_row, "current_value");
+    let mut solve_buckets: Vec<Value> = domestic_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "category": r["category"],
+                "current_value": r["current_value"],
+                "target_pct": num(r, "target_pct") * domestic_target_total / hundred,
+            })
+        })
+        .collect();
+    solve_buckets.push(json!({
+        "category": EQUITY_FOREIGN,
+        "current_value": foreign_row["current_value"],
+        "target_pct": foreign_target_pct,
+    }));
+    let equity_plan = full_rebalance_plan(solve_buckets, total_equity_pool, cash_amount);
+    let (foreign_solved, domestic_solved) = equity_plan
+        .buckets
+        .split_last()
+        .expect("the plan has the foreign bucket");
+    let domestic_new_subtotal = py_sum_numbers(domestic_solved.iter().map(|b| num(b, "new_value")));
+
+    let mut result_buckets = Vec::new();
+    for (src, solved) in domestic_rows.iter().zip(domestic_solved) {
+        let new_pct = if domestic_new_subtotal.as_f64() > 0.0 {
+            (num(solved, "new_value") / domestic_new_subtotal * hundred).round(2)
+        } else {
+            PyNumber::Float(0.0)
+        };
+        result_buckets.push(json!({
+            "category": src["category"],
+            "current_value": src["current_value"],
+            "target_pct": src["target_pct"],
+            "current_pct": src["current_pct"],
+            "invest": solved["invest"],
+            "new_value": solved["new_value"],
+            "new_pct": new_pct,
+            "remaining_drift": (new_pct - num(src, "target_pct")).round(2),
+        }));
+    }
+    let foreign_target_display = foreign_target_pct.round(2);
+    result_buckets.push(json!({
+        "category": EQUITY_FOREIGN,
+        "current_value": foreign_row["current_value"],
+        "target_pct": foreign_target_display,
+        "anchor_note": anchor_note(anchor_ratio),
+        "current_pct": foreign_row["current_pct"],
+        "invest": foreign_solved["invest"],
+        "new_value": foreign_solved["new_value"],
+        "new_pct": foreign_solved["new_pct"],
+        "remaining_drift": (num(foreign_solved, "new_pct") - foreign_target_display).round(2),
+    }));
+
+    Ok(json!({
+        "mode": mode,
+        "pool": total_equity_pool.round(2),
+        "cash_amount": equity_plan.cash_amount,
+        "new_pool": equity_plan.new_pool,
+        "total_buy": equity_plan.total_buy,
+        "total_sell": equity_plan.total_sell,
+        "buckets": result_buckets,
+        "asset_class": asset_class_plan.buckets,
+        "asset_class_total_buy": asset_class_plan.total_buy,
+        "asset_class_total_sell": asset_class_plan.total_sell,
+        "conflict_note": note,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -954,5 +1188,33 @@ mod tests {
         assert_eq!(foreign_anchor_ratio(100.0, 50.0), 0.5);
         assert_eq!(foreign_anchor_ratio(13.0, 26.0), 0.5747126436781609);
         assert_eq!(anchor_note(0.5747126436781609), "57.5% of LC");
+    }
+
+    #[test]
+    fn rebalance_plan_lands_every_bucket_on_target() {
+        let buckets = vec![
+            json!({"category": "Equity", "current_value": 600.0, "target_pct": 65.0, "current_pct": 60.0}),
+            json!({"category": "Debt", "current_value": 400.0, "target_pct": 35.0, "current_pct": 40.0}),
+        ];
+        let plan = full_rebalance_plan(buckets, PyNumber::Float(1000.0), Some(100.0));
+        assert_eq!(plan.new_pool, PyNumber::Float(1100.0));
+        assert_eq!(plan.total_buy, PyNumber::Float(115.0));
+        assert_eq!(plan.total_sell, PyNumber::Float(15.0));
+        assert_eq!(
+            serde_json::to_string(&plan.buckets[1]).unwrap(),
+            r#"{"category":"Debt","current_value":400.0,"target_pct":35.0,"current_pct":40.0,"invest":-15.0,"new_value":385.0,"new_pct":35.0,"remaining_drift":0.0}"#
+        );
+        assert_eq!(
+            conflict_note(&plan).as_deref(),
+            Some(
+                "Asset-class rebalance also calls for: sell ₹15 Debt — the equity-only plan above doesn't cover this."
+            )
+        );
+        let unchanged = full_rebalance_plan(vec![], PyNumber::Int(0), Some(0.0));
+        assert_eq!(
+            serde_json::to_string(&unchanged.cash_amount).unwrap(),
+            "0.0"
+        );
+        assert_eq!(conflict_note(&unchanged), None);
     }
 }
