@@ -18,7 +18,7 @@ A self-hosted portfolio tracker for Indian investors. Imports trades from Zerodh
 
 The frontend is a responsive workspace that follows the operating system's light/dark preference with local system typography, a collapsible sidebar with a mobile sheet drawer below 768px, lazy-loaded routes, contained analytical tables, and privacy masking preserved across desktop and mobile views. Desktop routes use shared wide/narrow shells, page/card/content heading levels, compact page and row controls, and dense data tables.
 
-**Stack:** FastAPI · SQLAlchemy (async) · PostgreSQL · Alembic · Rust (axum · sqlx, migration in progress — see "Backend migration status") · React 19 (Vite + TypeScript) · Tailwind CSS v4 · shadcn/ui · TanStack Query · lightweight-charts · recharts
+**Stack:** Rust (axum · sqlx · tokio) · PostgreSQL · React 19 (Vite + TypeScript) · Tailwind CSS v4 · shadcn/ui · TanStack Query · lightweight-charts · recharts
 
 ---
 
@@ -31,14 +31,12 @@ docker compose up --build
 | Service | URL |
 |---|---|
 | React SPA | http://localhost:5173 |
-| API (Rust `api`; forwards routes not yet ported to Python) | http://localhost:8000 |
-| Python backend, direct (`app`; transitional) | http://localhost:8001 |
-| OpenAPI docs (Python, through the proxy) | http://localhost:8000/docs |
+| API (Rust, `backend/`) | http://localhost:8000 |
 | pgAdmin | http://localhost:5050 |
 
 **Environment variables** (`.env`):
 ```
-DATABASE_URL=postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio
+DATABASE_URL=postgresql://portfolio:portfolio@db:5432/portfolio
 FRONTEND_URL=http://localhost:5173
 KITE_REDIRECT_URL=http://localhost:8000/api/v1/kite/auth/callback
 ```
@@ -60,56 +58,29 @@ To refresh the fixture data (e.g. to extend the date range), from the repository
 cargo run --manifest-path backend/Cargo.toml --bin fetch_demo_data                 # rewrites data/demo/
 cargo run --manifest-path backend/Cargo.toml --bin fetch_demo_data -- /tmp/demo    # or writes elsewhere
 ```
-Stock and index candles come from Yahoo Finance's chart API (`YAHOO_CHART_URL`), adjusted for dividends and splits; a ticker Yahoo does not answer gets the seeded random walk instead (the same numbers `scripts/fetch_demo_data.py` produced). MF/ETF NAVs come from mfapi.in (`MFAPI_BASE_URL`). The six sector-index files (`NIFTY500`, `NIFTYBANK`, `NIFTYIT`, `NIFTYPHARMA`, `NIFTYAUTO`, `NIFTYFMCG`) are not written by it.
+Stock and index candles come from Yahoo Finance's chart API (`YAHOO_CHART_URL`), adjusted for dividends and splits; a ticker Yahoo does not answer gets a seeded random walk instead. MF/ETF NAVs come from mfapi.in (`MFAPI_BASE_URL`). The six sector-index files (`NIFTY500`, `NIFTYBANK`, `NIFTYIT`, `NIFTYPHARMA`, `NIFTYAUTO`, `NIFTYFMCG`) are not written by it.
 
 ---
 
-## Backend migration status
+## Backend development
 
-The backend is being rewritten from Python to Rust, one group of routes at a time (plan: `plans/backend-rust-rewrite/scope.md`, local only). Until it is finished, two backends run side by side:
+The backend is one Rust crate in `backend/` (axum, sqlx, tokio, reqwest). It was ported route by route from an earlier Python/FastAPI backend with every request and response shape kept; comments that mention Python describe behaviour kept on purpose (rounding, float parsing, error texts, row order).
 
-- `api` (Rust, `backend/`) owns port 8000. Routes it implements are served natively; every other request goes through a streaming reverse proxy to `app`.
-- `api` owns the schema: at startup it applies the sqlx migrations in `backend/migrations/`, then seeds demo data (`DEMO_MODE`), then serves. Its healthcheck passes once it listens.
-- `app` (Python, `app/`) listens on host port 8001, starts after `api` is healthy, and no longer runs Alembic or seeds; it answers only `/docs` and `/openapi.json`.
+At startup the `api` applies pending sqlx migrations, seeds demo data when `DEMO_MODE=true`, fails any job row left active by a restart, then listens; its healthcheck passes once the port is open. Unknown paths answer 404 `{"detail": "Not Found"}`.
 
-| Served by Rust | Since stage |
-|---|---|
-| `GET /api/v1/status` | 1 |
-| `GET /api/v1/settings/db-info`; `DELETE /api/v1/settings/{trades,price-history,nav-history,mf-breakdown,manual-assets}` | 2 |
-| `GET /api/v1/charts/{instruments,nav-instruments,price/{id},nav/{id}}` | 2 |
-| `GET /api/v1/trades`, `GET /api/v1/trades/imports`, `GET /api/v1/trades/template` | 2 |
-| `GET /api/v1/market-sentiment/{summary,series,breadth,sector-trends}` | 3 |
-| `GET /api/v1/capital-gains/years`, `GET /api/v1/capital-gains/{fy}`, `GET /api/v1/portfolio/nav-history` | 4 |
-| `GET /api/v1/portfolio/{direct,summary-cards,instruments}`, `POST /api/v1/portfolio/upload-ohlc`; `POST /api/v1/trades/{import,split-credit}`, `GET /api/v1/trades/discrepancies`, `DELETE /api/v1/trades/import/{batch_id}` | 5 |
-| `GET /api/v1/manual-assets`, `POST /api/v1/manual-assets/{fd,ppf,nps,cash,usd-cash,foreign-equity}`, `PUT /api/v1/manual-assets/fd/{id}/emergency-fund`, `PUT /api/v1/manual-assets/foreign-equity/{id}`, `DELETE /api/v1/manual-assets/{id}`; `POST /api/v1/usdinr/{refresh,manual}`; `PUT`/`DELETE /api/v1/kite/config`, `GET /api/v1/kite/{status,auth/callback}`, `POST /api/v1/kite/sync`; `POST /api/v1/portfolio/update-ltp` | 6 |
-| `GET /api/v1/portfolio/fetch-ohlc/stream` (SSE) | 7 |
-| `GET`/`POST`/`DELETE /api/v1/jobs`, `GET`/`DELETE /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/{read,cancel}`; the `kite_price_history` and `kite_index_history` jobs run in Rust | 8 |
-| `GET /api/v1/mf/nav-tracked`, `DELETE /api/v1/mf/nav-tracked/{instrument_id}`; the `mf_nav_history` job (AMFI, mfapi.in and finapi sources) runs in Rust | 9 |
-| no route; the `mf_disclosures` job (AMFI workbook and `company_master.csv`, OpenFin disclosures, disclosure books, NSE classification) runs in Rust | 10 |
-| `GET /api/v1/mf-breakdown/{chart-data,allocation-comparison,asset-class-comparison,rebalance-plan}`, `POST /api/v1/mf-breakdown/{allocation-targets,asset-class-targets}`; `GET /api/v1/policy-tracker`, `PUT /api/v1/policy-tracker/state/{key}` | 11 |
-| `GET /api/v1/mf-breakdown/{unclassified-equities,sector-list,schemes,scheme/{scheme_isin},category-composition,sector-composition,sector-stock-breakdown,changes}`, `PATCH /api/v1/mf-breakdown/{classify-batch,sector-classify-batch}`. Python now answers only `POST /api/v1/demo/reset` and the OpenAPI docs | 12 |
-| `POST /api/v1/demo/reset` and the `DEMO_MODE` seed at startup. Every route is Rust; Python answers only the OpenAPI docs (`/docs`, `/openapi.json`) | 13 |
-
-Every background job kind runs in Rust since stage 10. `PYTHON_OWNED_KINDS` in `backend/src/jobs/mod.rs` is empty; the code that forwarded a Python-owned kind's `POST /api/v1/jobs` and `POST /api/v1/jobs/{id}/cancel` to `app` stays until Python is removed. Rust's startup sweep fails every active job row (tasks do not survive a restart); Python's (`PYTHON_OWNED_KINDS = ()`) fails none.
-
-Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
-
-**Working on the Rust backend on the host** (with the compose stack running):
+Quality gate, and a host run against the compose database (the container keeps port 8000):
 ```bash
 cd backend
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-DATABASE_URL=postgresql://portfolio:portfolio@localhost:5432/portfolio \
-PYTHON_BACKEND_URL=http://localhost:8001 BIND_ADDR=127.0.0.1:8002 cargo run
+DATABASE_URL=postgresql://portfolio:portfolio@localhost:5432/portfolio BIND_ADDR=127.0.0.1:8002 cargo run
 ```
 
-**Parity checks.** `docker-compose.parity.yml` starts an isolated demo-mode stack (own database on 15432, Python on 18001, Rust on 18000) that never touches the real data volume:
+**Smoke test.** `backend/tests/smoke.rs` sends every GET route (all ids and financial years expanded, with the query strings the UI sends) to an in-process app on freshly reset demo data and expects 200 with valid JSON (CSV for the trade template, a `done` event for the Fetch OHLC stream, a redirect for the Kite callback). It is ignored by default because it migrates and resets the database it is given; it refuses any database that is neither empty nor demo-seeded. Run it against a throwaway PostgreSQL:
 ```bash
-docker compose -f docker-compose.parity.yml up -d --build --wait
-cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored --test-threads=1
+docker run -d --rm --name portfolio-smoke-db -e POSTGRES_USER=portfolio -e POSTGRES_PASSWORD=portfolio -e POSTGRES_DB=portfolio -p 25432:5432 postgres:19-alpine
+cd backend && TZ=UTC SMOKE_DATABASE_URL=postgres://portfolio:portfolio@localhost:25432/portfolio cargo test --test smoke -- --ignored
+docker stop portfolio-smoke-db
 ```
-`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. Write cases can upload fixture files (`CaseBody::Multipart`, files under `backend/tests/fixtures/`) and use `{instrument:SYMBOL}` / `{batch:FILENAME}` / `{manual_asset:TYPE}` placeholders, resolved against the parity database after each reset. `write_parity_redirects` compares the status and `Location` of the Kite login callback. `write_parity_kite` covers the routes that call Kite: Python's Kite URL is fixed, so it replays `backend/tests/fixtures/kite/scenarios.json` against an in-process Rust app pointed (`KITE_BASE_URL`) at a wiremock Kite and compares with `expected.json`, which was recorded from the Python backend with the same mocked responses. `write_parity_kite_history` (the Kite price and index syncs, called in-process) and `write_parity_kite_fetch_ohlc` (the Fetch OHLC stream) replay `history_scenarios.json` / `fetch_ohlc_scenarios.json` the same way against `history_expected.json` / `fetch_ohlc_expected.json`, comparing progress lines, results, SSE events and tables; they need only the parity `db` and `app`, and `app` must mount this checkout's `data/demo` because the recordings depend on its demo seed. Regenerate the recordings with `gen_kite_history_expected.py` from the stage 7 subplan's fixtures, never by hand. The Kite price sync walks instruments in heap order (Python's query has no `ORDER BY`), so both replays compare each price sync's per-instrument log lines and its `failed` / `no_data` / `per_instrument` lists as sets (`canonical_sync_order`). `write_parity_kite_jobs` starts the two Kite jobs through `POST /api/v1/jobs` on the in-process Rust app, runs each scenario's timed cancel / SQL / repost actions, and compares the finished job (logs, result, summary, error) and tables with `jobs_expected.json`, recorded from Python's job manager by the stage 8 subplan's `gen_kite_jobs_expected.py` (its holdings snapshot records whether XIRR is set, not the value, which is computed as of today). `write_parity_mf_nav_jobs` does the same for the `mf_nav_history` job: one wiremock server plays AMFI's feed, mfapi.in and finapi (`AMFI_NAV_URL`, `MFAPI_BASE_URL`, `FINAPI_BASE_URL`), and the results are compared with `backend/tests/fixtures/mf_nav/expected.json`, recorded from Python by the stage 9 subplan's `gen_mf_nav_expected.py`; the funds' progress lines and result lists are compared as sets (`canonical_nav_order`), because the sync walks them in heap order and fetches them concurrently. `write_parity_mf_disclosure_jobs` replays the `mf_disclosures` job the same way: one wiremock server plays AMFI's feed, OpenFin and NSE (`OPENFIN_BASE_URL`, `NSE_EQUITY_MASTER_URL`, `NSE_QUOTE_URL`), each scenario gets a scratch breakdown directory (`MF_BREAKDOWN_DIR`) holding a trimmed AMFI workbook, and the job, eight table snapshots and the written `company_master.csv` are compared with `backend/tests/fixtures/mf_disclosures/expected.json`, recorded from Python by the stage 10 subplan's `gen_mf_disclosures_expected.py`; per-fund log lines and result lists are compared as sets (`canonical_disclosure_order`). The parity stack mounts a writable breakdown directory per backend (`data/parity/mf_breakdown_python` into `app`, `data/parity/mf_breakdown_rust` into `api`; gitignored, never the real `data/mf_portfolio_breakdown`): copy an AMFI workbook into both to run the Disclosures job there. Recordings must not depend on the date: snapshot whether a date-derived value is set, never the value. `write_parity_scenarios` resets the demo data once per entry of `SCENARIOS`, runs its setup SQL and compares every listed GET on both backends; it covers the allocation and Policy Tracker reads on data the demo seed does not have (no equity, stocks matched by name, missing targets, MON100 premiums, Nifty drawdowns, acknowledged triggers). Read cases and scenarios can drop keys that change on every request (`generated_at`). Scenarios also cover the composition reads (unclassified and blank-level breakdown rows, manual sector overrides, freshness records) and Fund Changes: a scenario's `books` insert `mf_disclosure_book` rows built from OpenFin payloads under `backend/tests/fixtures/` (`mf_disclosures/`, `mf_changes/`). Python orders Fund Changes buckets that tie on the sort key by set iteration, which changes with `PYTHONHASHSEED`, so both answers are re-sorted on the rounded key and the label before comparing (`canonical_bucket_ties`). The classification writes are write cases that record whether each breakdown and override row was rewritten (`updated_at` against a marker the setup writes). The target-save write cases also record whether the call rewrote each target row (its `xmin` against a control row the setup writes last), because Python skips the UPDATE of a target whose value does not change. `write_parity_kite` compares the `/quote?` symbols quoted in an error text as a set (`canonical_quote_order`): the LTP update lists them in heap order. `write_parity_sse` compares the Fetch OHLC stream with Python on the paths that never reach Kite, as parsed events (sse-starlette frames lines with CRLF, axum with LF). Run host binaries and host-side parity tests with `TZ=UTC` so the Rust `today()` matches the containers' date. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
-
-**Seed parity (stage 13).** `write_parity_seed` writes a row into every table, resets through each backend and compares the whole database: ids relative to each table's lowest id, instrument ids relative to the lowest instrument id, import batch ids by position, clock columns only as set or NULL, and the USD/INR `fetched_at` checked for Python's `isoformat()` shape. Every other write test still resets through Python. `write_parity_startup_seed` runs only with `PARITY_FRESH_STACK=1`, alone and first on a freshly created parity stack (`down -v`, `up`): it compares the database Rust's startup seeded with a Python reset. On a fresh database the seed keeps the six `free_float` allocation targets that the baseline migration inserts (as Alembic's `f6a1b2c3d4e5` did) and adds none of its own, exactly as Python's startup seed did, so that table is checked against the migration's rows instead.
 
 ---
 
@@ -117,100 +88,60 @@ cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://lo
 
 ```
 portfolio-mac-arm/
-├── backend/                     # Rust API (axum + sqlx); serves migrated routes, proxies the rest to app/
+├── backend/                     # Rust API (axum + sqlx)
 │   ├── Cargo.toml / Cargo.lock  # exact version pins
 │   ├── Dockerfile               # cargo-chef build → debian:bookworm-slim
-│   ├── migrations/              # sqlx migrations, embedded at compile time and applied at startup; 0001_baseline.sql = the schema at Alembic head (idempotent)
+│   ├── migrations/              # sqlx migrations, embedded at compile time and applied at startup (0001_baseline.sql, 0002_drop_alembic_version.sql)
 │   ├── src/
 │   │   ├── main.rs              # config → state → sqlx migrations → demo seed (DEMO_MODE) → job startup sweep → serve
 │   │   ├── bin/fetch_demo_data.rs # refreshes data/demo/ (Yahoo chart API + mfapi.in; CPython-identical random-walk fallback)
-│   │   ├── lib.rs               # app(): routes + CORS + trace + proxy fallback
-│   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, KITE_BASE_URL, AMFI_NAV_URL, MFAPI_BASE_URL, FINAPI_BASE_URL, OPENFIN_BASE_URL, NSE_EQUITY_MASTER_URL, NSE_QUOTE_URL, MF_BREAKDOWN_DIR, DEMO_DATA_DIR, PYTHON_BACKEND_URL, BIND_ADDR)
-│   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client, Kite client, Kite sync cancel flag, job manager); lazy PgPool; MIGRATOR / migrate (sqlx::migrate! over migrations/); Session (one transaction across several commits, like a SQLAlchemy AsyncSession)
-│   │   ├── error.rs             # AppError → {"detail": ...} ({"error": ...} for the 400s Python answers that way)
+│   │   ├── lib.rs               # app(): routes + CORS + trace + 404 fallback
+│   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, KITE_BASE_URL, AMFI_NAV_URL, MFAPI_BASE_URL, FINAPI_BASE_URL, OPENFIN_BASE_URL, NSE_EQUITY_MASTER_URL, NSE_QUOTE_URL, MF_BREAKDOWN_DIR, DEMO_DATA_DIR, BIND_ADDR)
+│   │   ├── state.rs / db.rs     # AppState (pool, config, Kite client, Kite sync cancel flag, job manager); lazy PgPool; MIGRATOR / migrate (sqlx::migrate! over migrations/); Session (one transaction across several commits, like a SQLAlchemy AsyncSession)
+│   │   ├── error.rs             # AppError → {"detail": ...} ({"error": ...} for the 400s that answer with that body)
 │   │   ├── extract.rs           # Path/Query/Form/Multipart extractors that reject with 422 like FastAPI; FormFields (FastAPI Form() semantics); FormItems (`request.form().items()`); pydantic-style int/float/bool/date parsing
-│   │   ├── jobs/                # background jobs: manager.rs (one tokio task per kind, background_job SQL, cancel, startup sweep), runners.rs (MF NAV, MF disclosures and Kite job bodies and summary lines); PYTHON_OWNED_KINDS (TRANSITIONAL, empty)
+│   │   ├── jobs/                # background jobs: manager.rs (one tokio task per kind, background_job SQL, cancel, startup sweep), runners.rs (MF NAV, MF disclosures and Kite job bodies and summary lines)
 │   │   ├── num.rs / time.rs     # Python-compatible float() parsing and repr, round(), sum() (incl. the int 0 of an empty sum), numpy round() and Decimal(float), Decimal == float, int-or-float arithmetic (PyNumber) and `{:,.Nf}` formatting; IST clock, isoformat() and strptime()
 │   │   ├── models/              # sqlx row structs (nullability follows the live schema)
 │   │   ├── progress.rs          # Progress: the on_progress sink (an mpsc channel) for SSE streams and job logs
-│   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
 │   │   ├── pyjson.rs            # Python semantics over decoded JSON (d.get, iteration, str/repr/len, json.dumps) with Python's error texts
 │   │   ├── pycsv.rs             # utf-8-sig decoding with CPython's errors, repr(str), CSV tokenizer (CPython csv and pandas dialects)
 │   │   ├── sse.rs               # sse_stream: a job's progress as `log` events, then one `done` event
 │   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment, portfolio, capital_gains, manual_assets, usdinr, kite, jobs, mf, mf_breakdown, policy_tracker)
-│   │   ├── services/            # business logic and SQL, one file per Python service/router
+│   │   ├── services/            # business logic and SQL
+│   │   │   ├── csv_importer.rs      # Multi-format CSV parser (Kite legacy/current, generic)
+│   │   │   ├── holdings_engine.rs   # FIFO recompute from trades
+│   │   │   ├── instrument_registry.rs # Smart dedup: ISIN → symbol+exchange → fuzzy bond match, symbol aliases (SYMBOL_ALIASES)
+│   │   │   ├── trades.rs            # Trade list and import history
+│   │   │   ├── portfolio.rs         # Summary cards and the traded-instruments list
+│   │   │   ├── charts.rs            # Price and NAV chart series, trade markers
+│   │   │   ├── settings.rs          # Danger-zone bulk deletes, DB info
+│   │   │   ├── kite_client.rs       # Kite API client (OAuth token exchange, holdings, positions, quotes, OHLC; retry/backoff)
+│   │   │   ├── kite_sync.rs         # Kite login, holdings/positions ingest + reconciliation, LTP refresh
+│   │   │   ├── kite_historical.rs   # Equity and index OHLC history fetch (windowed, incremental, cancellable), LEGACY_SERIES / KITE_ADJUSTMENTS
+│   │   │   ├── kite_reconcile.rs    # Local ↔ Kite quantity validation
+│   │   │   ├── amfi_nav.rs          # AMFI daily NAV feed → MF last_price
+│   │   │   ├── mfapi_nav.rs         # mfapi.in / finapi historical NAV per scheme → nav_history table
+│   │   │   ├── mf_ingest.rs         # AMFI xlsx parse + OpenFin disclosure ingest, company-name normalisation
+│   │   │   ├── nse_industry.rs      # NSE equity master + quote API → four-level industry classification
+│   │   │   ├── seqmatch.rs          # difflib SequenceMatcher ratio (fuzzy company-name match)
+│   │   │   ├── disclosure_books.rs  # Raw OpenFin book history for held active equity funds (3-month window)
+│   │   │   ├── disclosure_changes.rs # Latest-vs-previous bucket changes per fund + roll-up, split into trades and prices
+│   │   │   ├── allocation.rs        # Category/asset-class totals, targets, comparison, rebalance plan
+│   │   │   ├── composition.rs       # Per-category/sector composition, per-scheme breakdown, manual taxonomy overrides (any of the four NSE levels, cascading up the hierarchy)
+│   │   │   ├── manual_assets.rs     # FD FV calc, manual assets summary (incl. FOREIGN_EQ → INR conversion)
+│   │   │   ├── usdinr.rs            # USDINR rate: fetch from Kite CDS near-month monthly FUT (weeklies skipped), persist, read stored rate
+│   │   │   ├── manual_ohlc.rs       # Manual OHLC CSV upload for delisted stocks
+│   │   │   ├── nav_history.rs       # Day-by-day portfolio value reconstruction
+│   │   │   ├── policy_tracker.rs    # 15 trigger evaluators across 7 sections; returns section/trigger tree
+│   │   │   ├── market_indicators.rs # Pure indicator functions: EMA/SMA, RSI (Wilder's), MACD, ADX, ATR, Bollinger, drawdown, vol
+│   │   │   ├── market_sentiment.rs  # Composite trend/vol/divergence; sentiment summary/series, market breadth, sector trends
+│   │   │   ├── capital_gains.rs     # FIFO matching, Indian tax rules (FY 2020-21+), CII indexation, §112A grandfathering + exemption
+│   │   │   ├── xirr.rs              # Newton-Raphson XIRR (per-holding + portfolio)
+│   │   │   └── demo_seed.rs         # Demo data seed and reset (fixtures under data/demo/)
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
-│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates), tradebooks.rs + fixtures/tradebooks/ (pandas importer reference output), fixtures/ohlc/ (OHLC upload cases), kite_client.rs + fixtures/kite/ (wiremock Kite with synthetic Kite Connect payloads; scenarios.json + expected.json for write_parity_kite; history_* / fetch_ohlc_* scenarios + expected, hist_*.json candles and instruments_history.csv for the stage-7 replays; jobs_scenarios.json + jobs_expected.json for write_parity_kite_jobs), mf_nav.rs + fixtures/mf_nav/ (wiremock AMFI feed, mfapi.in and finapi with payloads captured from the real services; scenarios.json + expected.json for write_parity_mf_nav_jobs), mf_disclosures.rs + fixtures/mf_disclosures/ (wiremock OpenFin and NSE with payloads captured from the real services, a trimmed AMFI workbook; scenarios.json + expected.json for write_parity_mf_disclosure_jobs), fixtures/mf_ingest/ and fixtures/seqmatch/ (CPython reference company names, holdings mappings and SequenceMatcher ratios), demo.rs (reset outside demo mode), fixtures/demo_data/ (CPython random-walk output and captured Yahoo chart / mfapi.in payloads for fetch_demo_data's tests)
-├── app/
-│   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (job sweep only; migrations and demo seeding moved to Rust), router registration
-│   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE
-│   ├── demo_seed.py             # Demo data seed: instruments, trades, holdings, price/NAV history, MF breakdown, manual assets
-│   ├── database.py              # AsyncEngine + AsyncSession (postgresql+asyncpg)
-│   ├── time_util.py             # IST timezone helper (now_ist)
-│   ├── schemas/                 # Pydantic response models (mirrored as TS types in frontend/src/types/)
-│   │   ├── portfolio.py
-│   │   ├── trades.py
-│   │   ├── kite.py
-│   │   ├── manual_assets.py
-│   │   ├── mf.py
-│   │   ├── mf_changes.py        # FundChanges response (latest vs previous disclosure)
-│   │   ├── jobs.py              # JobStartRequest, JobSummary, JobDetail
-│   │   └── settings.py
-│   ├── models/
-│   │   ├── __init__.py          # Re-exports all models (for Alembic / metadata)
-│   │   ├── instrument.py        # Instrument — master security record
-│   │   ├── trade.py             # Trade — immutable buy/sell ledger
-│   │   ├── holding.py           # Holding — current FIFO position per instrument
-│   │   ├── price_history.py     # PriceHistory — daily OHLC from Kite
-│   │   ├── nav_history.py       # NavHistory — daily NAV from mfapi.in / AMFI
-│   │   ├── kite.py              # KiteConfig (singleton) + KiteSyncLog
-│   │   ├── import_log.py        # CSVImportLog — per-batch import metadata
-│   │   ├── manual_asset.py      # ManualAsset — FD / PPF / NPS / Cash / USD_CASH / FOREIGN_EQ
-│   │   ├── mf_breakdown.py      # AmfiMarketCap + MfSchemeBreakdown + MfDisclosureBook + EquityCategoryOverride + EquitySectorOverride + NseIndustryClassification
-│   │   ├── allocation_target.py # AllocationTarget — equity cap allocation targets
-│   │   ├── app_config.py        # AppConfig — KV store for cached config (USDINR rate)
-│   │   ├── background_job.py    # BackgroundJob — one run of a header job; doubles as the notification record
-│   │   └── nav_tracked_instrument.py
-│   ├── routers/                 # All return JSON, SSE stream, file download, or redirect
-│   │   ├── portfolio.py         # Holdings table, summary cards, NAV history, OHLC upload, Fetch OHLC SSE
-│   │   ├── trades.py            # CSV import, split-credit, import history, trade list
-│   │   ├── kite.py              # Kite OAuth, config CRUD, holdings sync
-│   │   ├── mf.py                # Manually tracked NAV funds (list, remove)
-│   │   ├── mf_breakdown.py      # Ingest OpenFin disclosures, batch classify, chart data
-│   │   ├── jobs.py              # Background jobs: start, list, detail, read, cancel, delete
-│   │   ├── manual_assets.py     # FD / PPF / NPS / Cash / Foreign equity CRUD
-│   │   ├── usdinr.py            # USDINR rate: Kite refresh, manual set
-│   │   ├── charts.py            # Price and NAV chart data endpoints
-│   │   ├── settings.py          # Danger-zone bulk deletes, DB info
-│   │   ├── market_sentiment.py  # GET /api/v1/market-sentiment/summary, /series, /breadth, /sector-trends
-│   │   ├── capital_gains.py     # GET /api/v1/capital-gains/years, /api/v1/capital-gains/{fy}
-│   │   └── demo.py              # GET /api/v1/status, POST /api/v1/demo/reset
-│   └── services/
-│       ├── csv_importer.py      # Multi-format CSV parser (Kite legacy/current, generic)
-│       ├── holdings_engine.py   # FIFO recompute from trades
-│       ├── instrument_registry.py # Smart dedup: ISIN → symbol+exchange → fuzzy bond match, symbol aliases
-│       ├── kite_client.py       # Async Kite API wrapper (OAuth, holdings, OHLC)
-│       ├── kite_sync.py         # Kite holdings/positions ingest + reconciliation
-│       ├── kite_historical.py   # Equity OHLC history fetch (windowed, incremental, SSE progress)
-│       ├── kite_reconcile.py    # Local ↔ Kite quantity validation
-│       ├── amfi_nav.py          # AMFI daily NAV feed → MF last_price
-│       ├── mfapi_nav.py         # mfapi.in historical NAV per scheme → nav_history table
-│       ├── mf_ingest.py         # AMFI xlsx parse + OpenFin disclosure ingest, company-name normalisation
-│       ├── disclosure_books.py  # Raw OpenFin book history for held active equity funds (3-month window)
-│       ├── disclosure_changes.py # Latest-vs-previous bucket changes per fund + roll-up, split into trades and prices
-│       ├── background_jobs.py   # Server-owned asyncio job tasks (one per kind), DB persistence, read/delete/purge rules; startup sweep limited to PYTHON_OWNED_KINDS (transitional)
-│       ├── job_runners.py       # Body and summary line of each job kind
-│       ├── allocation.py        # Category/asset-class totals, targets, comparison, rebalance plan
-│       ├── composition.py       # Per-category/sector composition, per-scheme breakdown, manual taxonomy overrides (any of the four NSE levels, cascading up the hierarchy)
-│       ├── manual_assets.py     # FD FV calc, manual assets summary (incl. FOREIGN_EQ → INR conversion)
-│       ├── usdinr.py            # USDINR rate: fetch from Kite CDS near-month monthly FUT (weeklies skipped), persist, read stored rate
-│       ├── manual_ohlc.py       # Manual OHLC CSV upload for delisted stocks
-│       ├── nav_history.py       # Day-by-day portfolio value reconstruction
-│       ├── policy_tracker.py    # 15 trigger evaluators across 7 sections; returns section/trigger tree
-│       ├── market_indicators.py  # Pure indicator functions: EMA/SMA, RSI (Wilder's), MACD, ADX, ATR, Bollinger, drawdown, vol
-│       ├── market_sentiment.py   # Composite trend/vol/divergence + get_sentiment_summary/get_sentiment_series/get_market_breadth/get_sector_trends; one shared 3-signal trend model (_trend_short/_trend_mid/_trend_long) used by both the summary card and the sector table
-│       ├── capital_gains.py      # FIFO matching, Indian tax rules (FY 2020-21+), CII indexation, §112A grandfathering + exemption
-│       └── xirr.py              # Newton-Raphson XIRR (per-holding + portfolio)
+│   └── tests/                   # smoke.rs (every GET route on demo data; ignored, needs SMOKE_DATABASE_URL; plus 404 and CORS checks), demo.rs (reset outside demo mode), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (reference rates), tradebooks.rs + fixtures/tradebooks/ (pandas importer reference output), kite_client.rs + fixtures/kite/ (wiremock Kite with synthetic Kite Connect payloads), mf_nav.rs + fixtures/mf_nav/ (wiremock AMFI feed, mfapi.in and finapi with captured payloads), mf_disclosures.rs + fixtures/mf_disclosures/ (wiremock OpenFin and NSE with captured payloads), fixtures/mf_ingest/ and fixtures/seqmatch/ (reference company names, holdings mappings and SequenceMatcher ratios), fixtures/demo_data/ (reference random-walk output and captured Yahoo chart / mfapi.in payloads for fetch_demo_data's tests)
+
 ├── frontend/
 │   ├── Dockerfile               # node:20-alpine, Vite dev server
 │   ├── package.json
@@ -234,7 +165,7 @@ portfolio-mac-arm/
 │       │   ├── capitalGains.ts  # useCapitalGainsYears(), useCapitalGains(fy)
 │       │   ├── status.ts        # useAppStatus(), useResetDemoMutation()
 │       │   └── jobs.ts          # useJobs()/useJob(id) (poll 1s only while a job is active), start/read/cancel/delete/clear mutations
-│       ├── types/               # TS interfaces mirroring app/schemas/ 1:1 (jobs.ts: job kinds, statuses, result shapes)
+│       ├── types/               # TS interfaces mirroring backend/src/schemas/ 1:1 (jobs.ts: job kinds, statuses, result shapes)
 │       ├── components/
 │       │   ├── ui/              # shadcn/ui primitives — CLI-managed, never hand-edited
 │       │   ├── AppLayout.tsx    # shadcn Sidebar shell + top bar (15 routes)
@@ -295,23 +226,13 @@ portfolio-mac-arm/
 │           ├── colors.ts        # CATEGORY_COLORS, sectorColor(), categoryColor(), CHIP_CLASS/chipClass()
 │           ├── utils.ts         # cn() — clsx + tailwind-merge, used by every component
 │           └── notify.ts        # notify.success/error/info/warning — thin wrapper over sonner's toast
-├── alembic/                     # Historical Alembic revisions, no longer run (the schema is backend/migrations/); removed with Python
-│   ├── env.py                   # Sync psycopg2 driver, imports app models
-│   ├── script.py.mako
-│   └── versions/
-│       └── 0001_baseline.py     # Full schema + data migrations
-├── alembic.ini                  # DB URL set programmatically from app.config
+
 ├── data/
 │   ├── mf_portfolio_breakdown/  # Drop AMFI xlsx here; scheme holdings come from OpenFin, sector data from NSE — no CSV drop needed
 │   └── demo/                    # Committed fixture files for demo seed
 │       ├── ohlc/                # <SYMBOL>.json — daily OHLC rows (synthetic)
 │       └── nav/                 # <ISIN>.json — daily NAV rows (real, from mfapi.in)
-├── scripts/
-│   └── fetch_demo_data.py       # Python demo fixture refresher, superseded by backend/src/bin/fetch_demo_data.rs (removed with Python)
-├── docker-compose.yml           # db (postgres:19) + api (Rust :8000) + app (uvicorn, host :8001) + frontend (Vite :5173) + pgAdmin (5050)
-├── docker-compose.parity.yml    # TRANSITIONAL: isolated demo stack for Rust-vs-Python parity (15432 / 18001 / 18000)
-├── Dockerfile                   # Python backend image
-├── requirements.txt
+├── docker-compose.yml           # db (postgres:19) + api (Rust :8000) + frontend (Vite :5173) + pgAdmin (5050)
 └── .env
 ```
 
@@ -396,7 +317,7 @@ Marks MF/ETF instruments imported by ISIN without a corresponding trade. Ensures
 Simple key-value table (`key` TEXT PK, `value_json` TEXT) for caching configuration that needs to survive restarts. Currently used to store the USDINR exchange rate fetched from Kite's CDS USDINR futures market, including source and timestamp metadata.
 
 ### BackgroundJob
-One run of a long operation (`kind`: `mf_nav_history`, `kite_price_history`, `kite_index_history`, `mf_disclosures`). Fields: `status` (`running`, `waiting_login`, `done`, `failed`), `params`, `logs` (JSONB array of lines), `summary`, `result`, `error`, `started_at`, `finished_at`, `read_at`. The table is also the notification store: finished jobs stay until deleted, and read jobs are purged 24h after `read_at`. Active rows are marked `failed` ("Interrupted — the server restarted") on startup, by whichever backend runs that kind (see "Backend migration status").
+One run of a long operation (`kind`: `mf_nav_history`, `kite_price_history`, `kite_index_history`, `mf_disclosures`). Fields: `status` (`running`, `waiting_login`, `done`, `failed`), `params`, `logs` (JSONB array of lines), `summary`, `result`, `error`, `started_at`, `finished_at`, `read_at`. The table is also the notification store: finished jobs stay until deleted, and read jobs are purged 24h after `read_at`. Active rows are marked `failed` ("Interrupted — the server restarted") on startup.
 
 ---
 
@@ -542,7 +463,7 @@ OAuth login → exchange token (expires 06:00 IST next day) → fetch holdings +
 AMFI daily feed → match MF holdings by ISIN → update `last_price`. Separately: mfapi.in → resolve scheme codes → fetch historical per fund → store in `nav_history`. Fetches run concurrently, but the stored rows and holding `last_price` updates are written one fund at a time, since one DB session can't be shared across concurrent tasks. Both run as the `mf_nav_history` job (`params.source`: `mfapi`, `finapi` or `amfi`), logging `[k/N] SYMBOL — fetched n row(s)` per fund, then recomputing XIRR. The holdings table and summary cards show an MF's LTP as the newer of its `last_price` and its latest `nav_history` row. Started from the **MF NAV** button in the header, whose dropdown picks the provider (mfapi.in default, FinAPI, or AMFI latest-only).
 
 ### Kite Price Sync (background job)
-Runs as the `kite_price_history` job. If the Kite token is invalid, the job enters `waiting_login`, polls every 2s for up to 10 minutes for a valid token, then runs; on timeout it fails. Not configured → fails immediately. Then, for each stock/ETF/bond: resolve `kite_instrument_token` → fetch full OHLC in 1800-day windows from 2000-01-01 (`HISTORY_START`) → upsert → log progress. Symbols that no longer trade but whose history Kite serves under a successor's token are listed in `LEGACY_SERIES` (`app/services/kite_historical.py`). Their token is fixed and candles after the symbol's last trading day are dropped. Currently only `TATAMOTORS` (via TMPV's token after the 2025 demerger, last day 2025-10-13). Kite back-adjusts history for bonuses, splits, demergers and large dividends, but trades are stored at real quantities, so `KITE_ADJUSTMENTS` (same file) lists each corporate action after the user's first trade in a symbol as `(ex_date, kite_factor)`. Candles before an ex-date are divided by the product of the later factors so stored prices are as-traded and the NAV-history page doesn't change after a delete and re-sync. When a held stock has a new action: add its entry, delete that instrument's `price_history` rows, and re-run Kite prices. After syncing, the job checks every stock/ETF/bond fill against that day's stored low–high (±1%). Any symbol with a fill outside that range is listed under **price mismatches** in the job log, summary and dialog. This usually means Kite has rescaled history for a corporate action that needs a `KITE_ADJUSTMENTS` entry. Backward gap-fill runs automatically if stored history doesn't reach the floor date. Halt (`POST /jobs/{id}/cancel`) stops mid-run and the job finishes `done`; cancelling while waiting for login fails it with "Cancelled". After equity sync, also syncs index instruments (Nifty 50, Nifty Next 50, Nifty 100, Nifty Midcap 150, Nifty Smlcap 250, India VIX) using segment `"INDICES"` — these are created as synthetic instruments in `price_history` without a holding. Finally refreshes LTPs and recomputes XIRR. It is started from the **Kite prices** button in the header (hidden in demo mode); when the cached Kite status says the token is invalid, the click also opens the Kite login page in a new tab, and the job dialog shows a "Login with Kite" button while waiting. When that login tab lands back on `/kite?login=success`, it tells the tab that opened it over a `BroadcastChannel` (`src/lib/kiteLogin.ts`), which refreshes Kite status while the login tab closes itself; if no opener answers within 500ms, or the browser refuses to close the tab, it stays on the Kite page with a success toast.
+Runs as the `kite_price_history` job. If the Kite token is invalid, the job enters `waiting_login`, polls every 2s for up to 10 minutes for a valid token, then runs; on timeout it fails. Not configured → fails immediately. Then, for each stock/ETF/bond: resolve `kite_instrument_token` → fetch full OHLC in 1800-day windows from 2000-01-01 (`HISTORY_START`) → upsert → log progress. Symbols that no longer trade but whose history Kite serves under a successor's token are listed in `LEGACY_SERIES` (`backend/src/services/kite_historical.rs`). Their token is fixed and candles after the symbol's last trading day are dropped. Currently only `TATAMOTORS` (via TMPV's token after the 2025 demerger, last day 2025-10-13). Kite back-adjusts history for bonuses, splits, demergers and large dividends, but trades are stored at real quantities, so `KITE_ADJUSTMENTS` (same file) lists each corporate action after the user's first trade in a symbol as `(ex_date, kite_factor)`. Candles before an ex-date are divided by the product of the later factors so stored prices are as-traded and the NAV-history page doesn't change after a delete and re-sync. When a held stock has a new action: add its entry, delete that instrument's `price_history` rows, and re-run Kite prices. After syncing, the job checks every stock/ETF/bond fill against that day's stored low–high (±1%). Any symbol with a fill outside that range is listed under **price mismatches** in the job log, summary and dialog. This usually means Kite has rescaled history for a corporate action that needs a `KITE_ADJUSTMENTS` entry. Backward gap-fill runs automatically if stored history doesn't reach the floor date. Halt (`POST /jobs/{id}/cancel`) stops mid-run and the job finishes `done`; cancelling while waiting for login fails it with "Cancelled". After equity sync, also syncs index instruments (Nifty 50, Nifty Next 50, Nifty 100, Nifty Midcap 150, Nifty Smlcap 250, India VIX) using segment `"INDICES"` — these are created as synthetic instruments in `price_history` without a holding. Finally refreshes LTPs and recomputes XIRR. It is started from the **Kite prices** button in the header (hidden in demo mode); when the cached Kite status says the token is invalid, the click also opens the Kite login page in a new tab, and the job dialog shows a "Login with Kite" button while waiting. When that login tab lands back on `/kite?login=success`, it tells the tab that opened it over a `BroadcastChannel` (`src/lib/kiteLogin.ts`), which refreshes Kite status while the login tab closes itself; if no opener answers within 500ms, or the browser refuses to close the tab, it stays on the Kite page with a success toast.
 
 ### MF Breakdown
 The header **Disclosures** button runs four steps in order as the `mf_disclosures` background job (first run classifies ~750 ISINs, ~6 min; later runs only query ISINs new to the portfolio):
@@ -612,10 +533,10 @@ the `['portfolio']` query key.
 
 Managed by **sqlx**. Migration files live in `backend/migrations/` as `<NNNN>_<description>.sql`. `sqlx::migrate!` embeds them in the binary at compile time, and the Rust `api` applies any pending ones at startup, before the demo seed, recording each in `_sqlx_migrations`.
 
-- `0001_baseline.sql` is the schema as Alembic left it (head `d1e2f3a4b5c6`), written idempotently (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). On an existing database it changes nothing but adds its `_sqlx_migrations` row; on an empty one it builds the full schema plus the six default `free_float` allocation targets.
+- `0001_baseline.sql` is the schema as the earlier Python backend's Alembic migrations left it, written idempotently (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). On a database Alembic built it changes nothing but adds its `_sqlx_migrations` row; on an empty one it builds the full schema plus the six default `free_float` allocation targets.
+- `0002_drop_alembic_version.sql` drops Alembic's leftover `alembic_version` table (a no-op on a database sqlx built).
 - Never edit a migration that any database has applied: sqlx checks each file's checksum at startup and refuses to start if one changed. Add a new numbered file instead.
 - There are no down-migrations. To undo a migration, add a new migration.
-- `alembic/` and the `alembic_version` table are kept until the Python app is removed; nothing runs Alembic any more.
 
 ---
 
@@ -623,11 +544,11 @@ Managed by **sqlx**. Migration files live in `backend/migrations/` as `<NNNN>_<d
 
 | Source | What | How |
 |---|---|---|
-| Zerodha Kite API | Live prices, holdings, OHLC | OAuth + REST (`kite_client.py`) |
-| AMFI NAVAll.txt | Daily MF NAVs | HTTP fetch (`amfi_nav.py`; Rust `backend/src/services/amfi_nav.rs`) |
-| mfapi.in / finapi.upvaly.com | Historical MF NAVs (user-toggled source) | REST per scheme (`mfapi_nav.py`; Rust `backend/src/services/mfapi_nav.rs`) |
-| AMFI xlsx (local) | Company → market-cap classification | Manual download into `data/mf_portfolio_breakdown/` (Rust: `MF_BREAKDOWN_DIR`; read by `backend/src/services/mf_ingest.rs`) |
-| openfin.pocketedge.in | Per-fund MF holding disclosures (catalog + holdings) | REST, no auth (`mf_ingest.py`, `disclosure_books.py`; Rust `backend/src/services/mf_ingest.rs`, `disclosure_books.rs`) |
-| NSE equity master (`EQUITY_L.csv`) | ISIN → NSE symbol index | HTTP fetch each refresh, not stored (`nse_industry.py`; Rust `backend/src/services/nse_industry.rs`) |
-| NSE quote API | Four-level industry taxonomy per held ISIN | HTTP fetch, cached permanently in `nse_industry_classification` (`nse_industry.py`; Rust `backend/src/services/nse_industry.rs`) |
+| Zerodha Kite API | Live prices, holdings, OHLC | OAuth + REST (`backend/src/services/kite_client.rs`) |
+| AMFI NAVAll.txt | Daily MF NAVs | HTTP fetch (`backend/src/services/amfi_nav.rs`) |
+| mfapi.in / finapi.upvaly.com | Historical MF NAVs (user-toggled source) | REST per scheme (`backend/src/services/mfapi_nav.rs`) |
+| AMFI xlsx (local) | Company → market-cap classification | Manual download into `data/mf_portfolio_breakdown/` (`MF_BREAKDOWN_DIR`; read by `backend/src/services/mf_ingest.rs`) |
+| openfin.pocketedge.in | Per-fund MF holding disclosures (catalog + holdings) | REST, no auth (`backend/src/services/mf_ingest.rs`, `disclosure_books.rs`) |
+| NSE equity master (`EQUITY_L.csv`) | ISIN → NSE symbol index | HTTP fetch each refresh, not stored (`backend/src/services/nse_industry.rs`) |
+| NSE quote API | Four-level industry taxonomy per held ISIN | HTTP fetch, cached permanently in `nse_industry_classification` (`backend/src/services/nse_industry.rs`) |
 | company_master.csv (auto) | ISIN master with tickers, exchanges, sector, aliases | Auto-generated on each AMFI sync; edit only the `aliases` column |

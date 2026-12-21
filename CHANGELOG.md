@@ -4,6 +4,7 @@
 - The Rust backend no longer proxies unknown paths or forwards jobs to Python; unknown paths answer 404. (2026-12-22-01-03-11)
 - A migration drops Alembic's leftover `alembic_version` table, and a smoke test checks every GET route on demo data. (2026-12-22-01-05-17)
 - The Python backend, Alembic and the Rust-vs-Python parity stack are deleted; Docker Compose runs db, api, frontend and pgAdmin. (2026-12-22-01-05-46)
+- README describes the Rust-only backend. (2026-12-22-01-06-14)
 
 ## 2026-12-22-00-02-15 — Rust backend stage 14: Schema ownership to sqlx
 - The Rust backend applies a sqlx baseline migration at startup, identical to the Alembic schema, in place of waiting for Python to create it. (2026-12-22-00-02-15)
