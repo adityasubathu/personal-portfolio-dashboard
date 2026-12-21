@@ -10,11 +10,57 @@ pub fn ratio(a: &str, b: &str) -> f64 {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
     let matches = Matcher::new(&a, &b).matching_characters();
-    let length = a.len() + b.len();
+    calculate_ratio(matches, a.len() + b.len())
+}
+
+/// `_calculate_ratio`.
+fn calculate_ratio(matches: usize, length: usize) -> f64 {
     if length == 0 {
         return 1.0;
     }
     2.0 * matches as f64 / length as f64
+}
+
+/// `real_quick_ratio()` and `quick_ratio()` of `SequenceMatcher(None, a, b)`: cheap upper bounds
+/// on `ratio`, built once for `a` and checked against many `b`.
+pub struct UpperBounds {
+    len: usize,
+    counts: HashMap<char, usize>,
+}
+
+impl UpperBounds {
+    pub fn new(a: &str) -> Self {
+        let mut counts: HashMap<char, usize> = HashMap::new();
+        let mut len = 0;
+        for c in a.chars() {
+            *counts.entry(c).or_default() += 1;
+            len += 1;
+        }
+        Self { len, counts }
+    }
+
+    /// The bound from the lengths alone.
+    pub fn real_quick_ratio(&self, b: &str) -> f64 {
+        let b_len = b.chars().count();
+        calculate_ratio(self.len.min(b_len), self.len + b_len)
+    }
+
+    /// The bound from the characters both strings share, ignoring order.
+    pub fn quick_ratio(&self, b: &str) -> f64 {
+        let mut avail = self.counts.clone();
+        let mut matches = 0;
+        let mut b_len = 0;
+        for c in b.chars() {
+            b_len += 1;
+            if let Some(n) = avail.get_mut(&c)
+                && *n > 0
+            {
+                *n -= 1;
+                matches += 1;
+            }
+        }
+        calculate_ratio(matches, self.len + b_len)
+    }
 }
 
 struct Matcher<'a> {
@@ -150,5 +196,38 @@ mod tests {
         assert_eq!(ratio("", ""), 1.0);
         assert_eq!(ratio("abc", ""), 0.0);
         assert_eq!(ratio("abcd", "bcde"), 0.75);
+    }
+
+    #[test]
+    fn upper_bounds_match_python() {
+        let cases = [
+            ("abcd", "bcde", 1.0, 0.75),
+            ("abc", "", 0.0, 0.0),
+            ("", "", 1.0, 1.0),
+            ("hello", "olleh", 1.0, 1.0),
+        ];
+        for (a, b, real_quick, quick) in cases {
+            let bounds = UpperBounds::new(a);
+            assert_eq!(bounds.real_quick_ratio(b), real_quick, "{a:?} vs {b:?}");
+            assert_eq!(bounds.quick_ratio(b), quick, "{a:?} vs {b:?}");
+        }
+    }
+
+    #[test]
+    fn upper_bounds_never_below_ratio() {
+        let text = include_str!("../../tests/fixtures/seqmatch/ratios.json");
+        let cases: Vec<Case> = serde_json::from_str(text).unwrap();
+        for case in cases {
+            let bounds = UpperBounds::new(&case.a);
+            let real_quick = bounds.real_quick_ratio(&case.b);
+            let quick = bounds.quick_ratio(&case.b);
+            assert!(
+                real_quick >= quick && quick >= case.ratio,
+                "{:?} vs {:?}: {real_quick} {quick} {}",
+                case.a,
+                case.b,
+                case.ratio
+            );
+        }
     }
 }

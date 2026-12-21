@@ -124,7 +124,7 @@ portfolio-mac-arm/
 │   │   │   ├── mfapi_nav.rs         # mfapi.in / finapi historical NAV per scheme → nav_history table
 │   │   │   ├── mf_ingest.rs         # AMFI xlsx parse + OpenFin disclosure ingest, company-name normalisation
 │   │   │   ├── nse_industry.rs      # NSE equity master + quote API → four-level industry classification
-│   │   │   ├── seqmatch.rs          # difflib SequenceMatcher ratio (fuzzy company-name match)
+│   │   │   ├── seqmatch.rs          # difflib SequenceMatcher ratio and its quick upper bounds (fuzzy company-name match)
 │   │   │   ├── disclosure_books.rs  # Raw OpenFin book history for held active equity funds (3-month window)
 │   │   │   ├── disclosure_changes.rs # Latest-vs-previous bucket changes per fund + roll-up, split into trades and prices
 │   │   │   ├── allocation.rs        # Category/asset-class totals, targets, comparison, rebalance plan

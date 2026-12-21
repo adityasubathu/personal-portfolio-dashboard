@@ -318,8 +318,8 @@ impl AmfiLookups {
         if let Some(cat) = self.amfi_by_name.get(&norm).filter(|c| !c.is_empty()) {
             return cat.clone();
         }
-        match best_match(&norm, &self.amfi_by_name) {
-            Some((ratio, cat)) if ratio >= 0.85 && !cat.is_empty() => cat.clone(),
+        match best_match(&norm, &self.amfi_by_name, FUZZY_MIN_RATIO) {
+            Some(cat) if !cat.is_empty() => cat.clone(),
             _ => UNCLASSIFIED_EQUITY.to_string(),
         }
     }
@@ -335,10 +335,7 @@ impl AmfiLookups {
         if let Some(sector) = self.amfi_name_sector.get(&norm).filter(|s| !s.is_empty()) {
             return Some(sector.clone());
         }
-        match best_match(&norm, &self.amfi_name_sector) {
-            Some((ratio, sector)) if ratio >= 0.85 => Some(sector.clone()),
-            _ => None,
-        }
+        best_match(&norm, &self.amfi_name_sector, FUZZY_MIN_RATIO).cloned()
     }
 
     /// `classify_equity`: the holding's market-cap category.
@@ -433,16 +430,35 @@ impl AmfiLookups {
     }
 }
 
-/// The first entry with the highest `SequenceMatcher` ratio above 0, in map order.
-fn best_match<'a>(norm: &str, names: &'a IndexMap<String, String>) -> Option<(f64, &'a String)> {
+const FUZZY_MIN_RATIO: f64 = 0.85;
+
+/// The value of the first entry, in map order, with the highest `SequenceMatcher` ratio, if that
+/// ratio is at least `min_ratio`. A candidate whose cheap upper bound cannot win is not scored.
+fn best_match<'a>(
+    norm: &str,
+    names: &'a IndexMap<String, String>,
+    min_ratio: f64,
+) -> Option<&'a String> {
+    let bounds = seqmatch::UpperBounds::new(norm);
     let mut best: Option<(f64, &String)> = None;
     for (candidate, value) in names {
+        let best_ratio = best.map(|(r, _)| r);
+        if !can_win(bounds.real_quick_ratio(candidate), min_ratio, best_ratio)
+            || !can_win(bounds.quick_ratio(candidate), min_ratio, best_ratio)
+        {
+            continue;
+        }
         let ratio = seqmatch::ratio(norm, candidate);
-        if ratio > best.map_or(0.0, |(r, _)| r) {
+        if can_win(ratio, min_ratio, best_ratio) {
             best = Some((ratio, value));
         }
     }
-    best
+    best.map(|(_, value)| value)
+}
+
+/// A score reaches the threshold and beats the best so far (ties keep the earlier entry).
+fn can_win(score: f64, min_ratio: f64, best: Option<f64>) -> bool {
+    score >= min_ratio && best.is_none_or(|b| score > b)
 }
 
 static MF_DEBT_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -2253,5 +2269,72 @@ mod tests {
              INEalpha,Alpha Ltd,ALPHA,ALPHA,,,\"NSE,BSE\",Small Cap,Banks,\r\n\
              INEzeta,Zeta Ltd,ZETA,ZETA,,,\"NSE,BSE\",Small Cap,Banks,\r\n"
         );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Case {
+        a: String,
+        b: String,
+    }
+
+    fn unpruned<'a>(
+        norm: &str,
+        names: &'a IndexMap<String, String>,
+        min_ratio: f64,
+    ) -> Option<&'a String> {
+        let mut best: Option<(f64, &String)> = None;
+        for (candidate, value) in names {
+            let r = seqmatch::ratio(norm, candidate);
+            if r > best.map_or(0.0, |(b, _)| b) {
+                best = Some((r, value));
+            }
+        }
+        best.filter(|(r, _)| *r >= min_ratio).map(|(_, v)| v)
+    }
+
+    #[test]
+    fn best_match_equals_unpruned_search() {
+        let text = include_str!("../../tests/fixtures/seqmatch/ratios.json");
+        let cases: Vec<Case> = serde_json::from_str(text).unwrap();
+        let mut names: IndexMap<String, String> = IndexMap::new();
+        for case in &cases {
+            for s in [&case.a, &case.b] {
+                if !names.contains_key(s) {
+                    let i = names.len();
+                    names.insert(s.clone(), format!("v{i}"));
+                }
+            }
+        }
+        for min_ratio in [FUZZY_MIN_RATIO, 0.5] {
+            for q in names.keys() {
+                assert_eq!(
+                    best_match(q, &names, min_ratio),
+                    unpruned(q, &names, min_ratio),
+                    "{q:?} at {min_ratio}"
+                );
+            }
+        }
+    }
+
+    fn tie_names() -> IndexMap<String, String> {
+        [("abce", "first"), ("abcf", "second")]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn best_match_keeps_first_on_tie() {
+        let names = tie_names();
+        assert_eq!(
+            best_match("abcd", &names, 0.5).map(String::as_str),
+            Some("first")
+        );
+    }
+
+    #[test]
+    fn best_match_below_threshold_is_none() {
+        let names = tie_names();
+        assert_eq!(best_match("abcd", &names, FUZZY_MIN_RATIO), None);
     }
 }
