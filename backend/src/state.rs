@@ -3,6 +3,7 @@ use std::sync::Arc;
 use sqlx::PgPool;
 
 use crate::config::Config;
+use crate::jobs::manager::JobManager;
 use crate::services::kite_client::KiteClient;
 use crate::services::kite_historical::CancelFlag;
 use crate::{db, proxy};
@@ -15,6 +16,8 @@ pub struct AppState {
     pub kite: KiteClient,
     /// Graceful cancel of the Kite price/index sync (stage 8's jobs set it).
     pub kite_cancel: CancelFlag,
+    /// The background job running for each kind.
+    pub jobs: JobManager,
 }
 
 impl AppState {
@@ -24,6 +27,7 @@ impl AppState {
             proxy_client: proxy::client()?,
             kite: KiteClient::new(&config.kite_base_url)?,
             kite_cancel: CancelFlag::default(),
+            jobs: JobManager::default(),
             config: Arc::new(config),
         })
     }

@@ -1,6 +1,7 @@
 //! Server-owned background jobs (`app/services/background_jobs.py` and `job_runners.py`).
 
 pub mod manager;
+pub mod runners;
 
 /// TRANSITIONAL (stages 8–15): job kinds that still run in the Python app. `POST /jobs` and
 /// `POST /jobs/{id}/cancel` for them are forwarded to Python, and the Rust startup sweep leaves
