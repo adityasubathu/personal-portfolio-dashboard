@@ -20,7 +20,7 @@ services:
     build:
       context: ./backend
       args:
-        CARGO_PROFILE: ${CARGO_PROFILE:-release}
+        CARGO_PROFILE: ${CARGO_PROFILE:-dist}
     init: true
     ports:
       - "8000:8000"

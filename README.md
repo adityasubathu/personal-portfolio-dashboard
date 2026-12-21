@@ -75,7 +75,7 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 DATABASE_URL=postgresql://portfolio:portfolio@localhost:5432/portfolio BIND_ADDR=127.0.0.1:8002 cargo run
 ```
 
-**Optimised build.** The `dist` profile (`backend/Cargo.toml`) inherits `release` and adds fat LTO, one codegen unit and stripped symbols: a smaller, faster binary for a much slower build. Build it on the host with `cargo build --profile dist` (binary at `target/dist/backend`), or in the container with `CARGO_PROFILE=dist docker compose up -d --build api`; without the variable the image uses the plain `release` profile.
+**Optimised build.** The `dist` profile (`backend/Cargo.toml`) inherits `release` and adds fat LTO, one codegen unit and stripped symbols: a smaller, faster binary for a much slower build. Build it on the host with `cargo build --profile dist` (binary at `target/dist/backend`). The Docker image uses it by default; `CARGO_PROFILE=release docker compose up -d --build api` builds with the plain `release` profile for quicker iteration.
 
 **Smoke test.** `backend/tests/smoke.rs` sends every GET route (all ids and financial years expanded, with the query strings the UI sends) to an in-process app on freshly reset demo data and expects 200 with valid JSON (CSV for the trade template, a `done` event for the Fetch OHLC stream, a redirect for the Kite callback). It is ignored by default because it migrates and resets the database it is given; it refuses any database that is neither empty nor demo-seeded. Run it against a throwaway PostgreSQL:
 ```bash

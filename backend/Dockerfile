@@ -7,7 +7,7 @@ COPY . .
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
-ARG CARGO_PROFILE=release
+ARG CARGO_PROFILE=dist
 COPY --from=planner /build/recipe.json recipe.json
 RUN cargo chef cook --profile ${CARGO_PROFILE} --recipe-path recipe.json
 COPY . .
