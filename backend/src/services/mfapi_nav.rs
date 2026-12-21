@@ -17,6 +17,7 @@ use sqlx::{PgConnection, PgPool};
 use tokio::sync::Semaphore;
 
 use crate::config::Config;
+use crate::db::Session;
 use crate::error::{AppError, AppResult};
 use crate::models::instrument::Instrument;
 use crate::num::{exact_decimal, py_float, to_f64};
@@ -112,25 +113,26 @@ const FUND_COLUMNS: &str = "instruments.id, instruments.isin, instruments.tradin
      instruments.updated_at";
 
 /// Every MF/ETF the user has ever traded or NAV-tracks (no `ORDER BY`, like Python).
-async fn traded_or_tracked_funds(pool: &PgPool) -> AppResult<Vec<Instrument>> {
+async fn traded_or_tracked_funds(conn: &mut PgConnection) -> AppResult<Vec<Instrument>> {
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {FUND_COLUMNS} FROM instruments \
          WHERE (instruments.id IN (SELECT DISTINCT trades.instrument_id FROM trades) \
          OR instruments.id IN (SELECT nav_tracked_instruments.instrument_id \
          FROM nav_tracked_instruments)) AND instruments.instrument_type IN ('MF', 'ETF')"
     )))
-    .fetch_all(pool)
+    .fetch_all(conn)
     .await?)
 }
 
 /// `resolve_scheme_codes`: stores AMFI's scheme code on every traded or tracked MF/ETF that has
-/// none and whose ISIN is in the feed. The feed is fetched only when some fund needs a code.
+/// none and whose ISIN is in the feed. The feed is fetched only when some fund needs a code; the
+/// session is committed only then, as Python's `db.commit()` is.
 pub async fn resolve_scheme_codes(
-    pool: &PgPool,
+    session: &mut Session,
     http: &reqwest::Client,
     amfi_url: &str,
 ) -> AppResult<Resolved> {
-    let funds = traded_or_tracked_funds(pool).await?;
+    let funds = traded_or_tracked_funds(session.conn()).await?;
     let needed: Vec<&Instrument> = funds
         .iter()
         .filter(|fund| non_empty(fund.amfi_scheme_code.as_deref()).is_none())
@@ -145,7 +147,6 @@ pub async fn resolve_scheme_codes(
     let navs = amfi_nav::fetch_navs(http, amfi_url).await?;
     let mut resolved = 0;
     let mut unresolved = Vec::new();
-    let mut tx = pool.begin().await?;
     for fund in needed {
         let code = non_empty(fund.isin.as_deref())
             .and_then(|isin| navs.get(isin))
@@ -166,11 +167,11 @@ pub async fn resolve_scheme_codes(
         .bind(fund.id)
         .bind(code)
         .bind(now_ist())
-        .execute(&mut *tx)
+        .execute(session.conn())
         .await?;
         resolved += 1;
     }
-    tx.commit().await?;
+    session.commit().await?;
     Ok(Resolved {
         resolved,
         already_had,
@@ -356,7 +357,7 @@ fn finapi_rows(payload: &Value) -> AppResult<Vec<NavRow>> {
 
 /// `date.fromisoformat` for its calendar forms `YYYY-MM-DD` and `YYYYMMDD` (the ISO week forms
 /// it also accepts are not parsed).
-fn py_date_fromisoformat(text: &str) -> Option<NaiveDate> {
+pub(crate) fn py_date_fromisoformat(text: &str) -> Option<NaiveDate> {
     let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
     let (year, month, day) = match text.len() {
         10 if text.as_bytes()[4] == b'-' && text.as_bytes()[7] == b'-' => {
@@ -519,8 +520,11 @@ pub async fn sync_nav_history(
     progress: &Progress,
 ) -> AppResult<NavHistorySync> {
     let http = amfi_nav::http_client()?;
-    let resolved = resolve_scheme_codes(pool, &http, &config.amfi_nav_url).await?;
-    let funds = traded_or_tracked_funds(pool).await?;
+    let resolved = {
+        let mut session = Session::begin(pool).await?;
+        resolve_scheme_codes(&mut session, &http, &config.amfi_nav_url).await?
+    };
+    let funds = traded_or_tracked_funds(&mut *pool.acquire().await?).await?;
     let holdings: HashMap<i32, FundHolding> = sqlx::query_as::<_, FundHolding>(
         "SELECT holdings.id, holdings.instrument_id, holdings.quantity, holdings.total_cost \
          FROM holdings WHERE holdings.instrument_id IS NOT NULL",

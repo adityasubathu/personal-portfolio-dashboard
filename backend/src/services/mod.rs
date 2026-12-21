@@ -15,6 +15,7 @@ pub mod market_sentiment;
 pub mod mfapi_nav;
 pub mod nav_history;
 pub mod portfolio;
+pub mod seqmatch;
 pub mod settings;
 pub mod trades;
 pub mod usdinr;

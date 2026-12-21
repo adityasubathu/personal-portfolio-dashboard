@@ -1,0 +1,862 @@
+[
+ {
+  "a": "tata elxsi",
+  "b": "tata elxsi",
+  "ratio": 1.0
+ },
+ {
+  "a": "tata elxsi",
+  "b": "tata steel",
+  "ratio": 0.7
+ },
+ {
+  "a": "tata elxsi",
+  "b": "tata chemicals",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "tata elxsi",
+  "b": "nmdc",
+  "ratio": 0.0
+ },
+ {
+  "a": "amber enterprises india",
+  "b": "amber enterprises india",
+  "ratio": 1.0
+ },
+ {
+  "a": "amber enterprises india",
+  "b": "spacenet enterprises india",
+  "ratio": 0.8163265306122449
+ },
+ {
+  "a": "amber enterprises india",
+  "b": "amba enterprises",
+  "ratio": 0.7692307692307693
+ },
+ {
+  "a": "amber enterprises india",
+  "b": "occl",
+  "ratio": 0.0
+ },
+ {
+  "a": "netflix inc",
+  "b": "nettlinx",
+  "ratio": 0.631578947368421
+ },
+ {
+  "a": "netflix inc",
+  "b": "nestle india",
+  "ratio": 0.6086956521739131
+ },
+ {
+  "a": "netflix inc",
+  "b": "netlink solutions",
+  "ratio": 0.5714285714285714
+ },
+ {
+  "a": "netflix inc",
+  "b": "suumaya",
+  "ratio": 0.0
+ },
+ {
+  "a": "pinduoduo inc-adr",
+  "b": "indosolar",
+  "ratio": 0.5384615384615384
+ },
+ {
+  "a": "pinduoduo inc-adr",
+  "b": "indo national",
+  "ratio": 0.5333333333333333
+ },
+ {
+  "a": "pinduoduo inc-adr",
+  "b": "indus finance",
+  "ratio": 0.5333333333333333
+ },
+ {
+  "a": "pinduoduo inc-adr",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "tata steel",
+  "b": "tata steel",
+  "ratio": 1.0
+ },
+ {
+  "a": "tata steel",
+  "b": "rakan steels",
+  "ratio": 0.7272727272727273
+ },
+ {
+  "a": "tata steel",
+  "b": "tata elxsi",
+  "ratio": 0.7
+ },
+ {
+  "a": "tata steel",
+  "b": "yogi",
+  "ratio": 0.0
+ },
+ {
+  "a": "adobe inc",
+  "b": "aye finance",
+  "ratio": 0.6
+ },
+ {
+  "a": "adobe inc",
+  "b": "trade wings",
+  "ratio": 0.6
+ },
+ {
+  "a": "adobe inc",
+  "b": "adroit infotech",
+  "ratio": 0.5833333333333334
+ },
+ {
+  "a": "adobe inc",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "eicher motors",
+  "b": "eicher motors",
+  "ratio": 1.0
+ },
+ {
+  "a": "eicher motors",
+  "b": "hero motocorp",
+  "ratio": 0.6923076923076923
+ },
+ {
+  "a": "eicher motors",
+  "b": "keto motors",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "eicher motors",
+  "b": "upl",
+  "ratio": 0.0
+ },
+ {
+  "a": "palantir technologies inc",
+  "b": "palred technologies",
+  "ratio": 0.7727272727272727
+ },
+ {
+  "a": "palantir technologies inc",
+  "b": "danlaw technologies india",
+  "ratio": 0.76
+ },
+ {
+  "a": "palantir technologies inc",
+  "b": "prabhat technologies",
+  "ratio": 0.7555555555555555
+ },
+ {
+  "a": "palantir technologies inc",
+  "b": "naga dhunseri group",
+  "ratio": 0.045454545454545456
+ },
+ {
+  "a": "power grid of india",
+  "b": "power grid of india",
+  "ratio": 1.0
+ },
+ {
+  "a": "power grid of india",
+  "b": "empower india",
+  "ratio": 0.6875
+ },
+ {
+  "a": "power grid of india",
+  "b": "dredging of india",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "power grid of india",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "icici lombard general insurance",
+  "b": "icici lombard general insurance",
+  "ratio": 1.0
+ },
+ {
+  "a": "icici lombard general insurance",
+  "b": "icici prudential life insurance",
+  "ratio": 0.7096774193548387
+ },
+ {
+  "a": "icici lombard general insurance",
+  "b": "go digit general insurance",
+  "ratio": 0.7017543859649122
+ },
+ {
+  "a": "icici lombard general insurance",
+  "b": "eskay k'n'it",
+  "ratio": 0.046511627906976744
+ },
+ {
+  "a": "computer age management services",
+  "b": "computer age management services",
+  "ratio": 1.0
+ },
+ {
+  "a": "computer age management services",
+  "b": "radiant cash management services",
+  "ratio": 0.6875
+ },
+ {
+  "a": "computer age management services",
+  "b": "avonmore capital & management services",
+  "ratio": 0.6857142857142857
+ },
+ {
+  "a": "computer age management services",
+  "b": "kddl",
+  "ratio": 0.0
+ },
+ {
+  "a": "ambuja cements",
+  "b": "ambuja cements",
+  "ratio": 1.0
+ },
+ {
+  "a": "ambuja cements",
+  "b": "sagar cements",
+  "ratio": 0.7407407407407407
+ },
+ {
+  "a": "ambuja cements",
+  "b": "bheema cements",
+  "ratio": 0.7142857142857143
+ },
+ {
+  "a": "ambuja cements",
+  "b": "yogi",
+  "ratio": 0.0
+ },
+ {
+  "a": "samvardhana motherson international",
+  "b": "samvardhana motherson international",
+  "ratio": 1.0
+ },
+ {
+  "a": "samvardhana motherson international",
+  "b": "scarnose international",
+  "ratio": 0.7017543859649122
+ },
+ {
+  "a": "samvardhana motherson international",
+  "b": "raghunath international",
+  "ratio": 0.6896551724137931
+ },
+ {
+  "a": "samvardhana motherson international",
+  "b": "gkw",
+  "ratio": 0.0
+ },
+ {
+  "a": "power finance",
+  "b": "power finance",
+  "ratio": 1.0
+ },
+ {
+  "a": "power finance",
+  "b": "npr finance",
+  "ratio": 0.8333333333333334
+ },
+ {
+  "a": "power finance",
+  "b": "prism finance",
+  "ratio": 0.7692307692307693
+ },
+ {
+  "a": "power finance",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "kalyan jewellers india",
+  "b": "kalyan jewellers india",
+  "ratio": 1.0
+ },
+ {
+  "a": "kalyan jewellers india",
+  "b": "atlas jewellery india",
+  "ratio": 0.8372093023255814
+ },
+ {
+  "a": "kalyan jewellers india",
+  "b": "khazanchi jewellers",
+  "ratio": 0.6829268292682927
+ },
+ {
+  "a": "kalyan jewellers india",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "autodesk inc com",
+  "b": "auto pins",
+  "ratio": 0.56
+ },
+ {
+  "a": "autodesk inc com",
+  "b": "matrimony com",
+  "ratio": 0.5517241379310345
+ },
+ {
+  "a": "autodesk inc com",
+  "b": "autoriders international",
+  "ratio": 0.55
+ },
+ {
+  "a": "autodesk inc com",
+  "b": "rlf",
+  "ratio": 0.0
+ },
+ {
+  "a": "hcl technologies",
+  "b": "hcl technologies",
+  "ratio": 1.0
+ },
+ {
+  "a": "hcl technologies",
+  "b": "acs technologies",
+  "ratio": 0.875
+ },
+ {
+  "a": "hcl technologies",
+  "b": "hiliks technologies",
+  "ratio": 0.8571428571428571
+ },
+ {
+  "a": "hcl technologies",
+  "b": "rap",
+  "ratio": 0.0
+ },
+ {
+  "a": "lumentum holdings inc",
+  "b": "iirm holdings india",
+  "ratio": 0.65
+ },
+ {
+  "a": "lumentum holdings inc",
+  "b": "arman holdings",
+  "ratio": 0.6285714285714286
+ },
+ {
+  "a": "lumentum holdings inc",
+  "b": "hem holdings and trading",
+  "ratio": 0.6222222222222222
+ },
+ {
+  "a": "lumentum holdings inc",
+  "b": "rap",
+  "ratio": 0.0
+ },
+ {
+  "a": "anand rathi wealth",
+  "b": "anand rathi wealth",
+  "ratio": 1.0
+ },
+ {
+  "a": "anand rathi wealth",
+  "b": "anlon healthcare",
+  "ratio": 0.5882352941176471
+ },
+ {
+  "a": "anand rathi wealth",
+  "b": "rajnandini metal",
+  "ratio": 0.5882352941176471
+ },
+ {
+  "a": "anand rathi wealth",
+  "b": "ssf",
+  "ratio": 0.0
+ },
+ {
+  "a": "nbcc",
+  "b": "nbcc",
+  "ratio": 1.0
+ },
+ {
+  "a": "nbcc",
+  "b": "ncc",
+  "ratio": 0.8571428571428571
+ },
+ {
+  "a": "nbcc",
+  "b": "nicco",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "nbcc",
+  "b": "zel jewellers",
+  "ratio": 0.0
+ },
+ {
+  "a": "cintas com",
+  "b": "cyient dlm",
+  "ratio": 0.6
+ },
+ {
+  "a": "cintas com",
+  "b": "insilco",
+  "ratio": 0.5882352941176471
+ },
+ {
+  "a": "cintas com",
+  "b": "aci infocom",
+  "ratio": 0.5714285714285714
+ },
+ {
+  "a": "cintas com",
+  "b": "upl",
+  "ratio": 0.0
+ },
+ {
+  "a": "union bank of india",
+  "b": "union bank of india",
+  "ratio": 1.0
+ },
+ {
+  "a": "union bank of india",
+  "b": "bank of india",
+  "ratio": 0.8125
+ },
+ {
+  "a": "union bank of india",
+  "b": "central bank of india",
+  "ratio": 0.75
+ },
+ {
+  "a": "union bank of india",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "lic housing finance",
+  "b": "lic housing finance",
+  "ratio": 1.0
+ },
+ {
+  "a": "lic housing finance",
+  "b": "gic housing finance",
+  "ratio": 0.9473684210526315
+ },
+ {
+  "a": "lic housing finance",
+  "b": "pnb housing finance",
+  "ratio": 0.8421052631578947
+ },
+ {
+  "a": "lic housing finance",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "max financial services",
+  "b": "max financial services",
+  "ratio": 1.0
+ },
+ {
+  "a": "max financial services",
+  "b": "mas financial services",
+  "ratio": 0.9545454545454546
+ },
+ {
+  "a": "max financial services",
+  "b": "arman financial services",
+  "ratio": 0.9130434782608695
+ },
+ {
+  "a": "max financial services",
+  "b": "jojo",
+  "ratio": 0.0
+ },
+ {
+  "a": "idfc first bank",
+  "b": "idfc first bank",
+  "ratio": 1.0
+ },
+ {
+  "a": "idfc first bank",
+  "b": "hdfc bank",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "idfc first bank",
+  "b": "idbi bank",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "idfc first bank",
+  "b": "upl",
+  "ratio": 0.0
+ },
+ {
+  "a": "hindustan petroleum",
+  "b": "hindustan petroleum",
+  "ratio": 1.0
+ },
+ {
+  "a": "hindustan petroleum",
+  "b": "hindustan copper",
+  "ratio": 0.7428571428571429
+ },
+ {
+  "a": "hindustan petroleum",
+  "b": "interlink petroleum",
+  "ratio": 0.7368421052631579
+ },
+ {
+  "a": "hindustan petroleum",
+  "b": "gkw",
+  "ratio": 0.0
+ },
+ {
+  "a": "p i industries",
+  "b": "pi industries",
+  "ratio": 0.9629629629629629
+ },
+ {
+  "a": "p i industries",
+  "b": "prima industries",
+  "ratio": 0.8666666666666667
+ },
+ {
+  "a": "p i industries",
+  "b": "prime industries",
+  "ratio": 0.8666666666666667
+ },
+ {
+  "a": "p i industries",
+  "b": "occl",
+  "ratio": 0.0
+ },
+ {
+  "a": "crompton greaves consumer electricals",
+  "b": "crompton greaves consumer electricals",
+  "ratio": 1.0
+ },
+ {
+  "a": "crompton greaves consumer electricals",
+  "b": "bharat heavy electricals",
+  "ratio": 0.5901639344262295
+ },
+ {
+  "a": "crompton greaves consumer electricals",
+  "b": "wonder electricals",
+  "ratio": 0.5818181818181818
+ },
+ {
+  "a": "crompton greaves consumer electricals",
+  "b": "dodla dairy",
+  "ratio": 0.041666666666666664
+ },
+ {
+  "a": "inox wind",
+  "b": "inox wind",
+  "ratio": 1.0
+ },
+ {
+  "a": "inox wind",
+  "b": "inox india",
+  "ratio": 0.8421052631578947
+ },
+ {
+  "a": "inox wind",
+  "b": "uno minda",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "inox wind",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "lupin",
+  "b": "lupin",
+  "ratio": 1.0
+ },
+ {
+  "a": "lupin",
+  "b": "linc",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "lupin",
+  "b": "cupid",
+  "ratio": 0.6
+ },
+ {
+  "a": "lupin",
+  "b": "yash chemex",
+  "ratio": 0.0
+ },
+ {
+  "a": "cg power and industrial solutions",
+  "b": "cg power and industrial solutions",
+  "ratio": 1.0
+ },
+ {
+  "a": "cg power and industrial solutions",
+  "b": "emergent industrial solutions",
+  "ratio": 0.7741935483870968
+ },
+ {
+  "a": "cg power and industrial solutions",
+  "b": "raw edge industrial solutions",
+  "ratio": 0.7419354838709677
+ },
+ {
+  "a": "cg power and industrial solutions",
+  "b": "genpharmasec",
+  "ratio": 0.044444444444444446
+ },
+ {
+  "a": "godfrey phillips india",
+  "b": "godfrey phillips india",
+  "ratio": 1.0
+ },
+ {
+  "a": "godfrey phillips india",
+  "b": "agro phos india",
+  "ratio": 0.6486486486486487
+ },
+ {
+  "a": "godfrey phillips india",
+  "b": "rallis india",
+  "ratio": 0.6470588235294118
+ },
+ {
+  "a": "godfrey phillips india",
+  "b": "vtm",
+  "ratio": 0.0
+ },
+ {
+  "a": "nxp semiconductors n v",
+  "b": "rrp semiconductor",
+  "ratio": 0.7692307692307693
+ },
+ {
+  "a": "nxp semiconductors n v",
+  "b": "spel semiconductor",
+  "ratio": 0.75
+ },
+ {
+  "a": "nxp semiconductors n v",
+  "b": "dynemic products",
+  "ratio": 0.5789473684210527
+ },
+ {
+  "a": "nxp semiconductors n v",
+  "b": "kaya",
+  "ratio": 0.0
+ },
+ {
+  "a": "vodafone idea",
+  "b": "vodafone idea",
+  "ratio": 1.0
+ },
+ {
+  "a": "vodafone idea",
+  "b": "arfin india",
+  "ratio": 0.5833333333333334
+ },
+ {
+  "a": "vodafone idea",
+  "b": "capfin india",
+  "ratio": 0.56
+ },
+ {
+  "a": "vodafone idea",
+  "b": "upl",
+  "ratio": 0.0
+ },
+ {
+  "a": "marriott international -cl a",
+  "b": "amit international",
+  "ratio": 0.7391304347826086
+ },
+ {
+  "a": "marriott international -cl a",
+  "b": "aris international",
+  "ratio": 0.7391304347826086
+ },
+ {
+  "a": "marriott international -cl a",
+  "b": "priti international",
+  "ratio": 0.723404255319149
+ },
+ {
+  "a": "marriott international -cl a",
+  "b": "ssf",
+  "ratio": 0.0
+ },
+ {
+  "a": "tesla inc",
+  "b": "esab india",
+  "ratio": 0.631578947368421
+ },
+ {
+  "a": "tesla inc",
+  "b": "linc",
+  "ratio": 0.6153846153846154
+ },
+ {
+  "a": "tesla inc",
+  "b": "csl finance",
+  "ratio": 0.6
+ },
+ {
+  "a": "tesla inc",
+  "b": "mrf",
+  "ratio": 0.0
+ },
+ {
+  "a": "adani enterprises",
+  "b": "adani enterprises",
+  "ratio": 1.0
+ },
+ {
+  "a": "adani enterprises",
+  "b": "yaan enterprises",
+  "ratio": 0.9090909090909091
+ },
+ {
+  "a": "adani enterprises",
+  "b": "abans enterprises",
+  "ratio": 0.8823529411764706
+ },
+ {
+  "a": "adani enterprises",
+  "b": "occl",
+  "ratio": 0.0
+ },
+ {
+  "a": "glenmark pharmaceuticals",
+  "b": "glenmark pharmaceuticals",
+  "ratio": 1.0
+ },
+ {
+  "a": "glenmark pharmaceuticals",
+  "b": "ganga pharmaceuticals",
+  "ratio": 0.8444444444444444
+ },
+ {
+  "a": "glenmark pharmaceuticals",
+  "b": "jenburkt pharmaceuticals",
+  "ratio": 0.8333333333333334
+ },
+ {
+  "a": "glenmark pharmaceuticals",
+  "b": "jojo",
+  "ratio": 0.0
+ },
+ {
+  "a": "divi's laboratories",
+  "b": "divi's laboratories",
+  "ratio": 1.0
+ },
+ {
+  "a": "divi's laboratories",
+  "b": "advik laboratories",
+  "ratio": 0.8648648648648649
+ },
+ {
+  "a": "divi's laboratories",
+  "b": "zim laboratories",
+  "ratio": 0.8
+ },
+ {
+  "a": "divi's laboratories",
+  "b": "nhpc",
+  "ratio": 0.0
+ },
+ {
+  "a": "solar industries india",
+  "b": "solar industries india",
+  "ratio": 1.0
+ },
+ {
+  "a": "solar industries india",
+  "b": "groarc industries india",
+  "ratio": 0.8888888888888888
+ },
+ {
+  "a": "solar industries india",
+  "b": "sabrimala industries india",
+  "ratio": 0.8333333333333334
+ },
+ {
+  "a": "solar industries india",
+  "b": "jmg",
+  "ratio": 0.0
+ },
+ {
+  "a": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+  "b": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijzzzzaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaab",
+  "ratio": 0.48582995951417
+ },
+ {
+  "a": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijzzzzaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaabaaaaaaaaab",
+  "b": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+  "ratio": 0.48582995951417
+ },
+ {
+  "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy",
+  "b": "yxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "ratio": 0.005
+ },
+ {
+  "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "b": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+  "ratio": 0.48
+ },
+ {
+  "a": "",
+  "b": "",
+  "ratio": 1.0
+ },
+ {
+  "a": "abc",
+  "b": "",
+  "ratio": 0.0
+ },
+ {
+  "a": "",
+  "b": "abc",
+  "ratio": 0.0
+ },
+ {
+  "a": "aaaa",
+  "b": "aa",
+  "ratio": 0.6666666666666666
+ },
+ {
+  "a": "abab",
+  "b": "baba",
+  "ratio": 0.75
+ },
+ {
+  "a": "dixon technologies",
+  "b": "dixon technologies india",
+  "ratio": 0.8571428571428571
+ },
+ {
+  "a": "société générale",
+  "b": "societe generale",
+  "ratio": 0.75
+ },
+ {
+  "a": "tata consultancy services",
+  "b": "tata consultancy services",
+  "ratio": 1.0
+ }
+]

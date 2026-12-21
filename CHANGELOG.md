@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21-14-06-06 — Rust backend stage 10: MF disclosure ingest
+- The Rust backend has Python-compatible JSON helpers, difflib's SequenceMatcher ratio and a session that commits where Python does. (2026-12-21-14-06-06)
+
 ## 2026-12-21-10-49-28 — Rust backend stage 9: MF NAV sync
 - The Kite job replay no longer goes stale the day after its recording: it checks that XIRR was recomputed, not the day's value. (2026-12-21-10-49-28)
 - The Rust backend parses AMFI's daily NAV feed and can price MF holdings and store ETF NAVs from it; the AMFI, mfapi.in and finapi URLs can be overridden for tests. (2026-12-21-10-49-49)

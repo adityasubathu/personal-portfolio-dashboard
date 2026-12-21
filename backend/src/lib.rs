@@ -16,6 +16,7 @@ pub mod num;
 pub mod progress;
 pub mod proxy;
 pub mod pycsv;
+pub mod pyjson;
 pub mod routes;
 pub mod schemas;
 pub mod services;
