@@ -1624,8 +1624,8 @@ const BACKGROUND_JOB_READ: Table = Table {
 };
 
 /// Stage 8: one job row per status and kind, at fixed ids. None of them is running in either
-/// process, so a cancel is a 409 on both sides (forwarded to Python for the MF kinds). 900005 was
-/// read an hour ago (kept); 900006 was read in 2020 (purged by `GET /jobs`).
+/// process, so a cancel is a 409 on both sides. 900005 was read an hour ago (kept); 900006 was
+/// read in 2020 (purged by `GET /jobs`).
 const JOB_ROWS: &[&str] = &[
     "INSERT INTO background_job (id, kind, status, params, logs, summary, result, error, started_at, finished_at, read_at) VALUES \
      (900001, 'kite_price_history', 'done', '{}', '[\"Resolving instrument tokens…\", \"Syncing 2 instrument(s)…\", \"[1/2] RELIANCE — +4 row(s) (latest: 2026-07-06)\", \"Recomputing XIRR…\"]', \
@@ -1710,7 +1710,7 @@ fn stage8_write_cases() -> Vec<WriteCase> {
             "/api/v1/jobs/900004/cancel",
         ),
         job_case(
-            "job cancel, MF disclosures job (forwarded)",
+            "job cancel, MF disclosures job finished",
             M::POST,
             "/api/v1/jobs/900005/cancel",
         ),
@@ -2482,9 +2482,10 @@ impl KiteReplay {
     }
 
     /// Starts a wiremock server serving the scenario's `upstream` responses (first listed wins;
-    /// optional `query_i` / `query_from` / `query_start_date` matchers, `no_query` (a query key
-    /// that must be absent), optional `delay_ms` before answering, optional `location` header),
-    /// resets the demo data and runs `setup_sql`.
+    /// optional `query_i` / `query_from` / `query_start_date` matchers, `query` (every pair must
+    /// match), `no_query` (a query key that must be absent), optional `delay_ms` before
+    /// answering, optional `location` header), resets the demo data, runs `setup_sql` and fills
+    /// the breakdown directory with the scenario's `breakdown` files (target name -> fixture).
     async fn start(&self, scenario: &Value) -> wiremock::MockServer {
         use wiremock::matchers::{method, path, query_param, query_param_is_missing};
         use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -2532,6 +2533,11 @@ impl KiteReplay {
             if let Some(key) = up["no_query"].as_str() {
                 mock = mock.and(query_param_is_missing(key));
             }
+            if let Some(pairs) = up["query"].as_object() {
+                for (key, value) in pairs {
+                    mock = mock.and(query_param(key.as_str(), value.as_str().unwrap()));
+                }
+            }
             mock.respond_with(response)
                 .with_priority(i as u8 + 1)
                 .mount(&server)
@@ -2545,6 +2551,16 @@ impl KiteReplay {
                 .await
                 .unwrap_or_else(|err| panic!("{name}: setup SQL failed: {err}"));
         }
+        if let Some(files) = scenario["breakdown"].as_object() {
+            let dir = breakdown_dir();
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            for (target, source) in files {
+                let source = format!("{}/{}", self.fixtures, source.as_str().unwrap());
+                std::fs::copy(&source, dir.join(target))
+                    .unwrap_or_else(|err| panic!("{name}: {source}: {err}"));
+            }
+        }
         server
     }
 
@@ -2556,6 +2572,10 @@ impl KiteReplay {
         config.amfi_nav_url = format!("{base}/spages/NAVAll.txt");
         config.mfapi_base_url = format!("{base}/mf");
         config.finapi_base_url = format!("{base}/api/mf");
+        config.openfin_base_url = format!("{base}/api/v1");
+        config.nse_equity_master_url = format!("{base}/content/equities/EQUITY_L.csv");
+        config.nse_quote_url = format!("{base}/api/NextApi/apiClient/GetQuoteApi");
+        config.mf_breakdown_dir = breakdown_dir().to_string_lossy().into_owned();
         let state = backend::state::AppState::new(config).unwrap();
         format!("http://{}", common::spawn(backend::app(state)).await)
     }
@@ -2601,6 +2621,11 @@ impl KiteReplay {
         reset_demo(&self.client, &self.target.python).await;
         assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
     }
+}
+
+/// The breakdown directory (`MF_BREAKDOWN_DIR`) of the in-process Rust app in the replays.
+fn breakdown_dir() -> std::path::PathBuf {
+    std::env::temp_dir().join("parity-mf-breakdown")
 }
 
 /// The normalisation `gen_kite_history_expected.py` applies: the mock's base URL (if any)
@@ -2843,6 +2868,10 @@ async fn replay_jobs(replay: KiteReplay, canonical: fn(&mut Value)) {
         strip_keys(&mut post, &post_keys);
         strip_keys(&mut job, &keys);
         let mut got = serde_json::json!({"post": post, "reposts": reposts, "job": job});
+        if scenario.get("breakdown").is_some() {
+            let master = std::fs::read_to_string(breakdown_dir().join("company_master.csv")).ok();
+            got["master_csv"] = serde_json::json!(master);
+        }
         normalize_recorded(&mut got, Some(&base));
         canonical(&mut got["job"]);
 
@@ -2855,6 +2884,104 @@ async fn replay_jobs(replay: KiteReplay, canonical: fn(&mut Value)) {
         failures.extend(report(name, &diffs));
     }
     replay.finish(failures).await;
+}
+
+/// Stage 10: the `mf_disclosures` job (AMFI workbook, OpenFin ingest, disclosure books, NSE
+/// classification) replayed like the Kite jobs against
+/// `tests/fixtures/mf_disclosures/expected.json`, which `gen_mf_disclosures_expected.py` (stage 10
+/// subplan fixtures) recorded from Python's job manager with AMFI, OpenFin and NSE mocked. Each
+/// scenario's breakdown directory and the `company_master.csv` it ends with are compared too.
+#[tokio::test]
+#[ignore]
+async fn write_parity_mf_disclosure_jobs() {
+    replay_jobs(
+        KiteReplay::load_dir("mf_disclosures", "").await,
+        canonical_disclosure_order,
+    )
+    .await;
+}
+
+/// The ingest walks the held funds in heap order (no `ORDER BY` in `ingest_from_openfin` and
+/// `sync_disclosure_books`), so neither backend fixes the order of its per-fund lines or of the
+/// lists built from them. Compares them as sets: each `[i/n] fund (as of …)` line loses its `i`
+/// and, with the `  → N rows…` line that follows it, is sorted as one block; each run of
+/// `Disclosure history: …` lines is sorted; `unmatched_equities`, `errors` and `funds` of the
+/// ingest and `errors` of the books are sorted. A stale workbook's age (`is N days old`) changes
+/// daily and becomes `is ? days old`. The NSE step names an unresolved ISIN after the first row
+/// `SELECT DISTINCT isin, name FROM mf_scheme_breakdown` returns, and that order follows the
+/// table's physical row order (Python inserts an arbitrage fund's rows in set order), so
+/// `unresolved_isins` is compared by ISIN only.
+fn canonical_disclosure_order(record: &mut Value) {
+    static FUND: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"^\[\d+/(\d+)\] ").unwrap());
+    static AGE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"is \d+ days old").unwrap());
+    fn age(value: &mut Value) {
+        match value {
+            Value::String(s) => *s = AGE.replace_all(s, "is ? days old").into_owned(),
+            Value::Array(items) => items.iter_mut().for_each(age),
+            Value::Object(map) => map.values_mut().for_each(age),
+            _ => {}
+        }
+    }
+    age(record);
+    if let Some(logs) = record.get_mut("logs").and_then(Value::as_array_mut) {
+        let lines: Vec<String> = logs
+            .iter()
+            .map(|l| l.as_str().unwrap_or_default().to_string())
+            .collect();
+        let mut out: Vec<Value> = Vec::new();
+        let mut i = 0;
+        while i < lines.len() {
+            if FUND.is_match(&lines[i]) {
+                let mut blocks: Vec<String> = Vec::new();
+                while i < lines.len() && FUND.is_match(&lines[i]) {
+                    let mut block = FUND.replace(&lines[i], "[?/$1] ").into_owned();
+                    i += 1;
+                    if i < lines.len()
+                        && lines[i].starts_with("  → ")
+                        && !lines[i].contains(": synthesized ")
+                    {
+                        block.push('\n');
+                        block.push_str(&lines[i]);
+                        i += 1;
+                    }
+                    blocks.push(block);
+                }
+                blocks.sort();
+                out.extend(blocks.into_iter().map(Value::String));
+            } else if lines[i].starts_with("Disclosure history: ") {
+                let mut run = Vec::new();
+                while i < lines.len() && lines[i].starts_with("Disclosure history: ") {
+                    run.push(lines[i].clone());
+                    i += 1;
+                }
+                run.sort();
+                out.extend(run.into_iter().map(Value::String));
+            } else {
+                out.push(Value::String(lines[i].clone()));
+                i += 1;
+            }
+        }
+        *logs = out;
+    }
+    if let Some(Value::Array(items)) = record.pointer_mut("/result/nse/unresolved_isins") {
+        for item in items {
+            if let Some(map) = item.as_object_mut() {
+                map.remove("name");
+            }
+        }
+    }
+    for pointer in [
+        "/result/ingest/unmatched_equities",
+        "/result/ingest/errors",
+        "/result/ingest/funds",
+        "/result/books/errors",
+    ] {
+        if let Some(Value::Array(items)) = record.pointer_mut(pointer) {
+            items.sort_by_cached_key(Value::to_string);
+        }
+    }
 }
 
 /// The MF NAV sync walks its funds in heap order (`app/services/mfapi_nav.py` queries the

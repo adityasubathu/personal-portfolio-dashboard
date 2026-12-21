@@ -1,0 +1,2470 @@
+{
+ "tables": {
+  "amfi_market_cap": {
+   "sql": "amfi_market_cap",
+   "ignore": [
+    "id",
+    "updated_at"
+   ]
+  },
+  "mf_scheme_breakdown": {
+   "sql": "mf_scheme_breakdown",
+   "ignore": [
+    "id",
+    "updated_at"
+   ]
+  },
+  "mf_disclosure_book": {
+   "sql": "(SELECT scheme_isin, amfi_code, amfi_category, as_of, meta, md5(holdings::text) AS holdings_md5, jsonb_typeof(holdings) AS holdings_type FROM mf_disclosure_book)",
+   "ignore": []
+  },
+  "nse_industry_classification": {
+   "sql": "nse_industry_classification",
+   "ignore": [
+    "first_seen_at",
+    "updated_at"
+   ]
+  },
+  "equity_sector_override": {
+   "sql": "equity_sector_override",
+   "ignore": [
+    "id",
+    "updated_at"
+   ]
+  },
+  "equity_category_override": {
+   "sql": "equity_category_override",
+   "ignore": [
+    "id",
+    "updated_at"
+   ]
+  },
+  "last_check": {
+   "sql": "(SELECT key, value_json::jsonb - 'checked_at' AS value FROM app_config WHERE key = 'mf_breakdown_last_check')",
+   "ignore": []
+  },
+  "fund_codes": {
+   "sql": "(SELECT isin, tradingsymbol, amfi_scheme_code FROM instruments WHERE instrument_type IN ('MF', 'ETF'))",
+   "ignore": []
+  }
+ },
+ "scenarios": [
+  {
+   "name": "full run",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, amfi_scheme_code, created_at, updated_at) VALUES ('INF879O01027', 'PPFAS-FLEXI', 'BSE', 'MF', 'Parag Parikh Flexi Cap Fund', NULL, now(), now()), ('INF174K01LC6', NULL, 'BSE', 'MF', 'Kotak Arbitrage Fund - Direct Growth', NULL, now(), now()), ('INF204KB14I2', 'NIFTYBEES', 'NSE', 'ETF', 'Nippon India ETF Nifty 50 BeES', NULL, now(), now()), ('INF0R8F01042', 'GOLDCASE', 'NSE', 'ETF', 'Zerodha Gold ETF', NULL, now(), now()), ('INF000Z01001', 'SYNNOHOLD', 'BSE', 'MF', 'Synthetic No Holdings Fund', '900001', now(), now()), ('INF000Z01002', 'SYNSERVED', 'BSE', 'MF', 'Synthetic Served Other Date Fund', '900002', now(), now()), ('INF000Z01003', 'SYNUSD', 'BSE', 'MF', 'Synthetic USD Fund', '900003', now(), now()), ('INF000Z01004', 'SYNEDGE', 'BSE', 'MF', 'Synthetic Edge Fund', NULL, now(), now()), ('INF000Z01005', NULL, 'BSE', 'MF', NULL, '900005', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source, created_at) SELECT id, '2026-01-05', 'BUY', 1, 100, 0, 'MF', now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005') ORDER BY id",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, updated_at) SELECT id, 1, 100, 100, now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005', 'INF204KB17I5', 'INF109KC1Y56') ORDER BY id",
+    "INSERT INTO mf_scheme_breakdown (scheme_isin, name, holding_type, holdings_pct, category, as_of, updated_at) VALUES ('INF000Z01001', 'Old Row', 'Equity', 100, 'Large Cap', '2026-01-31', now())",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, holdings, fetched_at) VALUES ('INF000Z01005', '900005', 'Open Ended Schemes ( Equity Scheme - ELSS )', '2026-08-31', '{\"as_of\": \"2026-08-31\"}', '[{\"holding_type\": \"equity\", \"instrument\": \"DLF Limited\", \"isin\": \"INE271C01023\"}]', now()), ('INF000Z09999', '999999', NULL, '2026-11-30', '{}', '[]', now())",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, industry, basic_industry, updated_at) VALUES ('reliance industries', 'Reliance Industries Ltd', NULL, 'Manual Energy', 'Manual Refineries', NULL, now()), ('empty override', 'Empty Override Ltd', NULL, '', NULL, NULL, now()), ('zzz unknown widgets', 'ZZZ Unknown Widgets Ltd', 'Manual Macro', 'Manual Sector', NULL, NULL, now())",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) VALUES ('unknown holdings', 'Unknown Holdings Ltd', 'Small Cap', now())",
+    "ANALYZE instruments, holdings, trades, mf_scheme_breakdown"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx",
+    "company_master.csv": "company_master_aliases.csv"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "latin-1 company master, no NSE quotes",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, amfi_scheme_code, created_at, updated_at) VALUES ('INF879O01027', 'PPFAS-FLEXI', 'BSE', 'MF', 'Parag Parikh Flexi Cap Fund', NULL, now(), now()), ('INF174K01LC6', NULL, 'BSE', 'MF', 'Kotak Arbitrage Fund - Direct Growth', NULL, now(), now()), ('INF204KB14I2', 'NIFTYBEES', 'NSE', 'ETF', 'Nippon India ETF Nifty 50 BeES', NULL, now(), now()), ('INF0R8F01042', 'GOLDCASE', 'NSE', 'ETF', 'Zerodha Gold ETF', NULL, now(), now()), ('INF000Z01001', 'SYNNOHOLD', 'BSE', 'MF', 'Synthetic No Holdings Fund', '900001', now(), now()), ('INF000Z01002', 'SYNSERVED', 'BSE', 'MF', 'Synthetic Served Other Date Fund', '900002', now(), now()), ('INF000Z01003', 'SYNUSD', 'BSE', 'MF', 'Synthetic USD Fund', '900003', now(), now()), ('INF000Z01004', 'SYNEDGE', 'BSE', 'MF', 'Synthetic Edge Fund', NULL, now(), now()), ('INF000Z01005', NULL, 'BSE', 'MF', NULL, '900005', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source, created_at) SELECT id, '2026-01-05', 'BUY', 1, 100, 0, 'MF', now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005') ORDER BY id",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, updated_at) SELECT id, 1, 100, 100, now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005', 'INF204KB17I5', 'INF109KC1Y56') ORDER BY id",
+    "INSERT INTO mf_scheme_breakdown (scheme_isin, name, holding_type, holdings_pct, category, as_of, updated_at) VALUES ('INF000Z01001', 'Old Row', 'Equity', 100, 'Large Cap', '2026-01-31', now())",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, holdings, fetched_at) VALUES ('INF000Z01005', '900005', 'Open Ended Schemes ( Equity Scheme - ELSS )', '2026-08-31', '{\"as_of\": \"2026-08-31\"}', '[{\"holding_type\": \"equity\", \"instrument\": \"DLF Limited\", \"isin\": \"INE271C01023\"}]', now()), ('INF000Z09999', '999999', NULL, '2026-11-30', '{}', '[]', now())",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, industry, basic_industry, updated_at) VALUES ('reliance industries', 'Reliance Industries Ltd', NULL, 'Manual Energy', 'Manual Refineries', NULL, now()), ('empty override', 'Empty Override Ltd', NULL, '', NULL, NULL, now()), ('zzz unknown widgets', 'ZZZ Unknown Widgets Ltd', 'Manual Macro', 'Manual Sector', NULL, NULL, now())",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) VALUES ('unknown holdings', 'Unknown Holdings Ltd', 'Small Cap', now())",
+    "ANALYZE instruments, holdings, trades, mf_scheme_breakdown"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx",
+    "company_master.csv": "company_master_latin1.csv"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "already current",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "UPDATE mf_scheme_breakdown SET as_of = '2026-11-30' WHERE scheme_isin = 'INF247L01AP3'",
+    "UPDATE instruments SET amfi_scheme_code = '114984' WHERE isin = 'INF247L01AP3'"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "already current, no filings",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "UPDATE mf_scheme_breakdown SET as_of = '2026-12-31' WHERE scheme_isin = 'INF247L01AP3'"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "no workbook",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, amfi_scheme_code, created_at, updated_at) VALUES ('INF879O01027', 'PPFAS-FLEXI', 'BSE', 'MF', 'Parag Parikh Flexi Cap Fund', NULL, now(), now()), ('INF174K01LC6', NULL, 'BSE', 'MF', 'Kotak Arbitrage Fund - Direct Growth', NULL, now(), now()), ('INF204KB14I2', 'NIFTYBEES', 'NSE', 'ETF', 'Nippon India ETF Nifty 50 BeES', NULL, now(), now()), ('INF0R8F01042', 'GOLDCASE', 'NSE', 'ETF', 'Zerodha Gold ETF', NULL, now(), now()), ('INF000Z01001', 'SYNNOHOLD', 'BSE', 'MF', 'Synthetic No Holdings Fund', '900001', now(), now()), ('INF000Z01002', 'SYNSERVED', 'BSE', 'MF', 'Synthetic Served Other Date Fund', '900002', now(), now()), ('INF000Z01003', 'SYNUSD', 'BSE', 'MF', 'Synthetic USD Fund', '900003', now(), now()), ('INF000Z01004', 'SYNEDGE', 'BSE', 'MF', 'Synthetic Edge Fund', NULL, now(), now()), ('INF000Z01005', NULL, 'BSE', 'MF', NULL, '900005', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source, created_at) SELECT id, '2026-01-05', 'BUY', 1, 100, 0, 'MF', now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005') ORDER BY id",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, updated_at) SELECT id, 1, 100, 100, now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005', 'INF204KB17I5', 'INF109KC1Y56') ORDER BY id",
+    "INSERT INTO mf_scheme_breakdown (scheme_isin, name, holding_type, holdings_pct, category, as_of, updated_at) VALUES ('INF000Z01001', 'Old Row', 'Equity', 100, 'Large Cap', '2026-01-31', now())",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, holdings, fetched_at) VALUES ('INF000Z01005', '900005', 'Open Ended Schemes ( Equity Scheme - ELSS )', '2026-08-31', '{\"as_of\": \"2026-08-31\"}', '[{\"holding_type\": \"equity\", \"instrument\": \"DLF Limited\", \"isin\": \"INE271C01023\"}]', now()), ('INF000Z09999', '999999', NULL, '2026-11-30', '{}', '[]', now())",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, industry, basic_industry, updated_at) VALUES ('reliance industries', 'Reliance Industries Ltd', NULL, 'Manual Energy', 'Manual Refineries', NULL, now()), ('empty override', 'Empty Override Ltd', NULL, '', NULL, NULL, now()), ('zzz unknown widgets', 'ZZZ Unknown Widgets Ltd', 'Manual Macro', 'Manual Sector', NULL, NULL, now())",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) VALUES ('unknown holdings', 'Unknown Holdings Ltd', 'Small Cap', now())",
+    "ANALYZE instruments, holdings, trades, mf_scheme_breakdown"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {},
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "stale workbook",
+   "kind": "mf_disclosures",
+   "setup_sql": [],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization15Jan2020.xlsx": "amfi_small.xlsx",
+    "AverageMarketCapitalizationJunk.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "impossible workbook date",
+   "kind": "mf_disclosures",
+   "setup_sql": [],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization31Feb2026.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "catalog down",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, amfi_scheme_code, created_at, updated_at) VALUES ('INF879O01027', 'PPFAS-FLEXI', 'BSE', 'MF', 'Parag Parikh Flexi Cap Fund', NULL, now(), now()), ('INF174K01LC6', NULL, 'BSE', 'MF', 'Kotak Arbitrage Fund - Direct Growth', NULL, now(), now()), ('INF204KB14I2', 'NIFTYBEES', 'NSE', 'ETF', 'Nippon India ETF Nifty 50 BeES', NULL, now(), now()), ('INF0R8F01042', 'GOLDCASE', 'NSE', 'ETF', 'Zerodha Gold ETF', NULL, now(), now()), ('INF000Z01001', 'SYNNOHOLD', 'BSE', 'MF', 'Synthetic No Holdings Fund', '900001', now(), now()), ('INF000Z01002', 'SYNSERVED', 'BSE', 'MF', 'Synthetic Served Other Date Fund', '900002', now(), now()), ('INF000Z01003', 'SYNUSD', 'BSE', 'MF', 'Synthetic USD Fund', '900003', now(), now()), ('INF000Z01004', 'SYNEDGE', 'BSE', 'MF', 'Synthetic Edge Fund', NULL, now(), now()), ('INF000Z01005', NULL, 'BSE', 'MF', NULL, '900005', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source, created_at) SELECT id, '2026-01-05', 'BUY', 1, 100, 0, 'MF', now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005') ORDER BY id",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, updated_at) SELECT id, 1, 100, 100, now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005', 'INF204KB17I5', 'INF109KC1Y56') ORDER BY id",
+    "INSERT INTO mf_scheme_breakdown (scheme_isin, name, holding_type, holdings_pct, category, as_of, updated_at) VALUES ('INF000Z01001', 'Old Row', 'Equity', 100, 'Large Cap', '2026-01-31', now())",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, holdings, fetched_at) VALUES ('INF000Z01005', '900005', 'Open Ended Schemes ( Equity Scheme - ELSS )', '2026-08-31', '{\"as_of\": \"2026-08-31\"}', '[{\"holding_type\": \"equity\", \"instrument\": \"DLF Limited\", \"isin\": \"INE271C01023\"}]', now()), ('INF000Z09999', '999999', NULL, '2026-11-30', '{}', '[]', now())",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, industry, basic_industry, updated_at) VALUES ('reliance industries', 'Reliance Industries Ltd', NULL, 'Manual Energy', 'Manual Refineries', NULL, now()), ('empty override', 'Empty Override Ltd', NULL, '', NULL, NULL, now()), ('zzz unknown widgets', 'ZZZ Unknown Widgets Ltd', 'Manual Macro', 'Manual Sector', NULL, NULL, now())",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) VALUES ('unknown holdings', 'Unknown Holdings Ltd', 'Small Cap', now())",
+    "ANALYZE instruments, holdings, trades, mf_scheme_breakdown"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 503
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ITC"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_POWERGRID.json",
+     "query": {
+      "symbol": "POWERGRID"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_COALINDIA.json",
+     "query": {
+      "symbol": "COALINDIA"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_BAJAJHLDNG.json",
+     "query": {
+      "symbol": "BAJAJHLDNG"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_MARUTI_mismatch.json",
+     "query": {
+      "symbol": "MARUTI"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ZYDUSWELL_blank.json",
+     "query": {
+      "symbol": "ZYDUSWELL"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 500,
+     "query": {
+      "symbol": "DLF"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "RELIANCE"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "HDFCBANK"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/NextApi/apiClient/GetQuoteApi",
+     "status": 200,
+     "file": "quote_ITC.json",
+     "query": {
+      "symbol": "ICICIBANK"
+     }
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "catalog and NSE down, nothing to resolve",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "UPDATE instruments SET amfi_scheme_code = 'X' || isin WHERE instrument_type IN ('MF', 'ETF')"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 503
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 503
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "catalog not JSON",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, amfi_scheme_code, created_at, updated_at) VALUES ('INF879O01027', 'PPFAS-FLEXI', 'BSE', 'MF', 'Parag Parikh Flexi Cap Fund', NULL, now(), now()), ('INF174K01LC6', NULL, 'BSE', 'MF', 'Kotak Arbitrage Fund - Direct Growth', NULL, now(), now()), ('INF204KB14I2', 'NIFTYBEES', 'NSE', 'ETF', 'Nippon India ETF Nifty 50 BeES', NULL, now(), now()), ('INF0R8F01042', 'GOLDCASE', 'NSE', 'ETF', 'Zerodha Gold ETF', NULL, now(), now()), ('INF000Z01001', 'SYNNOHOLD', 'BSE', 'MF', 'Synthetic No Holdings Fund', '900001', now(), now()), ('INF000Z01002', 'SYNSERVED', 'BSE', 'MF', 'Synthetic Served Other Date Fund', '900002', now(), now()), ('INF000Z01003', 'SYNUSD', 'BSE', 'MF', 'Synthetic USD Fund', '900003', now(), now()), ('INF000Z01004', 'SYNEDGE', 'BSE', 'MF', 'Synthetic Edge Fund', NULL, now(), now()), ('INF000Z01005', NULL, 'BSE', 'MF', NULL, '900005', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source, created_at) SELECT id, '2026-01-05', 'BUY', 1, 100, 0, 'MF', now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005') ORDER BY id",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, updated_at) SELECT id, 1, 100, 100, now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005', 'INF204KB17I5', 'INF109KC1Y56') ORDER BY id",
+    "INSERT INTO mf_scheme_breakdown (scheme_isin, name, holding_type, holdings_pct, category, as_of, updated_at) VALUES ('INF000Z01001', 'Old Row', 'Equity', 100, 'Large Cap', '2026-01-31', now())",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, holdings, fetched_at) VALUES ('INF000Z01005', '900005', 'Open Ended Schemes ( Equity Scheme - ELSS )', '2026-08-31', '{\"as_of\": \"2026-08-31\"}', '[{\"holding_type\": \"equity\", \"instrument\": \"DLF Limited\", \"isin\": \"INE271C01023\"}]', now()), ('INF000Z09999', '999999', NULL, '2026-11-30', '{}', '[]', now())",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, industry, basic_industry, updated_at) VALUES ('reliance industries', 'Reliance Industries Ltd', NULL, 'Manual Energy', 'Manual Refineries', NULL, now()), ('empty override', 'Empty Override Ltd', NULL, '', NULL, NULL, now()), ('zzz unknown widgets', 'ZZZ Unknown Widgets Ltd', 'Manual Macro', 'Manual Sector', NULL, NULL, now())",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) VALUES ('unknown holdings', 'Unknown Holdings Ltd', 'Small Cap', now())",
+    "ANALYZE instruments, holdings, trades, mf_scheme_breakdown"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at",
+    "error",
+    "summary"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  },
+  {
+   "name": "cancelled",
+   "kind": "mf_disclosures",
+   "setup_sql": [
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name, amfi_scheme_code, created_at, updated_at) VALUES ('INF879O01027', 'PPFAS-FLEXI', 'BSE', 'MF', 'Parag Parikh Flexi Cap Fund', NULL, now(), now()), ('INF174K01LC6', NULL, 'BSE', 'MF', 'Kotak Arbitrage Fund - Direct Growth', NULL, now(), now()), ('INF204KB14I2', 'NIFTYBEES', 'NSE', 'ETF', 'Nippon India ETF Nifty 50 BeES', NULL, now(), now()), ('INF0R8F01042', 'GOLDCASE', 'NSE', 'ETF', 'Zerodha Gold ETF', NULL, now(), now()), ('INF000Z01001', 'SYNNOHOLD', 'BSE', 'MF', 'Synthetic No Holdings Fund', '900001', now(), now()), ('INF000Z01002', 'SYNSERVED', 'BSE', 'MF', 'Synthetic Served Other Date Fund', '900002', now(), now()), ('INF000Z01003', 'SYNUSD', 'BSE', 'MF', 'Synthetic USD Fund', '900003', now(), now()), ('INF000Z01004', 'SYNEDGE', 'BSE', 'MF', 'Synthetic Edge Fund', NULL, now(), now()), ('INF000Z01005', NULL, 'BSE', 'MF', NULL, '900005', now(), now())",
+    "INSERT INTO trades (instrument_id, trade_date, trade_type, quantity, price, brokerage, source, created_at) SELECT id, '2026-01-05', 'BUY', 1, 100, 0, 'MF', now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005') ORDER BY id",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, updated_at) SELECT id, 1, 100, 100, now() FROM instruments WHERE isin IN ('INF879O01027', 'INF174K01LC6', 'INF204KB14I2', 'INF0R8F01042', 'INF000Z01001', 'INF000Z01002', 'INF000Z01003', 'INF000Z01004', 'INF000Z01005', 'INF204KB17I5', 'INF109KC1Y56') ORDER BY id",
+    "INSERT INTO mf_scheme_breakdown (scheme_isin, name, holding_type, holdings_pct, category, as_of, updated_at) VALUES ('INF000Z01001', 'Old Row', 'Equity', 100, 'Large Cap', '2026-01-31', now())",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, holdings, fetched_at) VALUES ('INF000Z01005', '900005', 'Open Ended Schemes ( Equity Scheme - ELSS )', '2026-08-31', '{\"as_of\": \"2026-08-31\"}', '[{\"holding_type\": \"equity\", \"instrument\": \"DLF Limited\", \"isin\": \"INE271C01023\"}]', now()), ('INF000Z09999', '999999', NULL, '2026-11-30', '{}', '[]', now())",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, industry, basic_industry, updated_at) VALUES ('reliance industries', 'Reliance Industries Ltd', NULL, 'Manual Energy', 'Manual Refineries', NULL, now()), ('empty override', 'Empty Override Ltd', NULL, '', NULL, NULL, now()), ('zzz unknown widgets', 'ZZZ Unknown Widgets Ltd', 'Manual Macro', 'Manual Sector', NULL, NULL, now())",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) VALUES ('unknown holdings', 'Unknown Holdings Ltd', 'Small Cap', now())",
+    "ANALYZE instruments, holdings, trades, mf_scheme_breakdown"
+   ],
+   "upstream": [
+    {
+     "method": "GET",
+     "path": "/spages/NAVAll.txt",
+     "status": 200,
+     "file": "navall.txt"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/catalog",
+     "status": 200,
+     "file": "catalog.json",
+     "delay_ms": 1500
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/filings",
+     "status": 200,
+     "file": "filings.json"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/122639",
+     "status": 200,
+     "file": "h_122639_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/119771",
+     "status": 200,
+     "file": "h_119771_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140084",
+     "status": 200,
+     "file": "h_140084_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/114984",
+     "status": 200,
+     "file": "h_114984_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/140088",
+     "status": 200,
+     "file": "h_140088_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/149464",
+     "status": 200,
+     "file": "h_149464_2026-11-30.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900002",
+     "status": 200,
+     "file": "h_900002_served.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900003",
+     "status": 200,
+     "file": "h_900003_usd.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900004",
+     "status": 200,
+     "file": "h_edge.json",
+     "query": {
+      "as_of": "2026-11-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-11-15.json",
+     "query": {
+      "as_of": "2026-11-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-10-31.json",
+     "query": {
+      "as_of": "2026-10-31"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-30.json",
+     "query": {
+      "as_of": "2026-09-30"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/holdings/900005",
+     "status": 200,
+     "file": "h_900005_2026-09-15.json",
+     "query": {
+      "as_of": "2026-09-15"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/content/equities/EQUITY_L.csv",
+     "status": 200,
+     "file": "EQUITY_L.csv"
+    }
+   ],
+   "breakdown": {
+    "AverageMarketCapitalization30Jun2099.xlsx": "amfi_small.xlsx"
+   },
+   "actions": [
+    {
+     "at": 0.3,
+     "repost": true
+    },
+    {
+     "at": 0.7,
+     "cancel": true
+    }
+   ],
+   "ignore_keys": [
+    "id",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "read",
+    "checked_at"
+   ],
+   "tables": [
+    "amfi_market_cap",
+    "mf_scheme_breakdown",
+    "mf_disclosure_book",
+    "nse_industry_classification",
+    "equity_sector_override",
+    "equity_category_override",
+    "last_check",
+    "fund_codes"
+   ]
+  }
+ ]
+}

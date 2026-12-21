@@ -6,6 +6,7 @@
 - The Rust backend normalises company names, classifies fund holdings through the AMFI lookups and maps OpenFin disclosures exactly like Python, checked on AMFI's full company list. (2026-12-21-14-06-46)
 - The Rust backend can load AMFI's market-cap workbook (keeping company_master.csv aliases) and ingest newer OpenFin disclosures into the fund breakdowns. (2026-12-21-14-07-18)
 - The Disclosures job now runs in Rust; every background job is Rust and none is forwarded to Python. (2026-12-21-14-08-00)
+- A parity test replays 11 recorded Python runs of the Disclosures job, including its company_master.csv; the parity stack has its own breakdown directories. (2026-12-21-14-14-13)
 
 
 ## 2026-12-21-10-49-28 — Rust backend stage 9: MF NAV sync

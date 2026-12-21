@@ -25,6 +25,7 @@ services:
       - ./app:/app/app
       - ./alembic:/app/alembic
       - ./data/demo:/app/data/demo:ro
+      - ./data/parity/mf_breakdown_python:/app/data/mf_portfolio_breakdown
     environment:
       DATABASE_URL: postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio
       DEMO_MODE: "true"
@@ -45,6 +46,7 @@ services:
       - "18000:8000"
     volumes:
       - ./data/demo:/app/data/demo:ro
+      - ./data/parity/mf_breakdown_rust:/app/data/mf_portfolio_breakdown
     environment:
       DATABASE_URL: postgresql+asyncpg://portfolio:portfolio@db:5432/portfolio
       DEMO_MODE: "true"
