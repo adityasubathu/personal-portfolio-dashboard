@@ -17,9 +17,7 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let state = AppState::new(config)?;
     db::ping(&state.pool).await?;
-    let mut tables = demo_seed::RESET_TABLES.to_vec();
-    tables.push("app_config");
-    db::wait_for_schema(&state.pool, &tables, 120).await?;
+    db::migrate(&state.pool).await?;
     if state.config.demo_mode {
         demo_seed::seed_if_unseeded(&state.pool, Path::new(&state.config.demo_data_dir)).await?;
     }

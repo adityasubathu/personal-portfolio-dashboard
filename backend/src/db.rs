@@ -12,26 +12,12 @@ pub async fn ping(pool: &PgPool) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
-/// TRANSITIONAL (stage 13, replaced by sqlx migrations in stage 14): waits, polling once a
-/// second for up to `attempts` seconds, until every listed table exists. Python's Alembic
-/// creates the schema in one transaction, so all tables appear at once.
-pub async fn wait_for_schema(pool: &PgPool, tables: &[&str], attempts: u32) -> anyhow::Result<()> {
-    let names: Vec<String> = tables.iter().map(|t| t.to_string()).collect();
-    for _ in 0..attempts {
-        let (present,): (i64,) = sqlx::query_as(
-            "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() \
-             AND tablename = ANY($1)",
-        )
-        .bind(&names)
-        .fetch_one(pool)
-        .await?;
-        if present == names.len() as i64 {
-            return Ok(());
-        }
-        tracing::info!(present, expected = names.len(), "waiting for the schema");
-        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-    }
-    anyhow::bail!("the database schema is not ready after {attempts} s; is Alembic running?")
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
+
+/// Brings the schema to the latest migration. `0001_baseline` is a no-op on a database that
+/// Alembic built, so an existing install only gains its `_sqlx_migrations` row.
+pub async fn migrate(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
+    MIGRATOR.run(pool).await
 }
 
 /// A SQLAlchemy `AsyncSession` shared by several Python service calls: one open transaction,
@@ -62,5 +48,19 @@ impl Session {
         }
         self.tx = Some(self.pool.begin().await?);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MIGRATOR;
+
+    #[test]
+    fn the_baseline_is_the_only_migration() {
+        let migrations: Vec<(i64, String)> = MIGRATOR
+            .iter()
+            .map(|m| (m.version, m.description.to_string()))
+            .collect();
+        assert_eq!(migrations, vec![(1, "baseline".to_string())]);
     }
 }
