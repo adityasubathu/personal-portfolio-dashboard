@@ -12,8 +12,9 @@ use serde_json::{Value, json};
 use crate::error::{AppError, AppResult};
 use crate::extract::{Form, FormItems, Path, Query};
 use crate::num::py_float;
+use crate::schemas::mf_changes::FundChanges;
 use crate::services::composition::SchemeListItem;
-use crate::services::{allocation, composition};
+use crate::services::{allocation, composition, disclosure_changes};
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -59,6 +60,7 @@ pub fn router() -> Router<AppState> {
             get(sector_stock_breakdown),
         )
         .route("/api/v1/mf-breakdown/schemes", get(schemes))
+        .route("/api/v1/mf-breakdown/changes", get(fund_changes))
         .route(
             "/api/v1/mf-breakdown/scheme/{scheme_isin}",
             get(scheme_detail),
@@ -242,6 +244,12 @@ async fn sector_stock_breakdown(
 
 async fn schemes(State(state): State<AppState>) -> AppResult<Json<Vec<SchemeListItem>>> {
     Ok(Json(composition::get_available_schemes(&state.pool).await?))
+}
+
+async fn fund_changes(State(state): State<AppState>) -> AppResult<Json<FundChanges>> {
+    Ok(Json(
+        disclosure_changes::get_fund_changes(&state.pool).await?,
+    ))
 }
 
 async fn scheme_detail(

@@ -3,17 +3,29 @@
 //! weight change is split against a do-nothing portfolio (the previous quantities at the latest
 //! prices) into trades (what the manager did) and drift (what prices did).
 
+use std::collections::{BTreeSet, HashMap};
 use std::sync::LazyLock;
 
 use indexmap::IndexMap;
 use regex::Regex;
 use serde_json::Value;
+use sqlx::PgPool;
 
-use crate::num::py_sum;
-use crate::schemas::mf_changes::ChangeBucket;
+use crate::error::{AppError, AppResult};
+use crate::models::mf_breakdown::MfDisclosureBook;
+use crate::num::{py_round, py_sum};
+use crate::pyjson::py_get;
+use crate::schemas::mf_changes::{ChangeBucket, ChangeRollup, FundChange, FundChanges};
+use crate::services::allocation::market_value;
 use crate::services::composition::{EQUITY_CATEGORIES, NON_EQUITY_LABEL};
-use crate::services::kite_client::py_float_value;
-use crate::services::mf_ingest::{MappedRow, normalize_company_name};
+use crate::services::holdings_engine::HeldInstrument;
+use crate::services::kite_client::{py_float_value, truthy, type_name};
+use crate::services::mf_ingest::{
+    AmfiLookups, MappedRow, load_amfi_lookups, map_scheme_holdings, mv_multiplier,
+    normalize_company_name,
+};
+use crate::services::nse_industry::{Levels, load_classification_lookup};
+use crate::time::iso_date;
 
 /// `DIMENSIONS`: asset class, market cap, then the four NSE levels.
 pub const DIMENSIONS: [&str; 6] = [
@@ -258,6 +270,222 @@ pub fn combine(funds: &[(f64, &Dimensions)]) -> Dimensions {
         sort_buckets(buckets);
     }
     out
+}
+
+/// `_rounded`: pp fields to 4 places, `trade_value` to 2.
+fn rounded(dimensions: Dimensions) -> Dimensions {
+    dimensions.map(|buckets| {
+        buckets
+            .into_iter()
+            .map(|b| ChangeBucket {
+                before_pct: py_round(b.before_pct, 4),
+                after_pct: py_round(b.after_pct, 4),
+                delta_pp: py_round(b.delta_pp, 4),
+                trade_pp: py_round(b.trade_pp, 4),
+                drift_pp: py_round(b.drift_pp, 4),
+                trade_value: py_round(b.trade_value, 2),
+                label: b.label,
+            })
+            .collect()
+    })
+}
+
+fn set_level(row: &mut MappedRow, level: usize, value: &str) {
+    let slot = match level {
+        0 => &mut row.macro_sector,
+        1 => &mut row.sector,
+        2 => &mut row.industry,
+        _ => &mut row.basic_industry,
+    };
+    *slot = Some(value.to_string());
+}
+
+/// `_MV_MULTIPLIERS.get((book.meta or {}).get("market_value_unit"))`.
+fn book_multiplier(meta: &Value) -> AppResult<Option<f64>> {
+    if !truthy(meta) {
+        return Ok(None);
+    }
+    match py_get(meta, "market_value_unit").map_err(AppError::Internal)? {
+        Some(unit @ (Value::Array(_) | Value::Object(_))) => Err(AppError::Internal(format!(
+            "unhashable type: '{}'",
+            type_name(unit)
+        ))),
+        Some(unit) => Ok(mv_multiplier(unit)),
+        None => Ok(None),
+    }
+}
+
+/// `book_positions`: a stored book re-mapped with today's lookups (no catalog, not an arbitrage
+/// fund), with NSE's levels over the mapped ones for equity rows; empty for an unknown unit.
+fn book_positions(
+    book: &MfDisclosureBook,
+    lookups: &AmfiLookups,
+    nse_levels: &HashMap<String, Levels>,
+) -> AppResult<IndexMap<String, Position>> {
+    let Some(multiplier) = book_multiplier(&book.meta)? else {
+        return Ok(IndexMap::new());
+    };
+    let (mut rows, _) = map_scheme_holdings(
+        &book.scheme_isin,
+        &book.holdings,
+        multiplier,
+        &HashMap::new(),
+        lookups,
+        false,
+    )
+    .map_err(AppError::Internal)?;
+    for row in &mut rows {
+        let Some(levels) = nse_levels.get(row.isin.as_deref().unwrap_or("")) else {
+            continue;
+        };
+        if !EQUITY_CATEGORIES.contains(&row.category.as_str()) {
+            continue;
+        }
+        for (level, value) in levels.iter().enumerate() {
+            if let Some(value) = value.as_deref().filter(|v| !v.is_empty()) {
+                set_level(row, level, value);
+            }
+        }
+    }
+    to_positions(&rows).map_err(AppError::Internal)
+}
+
+/// One fund of `get_fund_changes` before serialisation; `dimensions` are already rounded.
+struct Fund {
+    scheme_isin: String,
+    name: String,
+    fund_type: Option<String>,
+    latest_as_of: chrono::NaiveDate,
+    previous_as_of: Option<chrono::NaiveDate>,
+    holding_value: f64,
+    dimensions: Option<Dimensions>,
+}
+
+/// `get_fund_changes`: every fund with stored books, its latest book against the one before
+/// (dimensions `null` when there is no previous book or no comparable total), largest holding
+/// first, and the holding-weighted rollup of the compared funds.
+pub async fn get_fund_changes(pool: &PgPool) -> AppResult<FundChanges> {
+    let books: Vec<MfDisclosureBook> = sqlx::query_as(
+        "SELECT mf_disclosure_book.scheme_isin, mf_disclosure_book.amfi_category, \
+         mf_disclosure_book.as_of, mf_disclosure_book.meta, mf_disclosure_book.holdings \
+         FROM mf_disclosure_book \
+         ORDER BY mf_disclosure_book.scheme_isin, mf_disclosure_book.as_of DESC",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut by_fund: IndexMap<String, Vec<MfDisclosureBook>> = IndexMap::new();
+    for book in books {
+        by_fund
+            .entry(book.scheme_isin.clone())
+            .or_default()
+            .push(book);
+    }
+    if by_fund.is_empty() {
+        return Ok(FundChanges {
+            funds: Vec::new(),
+            rollup: None,
+        });
+    }
+
+    let mut query = sqlx::QueryBuilder::new(
+        "SELECT instruments.id, instruments.tradingsymbol, instruments.instrument_type, \
+         instruments.isin, instruments.name, holdings.quantity, holdings.average_price, \
+         holdings.total_cost, holdings.last_price, holdings.last_price_at \
+         FROM holdings JOIN instruments ON holdings.instrument_id = instruments.id \
+         WHERE instruments.isin IN (",
+    );
+    let mut list = query.separated(", ");
+    for isin in by_fund.keys() {
+        list.push_bind(isin.clone());
+    }
+    list.push_unseparated(")");
+    let held: Vec<HeldInstrument> = query.build_query_as().fetch_all(pool).await?;
+    let mut value_by_isin: HashMap<Option<String>, f64> = HashMap::new();
+    let mut name_by_isin: HashMap<Option<String>, String> = HashMap::new();
+    for h in &held {
+        value_by_isin.insert(h.isin.clone(), market_value(h));
+        let name = [&h.tradingsymbol, &h.name, &h.isin]
+            .into_iter()
+            .find_map(|t| t.as_deref().filter(|t| !t.is_empty()))
+            .unwrap_or_default();
+        name_by_isin.insert(h.isin.clone(), name.to_string());
+    }
+
+    let mut conn = pool.acquire().await?;
+    let lookups = load_amfi_lookups(&mut conn).await?;
+    let nse_levels = load_classification_lookup(&mut conn).await?;
+
+    let mut funds = Vec::new();
+    for (isin, fund_books) in &by_fund {
+        let latest = &fund_books[0];
+        let previous = fund_books.get(1);
+        let key = Some(isin.clone());
+        let value = value_by_isin.get(&key).copied().unwrap_or(0.0);
+        let mut dimensions = match previous {
+            Some(previous) => bucket_changes(
+                &book_positions(previous, &lookups, &nse_levels)?,
+                &book_positions(latest, &lookups, &nse_levels)?,
+            ),
+            None => None,
+        };
+        if let Some(dims) = &mut dimensions {
+            for b in dims.iter_mut().flatten() {
+                b.trade_value = b.trade_pp / 100.0 * value;
+            }
+        }
+        funds.push(Fund {
+            scheme_isin: isin.clone(),
+            name: name_by_isin
+                .get(&key)
+                .cloned()
+                .unwrap_or_else(|| isin.clone()),
+            fund_type: fund_type_label(latest.amfi_category.as_deref()),
+            latest_as_of: latest.as_of,
+            previous_as_of: previous.map(|p| p.as_of),
+            holding_value: py_round(value, 2),
+            dimensions: dimensions.map(rounded),
+        });
+    }
+    funds.sort_by(|a, b| {
+        b.holding_value
+            .partial_cmp(&a.holding_value)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+
+    let compared: Vec<&Fund> = funds.iter().filter(|f| f.dimensions.is_some()).collect();
+    let rollup = if compared.is_empty() {
+        None
+    } else {
+        let weighted: Vec<(f64, &Dimensions)> = compared
+            .iter()
+            .filter_map(|f| f.dimensions.as_ref().map(|d| (f.holding_value, d)))
+            .collect();
+        let latest: BTreeSet<_> = compared.iter().map(|f| f.latest_as_of).collect();
+        let previous: BTreeSet<_> = compared.iter().filter_map(|f| f.previous_as_of).collect();
+        Some(ChangeRollup {
+            fund_count: compared.len(),
+            total_value: py_round(py_sum(compared.iter().map(|f| f.holding_value)), 2),
+            latest_as_of: latest.into_iter().map(iso_date).collect(),
+            previous_as_of: previous.into_iter().map(iso_date).collect(),
+            dimensions: rounded(combine(&weighted)).into(),
+        })
+    };
+
+    Ok(FundChanges {
+        funds: funds
+            .into_iter()
+            .map(|f| FundChange {
+                scheme_isin: f.scheme_isin,
+                name: f.name,
+                fund_type: f.fund_type,
+                latest_as_of: iso_date(f.latest_as_of),
+                previous_as_of: f.previous_as_of.map(iso_date),
+                holding_value: f.holding_value,
+                dimensions: f.dimensions.map(Into::into),
+            })
+            .collect(),
+        rollup,
+    })
 }
 
 #[cfg(test)]

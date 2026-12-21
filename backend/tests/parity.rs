@@ -1868,8 +1868,58 @@ fn stage9_write_cases() -> Vec<WriteCase> {
 struct Scenario {
     name: &'static str,
     setup_sql: &'static [&'static str],
+    /// Disclosure books inserted after `setup_sql` (stage 12).
+    books: &'static [Book],
     paths: &'static [&'static str],
     ignore_keys: &'static [&'static str],
+}
+
+/// Stage 12: one `mf_disclosure_book` row built from an OpenFin holdings payload under
+/// `tests/fixtures/`: its `amfi_code` (`"0"` if absent), `scheme.category`, `meta.as_of`, `meta`
+/// and `holdings`. `meta` and `holdings` replace the payload's with raw JSON text.
+struct Book {
+    scheme_isin: &'static str,
+    fixture: &'static str,
+    meta: Option<&'static str>,
+    holdings: Option<&'static str>,
+}
+
+const fn book(scheme_isin: &'static str, fixture: &'static str) -> Book {
+    Book {
+        scheme_isin,
+        fixture,
+        meta: None,
+        holdings: None,
+    }
+}
+
+async fn insert_book(pool: &PgPool, book: &Book) {
+    let path = format!(
+        "{}/tests/fixtures/{}",
+        env!("CARGO_MANIFEST_DIR"),
+        book.fixture
+    );
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{path}: {err}"));
+    let payload: Value = serde_json::from_str(&text).unwrap();
+    let meta = book
+        .meta
+        .map_or_else(|| payload["meta"].to_string(), str::to_string);
+    let holdings = book
+        .holdings
+        .map_or_else(|| payload["holdings"].to_string(), str::to_string);
+    sqlx::query(
+        "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, amfi_category, as_of, meta, \
+         holdings, fetched_at) VALUES ($1, $2, $3, $4::date, $5::jsonb, $6::jsonb, now())",
+    )
+    .bind(book.scheme_isin)
+    .bind(payload["amfi_code"].as_str().unwrap_or("0"))
+    .bind(payload["scheme"]["category"].as_str())
+    .bind(payload["meta"]["as_of"].as_str())
+    .bind(meta)
+    .bind(holdings)
+    .execute(pool)
+    .await
+    .unwrap_or_else(|err| panic!("book {} failed: {err}", book.fixture));
 }
 
 /// Every allocation read the Breakdown page sends.
@@ -1886,6 +1936,7 @@ const fn allocation_scenario(name: &'static str, setup_sql: &'static [&'static s
     Scenario {
         name,
         setup_sql,
+        books: &[],
         paths: ALLOCATION_PATHS,
         ignore_keys: &[],
     }
@@ -1895,6 +1946,7 @@ const fn policy_scenario(name: &'static str, setup_sql: &'static [&'static str])
     Scenario {
         name,
         setup_sql,
+        books: &[],
         paths: &["/api/v1/policy-tracker"],
         ignore_keys: &["generated_at"],
     }
@@ -2004,6 +2056,7 @@ const fn composition_scenario(name: &'static str, setup_sql: &'static [&'static 
     Scenario {
         name,
         setup_sql,
+        books: &[],
         paths: COMPOSITION_PATHS,
         ignore_keys: &[],
     }
@@ -2061,6 +2114,76 @@ const STOCK_OVERRIDES: &[&str] = &[
 const SCHEME_NAMES: &[&str] = &[
     "UPDATE instruments SET tradingsymbol = NULL WHERE isin = 'INF174KA1CK2'",
     "UPDATE instruments SET tradingsymbol = '', name = NULL WHERE isin = 'INF247L01AP3'",
+];
+
+/// Stage 12: `GET /mf-breakdown/changes` on stored disclosure books.
+const fn changes_scenario(
+    name: &'static str,
+    setup_sql: &'static [&'static str],
+    books: &'static [Book],
+) -> Scenario {
+    Scenario {
+        name,
+        setup_sql,
+        books,
+        paths: &["/api/v1/mf-breakdown/changes"],
+        ignore_keys: &[],
+    }
+}
+
+const PPFAS: &str = "INF879O01027";
+/// The Parag Parikh Flexi Cap fund held, and HDFC Bank's NSE sector blank.
+const PPFAS_HELD: &[&str] = &[
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name) VALUES \
+     ('INF879O01027', 'INF879O01027', 'MF', 'MF', 'Parag Parikh Flexi Cap Fund - Direct Growth')",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, last_price) \
+     SELECT id, 1250.5, 80, 100040, 92.0527 FROM instruments WHERE isin = 'INF879O01027'",
+    "UPDATE nse_industry_classification SET sector = '' WHERE isin = 'INE040A01034'",
+];
+const PPFAS_SEP: Book = book(PPFAS, "mf_disclosures/h_122639_2026-09-30.json");
+const PPFAS_OCT: Book = book(PPFAS, "mf_disclosures/h_122639_2026-10-31.json");
+const PPFAS_NOV: Book = book(PPFAS, "mf_disclosures/h_122639_2026-11-30.json");
+const PPFAS_BOOKS: &[Book] = &[PPFAS_SEP, PPFAS_OCT, PPFAS_NOV];
+/// Five funds: PPFAS (three books), Kotak (two derived books), MON100 (one book, not an equity
+/// fund), an unheld fund (two books) and UTI (latest book in an unknown unit).
+const SEVERAL_FUNDS: &[Book] = &[
+    PPFAS_SEP,
+    PPFAS_OCT,
+    PPFAS_NOV,
+    book("INF174KA1CK2", "mf_disclosures/h_900005_2026-09-30.json"),
+    book("INF174KA1CK2", "mf_disclosures/h_900005_2026-10-31.json"),
+    book("INF247L01AP3", "mf_disclosures/h_114984_2026-11-30.json"),
+    book("INF000UNHELD", "mf_disclosures/h_900005_2026-09-15.json"),
+    book("INF000UNHELD", "mf_disclosures/h_900005_2026-11-15.json"),
+    book("INF789F01YN0", "mf_disclosures/h_900002_served.json"),
+    book("INF789F01YN0", "mf_disclosures/h_900003_usd.json"),
+];
+/// Kotak's books: a hand-made previous book (string, boolean, missing and zero quantities, one
+/// ISIN twice, a futures leg, TREPS) against the stage 10 edge-shape book.
+const EDGE_BOOKS: &[Book] = &[
+    book("INF174KA1CK2", "mf_changes/edge_previous.json"),
+    book("INF174KA1CK2", "mf_disclosures/h_edge.json"),
+];
+/// Books whose `meta` is null, an empty list, or in crores.
+const META_SHAPES: &[Book] = &[
+    PPFAS_OCT,
+    Book {
+        meta: Some("null"),
+        ..PPFAS_NOV
+    },
+    book("INF174KA1CK2", "mf_disclosures/h_900005_2026-09-30.json"),
+    Book {
+        meta: Some("[]"),
+        ..book("INF174KA1CK2", "mf_disclosures/h_900005_2026-10-31.json")
+    },
+    Book {
+        meta: Some(r#"{"market_value_unit": "INR_CRORE"}"#),
+        ..book("INF789F01YN0", "mf_disclosures/h_900005_2026-09-15.json")
+    },
+    Book {
+        meta: Some(r#"{"market_value_unit": "INR_CRORE"}"#),
+        ..book("INF789F01YN0", "mf_disclosures/h_900005_2026-11-15.json")
+    },
 ];
 
 const SCENARIOS: &[Scenario] = &[
@@ -2143,6 +2266,64 @@ const SCENARIOS: &[Scenario] = &[
         &[
             "DELETE FROM mf_scheme_breakdown",
             "DELETE FROM nse_industry_classification",
+        ],
+    ),
+    changes_scenario("one fund, three books", PPFAS_HELD, PPFAS_BOOKS),
+    changes_scenario("one book only", PPFAS_HELD, &[PPFAS_SEP]),
+    changes_scenario("several funds", PPFAS_HELD, SEVERAL_FUNDS),
+    changes_scenario(
+        "several funds, none held",
+        &["DELETE FROM holdings"],
+        SEVERAL_FUNDS,
+    ),
+    changes_scenario("edge-shape books", STOCK_OVERRIDES, EDGE_BOOKS),
+    changes_scenario("book meta shapes", PPFAS_HELD, META_SHAPES),
+    changes_scenario(
+        "book meta a list",
+        PPFAS_HELD,
+        &[
+            PPFAS_OCT,
+            Book {
+                meta: Some("[1]"),
+                ..PPFAS_NOV
+            },
+        ],
+    ),
+    changes_scenario(
+        "book unit unhashable",
+        PPFAS_HELD,
+        &[
+            PPFAS_OCT,
+            Book {
+                meta: Some(r#"{"market_value_unit": ["INR"]}"#),
+                ..PPFAS_NOV
+            },
+        ],
+    ),
+    changes_scenario(
+        "book holdings null",
+        PPFAS_HELD,
+        &[
+            PPFAS_OCT,
+            Book {
+                holdings: Some("null"),
+                ..PPFAS_NOV
+            },
+        ],
+    ),
+    changes_scenario(
+        "book quantity unparseable",
+        PPFAS_HELD,
+        &[
+            PPFAS_OCT,
+            Book {
+                holdings: Some(
+                    r#"[{"holding_type": "equity", "instrument": "ITC Limited",
+                        "isin": "INE154A01025", "section": "Listed", "market_value": 10,
+                        "quantity": "ten"}]"#,
+                ),
+                ..PPFAS_NOV
+            },
         ],
     ),
 ];
@@ -2841,6 +3022,10 @@ async fn read_case(
     let (r_status, mut r_body) = fetch(client.get(format!("{}{path}", target.rust))).await;
     strip_keys(&mut p_body, ignore_keys);
     strip_keys(&mut r_body, ignore_keys);
+    if path.starts_with("/api/v1/mf-breakdown/changes") {
+        canonical_bucket_ties(&mut p_body);
+        canonical_bucket_ties(&mut r_body);
+    }
     let mut diffs = Vec::new();
     compare_responses(
         (p_status, &p_body),
@@ -2851,6 +3036,34 @@ async fn read_case(
     );
     report(&format!("GET {path}"), &diffs)
 }
+
+/// Stage 12: `bucket_changes` (`app/services/disclosure_changes.py`) walks a Python set of
+/// position keys, so buckets that tie on the sort key (Non-Equity last, then |trade_pp|, then
+/// |delta_pp|) come out in an order that changes with `PYTHONHASHSEED`. Re-sorts every bucket list
+/// by that key on the rounded values, then by label; a real ordering difference still shows.
+fn canonical_bucket_ties(value: &mut Value) {
+    match value {
+        Value::Array(items) => {
+            items.iter_mut().for_each(canonical_bucket_ties);
+            if items.iter().all(|b| b.get("trade_pp").is_some()) {
+                let key = |b: &Value| {
+                    let abs = |k: &str| b[k].as_f64().unwrap_or(f64::NAN).abs();
+                    (b["label"] == NON_EQUITY, abs("trade_pp"), abs("delta_pp"))
+                };
+                items.sort_by(|a, b| {
+                    let (ka, kb) = (key(a), key(b));
+                    ka.0.cmp(&kb.0)
+                        .then(kb.1.total_cmp(&ka.1))
+                        .then(kb.2.total_cmp(&ka.2))
+                        .then_with(|| a["label"].as_str().cmp(&b["label"].as_str()))
+                });
+            }
+        }
+        Value::Object(map) => map.values_mut().for_each(canonical_bucket_ties),
+        _ => {}
+    }
+}
+const NON_EQUITY: &str = "Non-Equity";
 
 #[tokio::test]
 #[ignore]
@@ -3022,6 +3235,9 @@ async fn write_parity_scenarios() {
                 .execute(&pool)
                 .await
                 .unwrap_or_else(|err| panic!("{}: setup SQL {sql:?} failed: {err}", scenario.name));
+        }
+        for book in scenario.books {
+            insert_book(&pool, book).await;
         }
         for path in scenario.paths {
             let failure =
