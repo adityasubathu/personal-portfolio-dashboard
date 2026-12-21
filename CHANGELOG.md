@@ -9,6 +9,7 @@
 - The rebalance plan is served by the Rust backend; every allocation route is Rust. (2026-12-21-18-36-06)
 - The Policy Tracker is served by the Rust backend. (2026-12-21-18-37-05)
 - Saving Policy Tracker state is served by the Rust backend. (2026-12-21-18-43-04)
+- README describes the allocation and Policy Tracker port and the stage 11 parity checks. (2026-12-21-18-52-03)
 
 ## 2026-12-21-14-06-06 — Rust backend stage 10: MF disclosure ingest
 - The Rust backend has Python-compatible JSON helpers, difflib's SequenceMatcher ratio and a session that commits where Python does. (2026-12-21-14-06-06)
