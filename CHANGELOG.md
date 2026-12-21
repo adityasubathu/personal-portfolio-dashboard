@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21-09-18-31 — Rust backend stage 8: Background jobs and Kite job kinds
+- The parity harness compares the Kite price sync's per-instrument results as a set: their order follows PostgreSQL's heap order in Python too, which made a stage 7 replay fail now and then. (2026-12-21-09-18-31)
+
 ## 2026-12-21-00-41-32 — Rust backend stage 7: Kite historical prices and SSE
 - The Rust backend has Kite's corporate-action price restoration, the price-mismatch report and the 2-per-second instrument pacing, with the Python tests ported. (2026-12-21-00-41-32)
 - The Rust backend ports the Kite price and index history syncs (token resolution, windowed candle fetch, upsert), ready for stage 8's jobs. (2026-12-21-00-41-57)

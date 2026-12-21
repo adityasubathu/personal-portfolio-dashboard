@@ -2400,6 +2400,53 @@ fn ignore_keys(scenario: &Value) -> Vec<&str> {
         .collect()
 }
 
+/// The traded-instrument query of the Kite price sync has no `ORDER BY`
+/// (`app/services/kite_historical.py:169`), so it returns rows in heap order, and that depends on
+/// where the demo reset's inserts and the sync's own token UPDATEs put each row version (free
+/// space, page pruning, autovacuum). Neither backend walks the instruments in a fixed order; this
+/// was stage 7's one-off `write_parity_kite_history` failure. Compares each price sync as a set:
+/// the `[i/n] …` lines after `Syncing N instrument(s)…` lose their `i` and are sorted, and the
+/// `failed`, `no_data` and `per_instrument` lists of a `PriceHistorySync` at `/result` or
+/// `/result/result` are sorted.
+fn canonical_sync_order(record: &mut Value) {
+    static LINE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"^\[\d+/(\d+)\] ").unwrap());
+    let is_sync_start = |line: &Value| {
+        line.as_str()
+            .is_some_and(|l| l.starts_with("Syncing ") && l.ends_with(" instrument(s)…"))
+    };
+    if let Some(logs) = record.get_mut("logs").and_then(Value::as_array_mut) {
+        let mut i = 0;
+        while i < logs.len() {
+            let starts = is_sync_start(&logs[i]);
+            i += 1;
+            if !starts {
+                continue;
+            }
+            let first = i;
+            while let Some(line) = logs.get(i).and_then(Value::as_str) {
+                if !LINE.is_match(line) {
+                    break;
+                }
+                logs[i] = Value::String(LINE.replace(line, "[?/$1] ").into_owned());
+                i += 1;
+            }
+            logs[first..i].sort_by_cached_key(Value::to_string);
+        }
+    }
+    for pointer in ["/result", "/result/result"] {
+        if let Some(Value::Object(sync)) = record.pointer_mut(pointer)
+            && sync.contains_key("per_instrument")
+        {
+            for key in ["failed", "no_data", "per_instrument"] {
+                if let Some(Value::Array(items)) = sync.get_mut(key) {
+                    items.sort_by_cached_key(Value::to_string);
+                }
+            }
+        }
+    }
+}
+
 /// Stage 7: the Kite price and index syncs (no route until stage 8's jobs), called in-process
 /// against a wiremock Kite, compared with `tests/fixtures/kite/history_expected.json`, which
 /// `gen_kite_history_expected.py` (stage 7 subplan fixtures) recorded from Python: progress
@@ -2455,6 +2502,8 @@ async fn write_parity_kite_history() {
         let mut diffs = Vec::new();
         let mut want = replay.expected[name].clone();
         want.as_object_mut().unwrap().remove("tables");
+        canonical_sync_order(&mut want);
+        canonical_sync_order(&mut got);
         compare("$", &want, &got, DEFAULT_TOL, &mut diffs);
         replay.compare_tables(&scenario, &base, &mut diffs).await;
         failures.extend(report(name, &diffs));
@@ -2673,6 +2722,44 @@ mod compare_tests {
         let mut out = Vec::new();
         compare("$", &python, &rust, rel_tol, &mut out);
         out
+    }
+
+    #[test]
+    fn price_sync_lines_compare_as_a_set() {
+        let mut python = json!({"logs": [
+            "Resolving instrument tokens…", "Syncing 3 instrument(s)…",
+            "[1/3] TATAELXSI — skipped (no token)", "[2/3] RELIANCE — +4 row(s)", "[3/3] INFY — +0 row(s)",
+            "⚠ INFY: mismatch", "Syncing index price history…",
+            "[1/2] NIFTY 50 — +3 row(s)", "[2/2] NIFTY 100 — skipped (no token)",
+        ], "result": {"result": {
+            "failed": ["TATAELXSI: no token", "HDFCBANK: x"], "no_data": [],
+            "per_instrument": [{"symbol": "RELIANCE"}, {"symbol": "INFY"}],
+        }}});
+        let mut rust = json!({"logs": [
+            "Resolving instrument tokens…", "Syncing 3 instrument(s)…",
+            "[1/3] RELIANCE — +4 row(s)", "[2/3] INFY — +0 row(s)", "[3/3] TATAELXSI — skipped (no token)",
+            "⚠ INFY: mismatch", "Syncing index price history…",
+            "[1/2] NIFTY 50 — +3 row(s)", "[2/2] NIFTY 100 — skipped (no token)",
+        ], "result": {"result": {
+            "failed": ["HDFCBANK: x", "TATAELXSI: no token"], "no_data": [],
+            "per_instrument": [{"symbol": "INFY"}, {"symbol": "RELIANCE"}],
+        }}});
+        assert_eq!(diffs(python.clone(), rust.clone(), DEFAULT_TOL).len(), 7);
+        canonical_sync_order(&mut python);
+        canonical_sync_order(&mut rust);
+        assert!(diffs(python.clone(), rust, DEFAULT_TOL).is_empty());
+        assert_eq!(python["logs"][2], "[?/3] INFY — +0 row(s)");
+        assert_eq!(python["logs"][7], "[1/2] NIFTY 50 — +3 row(s)");
+    }
+
+    #[test]
+    fn price_sync_outcomes_still_differ_when_the_sets_differ() {
+        let mut python =
+            json!({"logs": ["Syncing 1 instrument(s)…", "[1/1] RELIANCE — +4 row(s)"]});
+        let mut rust = json!({"logs": ["Syncing 1 instrument(s)…", "[1/1] RELIANCE — +3 row(s)"]});
+        canonical_sync_order(&mut python);
+        canonical_sync_order(&mut rust);
+        assert_eq!(diffs(python, rust, DEFAULT_TOL).len(), 1);
     }
 
     #[test]
