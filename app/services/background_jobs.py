@@ -17,9 +17,9 @@ from app.services.job_runners import GRACEFUL_CANCEL, RUNNERS
 from app.time_util import now_ist
 
 ACTIVE_STATUSES = ("running", "waiting_login")
-# TRANSITIONAL (Rust migration, stages 8-15): the kinds this process still runs. The Rust
-# backend runs the others and sweeps their rows on its own startup.
-PYTHON_OWNED_KINDS = ("mf_disclosures",)
+# TRANSITIONAL (Rust migration, stages 8-15): the kinds this process still runs. Empty since
+# stage 10: the Rust backend runs every kind and sweeps their rows on its own startup.
+PYTHON_OWNED_KINDS: tuple[str, ...] = ()
 READ_RETENTION = timedelta(hours=24)
 INTERRUPTED_MSG = "Interrupted — the server restarted"
 

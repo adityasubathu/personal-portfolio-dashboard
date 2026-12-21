@@ -5,6 +5,7 @@
 - The Rust backend can classify held stocks with NSE's four-level industry taxonomy, like the Python service; OpenFin, NSE and the breakdown directory can be overridden for tests. (2026-12-21-14-06-28)
 - The Rust backend normalises company names, classifies fund holdings through the AMFI lookups and maps OpenFin disclosures exactly like Python, checked on AMFI's full company list. (2026-12-21-14-06-46)
 - The Rust backend can load AMFI's market-cap workbook (keeping company_master.csv aliases) and ingest newer OpenFin disclosures into the fund breakdowns. (2026-12-21-14-07-18)
+- The Disclosures job now runs in Rust; every background job is Rust and none is forwarded to Python. (2026-12-21-14-08-00)
 
 
 ## 2026-12-21-10-49-28 — Rust backend stage 9: MF NAV sync
