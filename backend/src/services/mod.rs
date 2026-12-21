@@ -12,6 +12,7 @@ pub mod manual_assets;
 pub mod manual_ohlc;
 pub mod market_indicators;
 pub mod market_sentiment;
+pub mod mfapi_nav;
 pub mod nav_history;
 pub mod portfolio;
 pub mod settings;

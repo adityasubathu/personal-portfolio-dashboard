@@ -337,7 +337,8 @@ pub fn truthy(value: &Value) -> bool {
     }
 }
 
-fn type_name(value: &Value) -> &'static str {
+/// Python's `type(value).__name__` for a decoded JSON value.
+pub fn type_name(value: &Value) -> &'static str {
     match value {
         Value::Null => "NoneType",
         Value::Bool(_) => "bool",
