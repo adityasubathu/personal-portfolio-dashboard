@@ -20,18 +20,7 @@ async def lifespan(app: FastAPI):
     )
     command.upgrade(alembic_cfg, "head")
 
-    if app_settings.demo_mode:
-        from sqlalchemy import text
-        from app.database import AsyncSessionLocal
-        from app.demo_seed import seed_demo_data
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(text("SELECT value_json FROM app_config WHERE key = 'demo_seeded'"))
-            row = result.scalar_one_or_none()
-            if row is None:
-                print("[demo] demo_seeded flag not set — running seed...")
-                await seed_demo_data(db)
-            else:
-                print("[demo] Already seeded — skipping.")
+    # TRANSITIONAL (stage 13): the Rust backend seeds demo data at its startup.
 
     from app.services.background_jobs import mark_interrupted_jobs
     await mark_interrupted_jobs()

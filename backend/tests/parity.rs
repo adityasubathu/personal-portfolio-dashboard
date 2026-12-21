@@ -4488,6 +4488,61 @@ async fn write_parity_seed() {
     }
 }
 
+/// Alembic's `f6a1b2c3d4e5` data migration: `(category, target_pct)`, all `free_float`.
+const MIGRATION_TARGETS: &[(&str, f64)] = &[
+    ("Debt", 25.0),
+    ("Equity - Foreign", 13.0),
+    ("Large Cap", 26.0),
+    ("Mid Cap", 18.2),
+    ("Precious Metals", 10.0),
+    ("Small Cap", 7.8),
+];
+
+/// Stage 13: the database as Rust's startup seeded it, against a Python reset. Runs only with
+/// `PARITY_FRESH_STACK=1`, as the first call on a fresh parity stack (`down -v`, `up`); otherwise
+/// it returns at once. On a fresh database the seed finds Alembic's `free_float` targets by
+/// category and adds none of its own (Python does the same), so `allocation_targets` must hold
+/// exactly `MIGRATION_TARGETS`; every other table must match.
+#[tokio::test]
+#[ignore]
+async fn write_parity_startup_seed() {
+    if std::env::var("PARITY_FRESH_STACK").as_deref() != Ok("1") {
+        eprintln!("write_parity_startup_seed: skipped (set PARITY_FRESH_STACK=1 on a fresh stack)");
+        return;
+    }
+    let target = Target::from_env();
+    let client = client();
+    let pool = PgPool::connect(&target.database).await.unwrap();
+    let mut rust = seed_snapshot(&pool).await;
+    reset_demo(&client, &target.python).await;
+    let mut python = seed_snapshot(&pool).await;
+    let mut targets: Vec<(String, f64)> = Vec::new();
+    for row in rust["allocation_targets"].as_array().unwrap() {
+        assert_eq!(row["alloc_mode"], "free_float", "startup seed added {row}");
+        targets.push((
+            row["category"].as_str().unwrap().to_string(),
+            row["target_pct"].as_f64().unwrap(),
+        ));
+    }
+    targets.sort_by(|a, b| a.0.cmp(&b.0));
+    let want: Vec<(String, f64)> = MIGRATION_TARGETS
+        .iter()
+        .map(|(category, pct)| (category.to_string(), *pct))
+        .collect();
+    assert_eq!(targets, want, "allocation_targets after the startup seed");
+    for snapshot in [&mut rust, &mut python] {
+        snapshot
+            .as_object_mut()
+            .unwrap()
+            .remove("allocation_targets");
+    }
+    let mut diffs = Vec::new();
+    compare("$", &python, &rust, 0.0, &mut diffs);
+    if let Some(failure) = report("startup seed", &diffs) {
+        panic!("\n{failure}");
+    }
+}
+
 #[cfg(test)]
 mod compare_tests {
     use super::*;
