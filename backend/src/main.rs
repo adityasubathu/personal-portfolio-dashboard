@@ -1,4 +1,5 @@
 use backend::config::Config;
+use backend::jobs::manager;
 use backend::state::AppState;
 use backend::{app, db};
 use tokio::net::TcpListener;
@@ -13,6 +14,7 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let state = AppState::new(config)?;
     db::ping(&state.pool).await?;
+    manager::mark_interrupted_jobs(&state.pool).await?;
 
     let listener = TcpListener::bind(&state.config.bind_addr).await?;
     tracing::info!(

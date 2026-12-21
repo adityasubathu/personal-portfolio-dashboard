@@ -42,7 +42,6 @@ struct RawCase {
 /// `{instrument:SYMBOL}` (the instrument's lowest id), `{batch:FILENAME}` (that import's
 /// `batch_id`) and `{manual_asset:TYPE}` (the lowest manual asset id of that type), resolved
 /// after the reset and setup SQL of each run.
-#[allow(dead_code, reason = "Json is used by later stages' cases")]
 enum CaseBody {
     None,
     Json(&'static str),
@@ -1621,8 +1620,9 @@ const BACKGROUND_JOB_READ: Table = Table {
     ignore_columns: &[],
 };
 
-/// Stage 8: one job row per status and kind, at fixed ids, none of them running in either
-/// process. 900005 was read an hour ago (kept); 900006 was read in 2020 (purged by `GET /jobs`).
+/// Stage 8: one job row per status and kind, at fixed ids. None of them is running in either
+/// process, so a cancel is a 409 on both sides (forwarded to Python for the MF kinds). 900005 was
+/// read an hour ago (kept); 900006 was read in 2020 (purged by `GET /jobs`).
 const JOB_ROWS: &[&str] = &[
     "INSERT INTO background_job (id, kind, status, params, logs, summary, result, error, started_at, finished_at, read_at) VALUES \
      (900001, 'kite_price_history', 'done', '{}', '[\"Resolving instrument tokens…\", \"Syncing 2 instrument(s)…\", \"[1/2] RELIANCE — +4 row(s) (latest: 2026-07-06)\", \"Recomputing XIRR…\"]', \
@@ -1652,7 +1652,15 @@ fn job_case(name: &'static str, method: Method, path: &'static str) -> WriteCase
     }
 }
 
-/// Stage 8: the jobs routes on rows that no process is running.
+fn job_start_case(name: &'static str, body: CaseBody) -> WriteCase {
+    WriteCase {
+        body,
+        ..job_case(name, Method::POST, "/api/v1/jobs")
+    }
+}
+
+/// Stage 8: the jobs routes on rows that no process is running. Starting a Kite job is replayed
+/// against a mocked Kite in `write_parity_kite_jobs`; here only the rejected starts.
 fn stage8_write_cases() -> Vec<WriteCase> {
     use Method as M;
     vec![
@@ -1683,6 +1691,36 @@ fn stage8_write_cases() -> Vec<WriteCase> {
         job_case("job delete, waiting", M::DELETE, "/api/v1/jobs/900007"),
         job_case("job delete, missing", M::DELETE, "/api/v1/jobs/999999"),
         job_case("jobs clear", M::DELETE, "/api/v1/jobs"),
+        job_case(
+            "job cancel, Kite job not running",
+            M::POST,
+            "/api/v1/jobs/900003/cancel",
+        ),
+        job_case(
+            "job cancel, Kite job finished",
+            M::POST,
+            "/api/v1/jobs/900001/cancel",
+        ),
+        job_case(
+            "job cancel, MF job (forwarded)",
+            M::POST,
+            "/api/v1/jobs/900004/cancel",
+        ),
+        job_case("job cancel, missing", M::POST, "/api/v1/jobs/999999/cancel"),
+        job_start_case("job start, empty object", CaseBody::Json("{}")),
+        job_start_case(
+            "job start, unknown kind",
+            CaseBody::Json(r#"{"kind": "bogus"}"#),
+        ),
+        job_start_case(
+            "job start, params not an object",
+            CaseBody::Json(r#"{"kind": "kite_index_history", "params": 5}"#),
+        ),
+        job_start_case("job start, not JSON", CaseBody::Json("notjson")),
+        job_start_case(
+            "job start, form body",
+            CaseBody::Form(&[("kind", "kite_index_history")]),
+        ),
     ]
 }
 

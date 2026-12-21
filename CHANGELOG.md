@@ -4,6 +4,7 @@
 - The parity harness compares the Kite price sync's per-instrument results as a set: their order follows PostgreSQL's heap order in Python too, which made a stage 7 replay fail now and then. (2026-12-21-09-18-31)
 - The Rust backend now serves the job list, job detail, mark-read and delete routes from the shared jobs table. (2026-12-21-09-23-23)
 - The Rust backend can run the Kite price and index history jobs as server-owned tasks, with Python's log, summary and cancel behaviour. (2026-12-21-09-23-44)
+- Starting and cancelling jobs is now Rust: Kite jobs run in Rust, MF jobs are forwarded to the Python app, and each backend's startup sweep only touches its own job kinds. (2026-12-21-09-28-40)
 
 ## 2026-12-21-00-41-32 — Rust backend stage 7: Kite historical prices and SSE
 - The Rust backend has Kite's corporate-action price restoration, the price-mismatch report and the 2-per-second instrument pacing, with the Python tests ported. (2026-12-21-00-41-32)

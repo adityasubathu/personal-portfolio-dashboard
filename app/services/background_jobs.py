@@ -17,6 +17,9 @@ from app.services.job_runners import GRACEFUL_CANCEL, RUNNERS
 from app.time_util import now_ist
 
 ACTIVE_STATUSES = ("running", "waiting_login")
+# TRANSITIONAL (Rust migration, stages 8-15): the kinds this process still runs. The Rust
+# backend runs the others and sweeps their rows on its own startup.
+PYTHON_OWNED_KINDS = ("mf_nav_history", "mf_disclosures")
 READ_RETENTION = timedelta(hours=24)
 INTERRUPTED_MSG = "Interrupted — the server restarted"
 
@@ -180,11 +183,12 @@ async def purge_expired(db: AsyncSession) -> None:
 
 
 async def mark_interrupted_jobs() -> None:
-    """Startup sweep: tasks don't survive a restart, so their rows can't stay active."""
+    """Startup sweep: tasks don't survive a restart, so their rows can't stay active.
+    Only this process's kinds: the Rust backend sweeps the rest."""
     async with AsyncSessionLocal() as db:
         await db.execute(
             update(BackgroundJob)
-            .where(BackgroundJob.status.in_(ACTIVE_STATUSES))
+            .where(BackgroundJob.status.in_(ACTIVE_STATUSES), BackgroundJob.kind.in_(PYTHON_OWNED_KINDS))
             .values(status="failed", error=INTERRUPTED_MSG, summary=INTERRUPTED_MSG, finished_at=now_ist())
             .execution_options(synchronize_session=False)
         )
