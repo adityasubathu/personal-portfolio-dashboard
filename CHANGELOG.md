@@ -3,6 +3,7 @@
 ## 2026-12-22-00-02-15 — Rust backend stage 14: Schema ownership to sqlx
 - The Rust backend applies a sqlx baseline migration at startup, identical to the Alembic schema, in place of waiting for Python to create it. (2026-12-22-00-02-15)
 - The Python app no longer runs Alembic; the Rust api starts first and reports health, and the Python app waits for it. (2026-12-22-00-03-43)
+- README describes sqlx schema ownership. (2026-12-22-00-19-47)
 
 ## 2026-12-21-23-24-04 — Rust backend stage 13: Demo seed and startup
 - The Rust backend has the demo seed: every demo table, written exactly as Python writes it. (2026-12-21-23-24-04)

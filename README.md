@@ -69,7 +69,8 @@ Stock and index candles come from Yahoo Finance's chart API (`YAHOO_CHART_URL`),
 The backend is being rewritten from Python to Rust, one group of routes at a time (plan: `plans/backend-rust-rewrite/scope.md`, local only). Until it is finished, two backends run side by side:
 
 - `api` (Rust, `backend/`) owns port 8000. Routes it implements are served natively; every other request goes through a streaming reverse proxy to `app`.
-- `app` (Python, `app/`) listens on host port 8001 and still runs Alembic migrations at startup. `api` waits for it to be healthy and for the schema to exist, then seeds demo data itself (`DEMO_MODE`); `app` no longer seeds.
+- `api` owns the schema: at startup it applies the sqlx migrations in `backend/migrations/`, then seeds demo data (`DEMO_MODE`), then serves. Its healthcheck passes once it listens.
+- `app` (Python, `app/`) listens on host port 8001, starts after `api` is healthy, and no longer runs Alembic or seeds; it answers only `/docs` and `/openapi.json`.
 
 | Served by Rust | Since stage |
 |---|---|
@@ -108,7 +109,7 @@ cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://lo
 ```
 `--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. Write cases can upload fixture files (`CaseBody::Multipart`, files under `backend/tests/fixtures/`) and use `{instrument:SYMBOL}` / `{batch:FILENAME}` / `{manual_asset:TYPE}` placeholders, resolved against the parity database after each reset. `write_parity_redirects` compares the status and `Location` of the Kite login callback. `write_parity_kite` covers the routes that call Kite: Python's Kite URL is fixed, so it replays `backend/tests/fixtures/kite/scenarios.json` against an in-process Rust app pointed (`KITE_BASE_URL`) at a wiremock Kite and compares with `expected.json`, which was recorded from the Python backend with the same mocked responses. `write_parity_kite_history` (the Kite price and index syncs, called in-process) and `write_parity_kite_fetch_ohlc` (the Fetch OHLC stream) replay `history_scenarios.json` / `fetch_ohlc_scenarios.json` the same way against `history_expected.json` / `fetch_ohlc_expected.json`, comparing progress lines, results, SSE events and tables; they need only the parity `db` and `app`, and `app` must mount this checkout's `data/demo` because the recordings depend on its demo seed. Regenerate the recordings with `gen_kite_history_expected.py` from the stage 7 subplan's fixtures, never by hand. The Kite price sync walks instruments in heap order (Python's query has no `ORDER BY`), so both replays compare each price sync's per-instrument log lines and its `failed` / `no_data` / `per_instrument` lists as sets (`canonical_sync_order`). `write_parity_kite_jobs` starts the two Kite jobs through `POST /api/v1/jobs` on the in-process Rust app, runs each scenario's timed cancel / SQL / repost actions, and compares the finished job (logs, result, summary, error) and tables with `jobs_expected.json`, recorded from Python's job manager by the stage 8 subplan's `gen_kite_jobs_expected.py` (its holdings snapshot records whether XIRR is set, not the value, which is computed as of today). `write_parity_mf_nav_jobs` does the same for the `mf_nav_history` job: one wiremock server plays AMFI's feed, mfapi.in and finapi (`AMFI_NAV_URL`, `MFAPI_BASE_URL`, `FINAPI_BASE_URL`), and the results are compared with `backend/tests/fixtures/mf_nav/expected.json`, recorded from Python by the stage 9 subplan's `gen_mf_nav_expected.py`; the funds' progress lines and result lists are compared as sets (`canonical_nav_order`), because the sync walks them in heap order and fetches them concurrently. `write_parity_mf_disclosure_jobs` replays the `mf_disclosures` job the same way: one wiremock server plays AMFI's feed, OpenFin and NSE (`OPENFIN_BASE_URL`, `NSE_EQUITY_MASTER_URL`, `NSE_QUOTE_URL`), each scenario gets a scratch breakdown directory (`MF_BREAKDOWN_DIR`) holding a trimmed AMFI workbook, and the job, eight table snapshots and the written `company_master.csv` are compared with `backend/tests/fixtures/mf_disclosures/expected.json`, recorded from Python by the stage 10 subplan's `gen_mf_disclosures_expected.py`; per-fund log lines and result lists are compared as sets (`canonical_disclosure_order`). The parity stack mounts a writable breakdown directory per backend (`data/parity/mf_breakdown_python` into `app`, `data/parity/mf_breakdown_rust` into `api`; gitignored, never the real `data/mf_portfolio_breakdown`): copy an AMFI workbook into both to run the Disclosures job there. Recordings must not depend on the date: snapshot whether a date-derived value is set, never the value. `write_parity_scenarios` resets the demo data once per entry of `SCENARIOS`, runs its setup SQL and compares every listed GET on both backends; it covers the allocation and Policy Tracker reads on data the demo seed does not have (no equity, stocks matched by name, missing targets, MON100 premiums, Nifty drawdowns, acknowledged triggers). Read cases and scenarios can drop keys that change on every request (`generated_at`). Scenarios also cover the composition reads (unclassified and blank-level breakdown rows, manual sector overrides, freshness records) and Fund Changes: a scenario's `books` insert `mf_disclosure_book` rows built from OpenFin payloads under `backend/tests/fixtures/` (`mf_disclosures/`, `mf_changes/`). Python orders Fund Changes buckets that tie on the sort key by set iteration, which changes with `PYTHONHASHSEED`, so both answers are re-sorted on the rounded key and the label before comparing (`canonical_bucket_ties`). The classification writes are write cases that record whether each breakdown and override row was rewritten (`updated_at` against a marker the setup writes). The target-save write cases also record whether the call rewrote each target row (its `xmin` against a control row the setup writes last), because Python skips the UPDATE of a target whose value does not change. `write_parity_kite` compares the `/quote?` symbols quoted in an error text as a set (`canonical_quote_order`): the LTP update lists them in heap order. `write_parity_sse` compares the Fetch OHLC stream with Python on the paths that never reach Kite, as parsed events (sse-starlette frames lines with CRLF, axum with LF). Run host binaries and host-side parity tests with `TZ=UTC` so the Rust `today()` matches the containers' date. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
 
-**Seed parity (stage 13).** `write_parity_seed` writes a row into every table, resets through each backend and compares the whole database: ids relative to each table's lowest id, instrument ids relative to the lowest instrument id, import batch ids by position, clock columns only as set or NULL, and the USD/INR `fetched_at` checked for Python's `isoformat()` shape. Every other write test still resets through Python. `write_parity_startup_seed` runs only with `PARITY_FRESH_STACK=1`, alone and first on a freshly created parity stack (`down -v`, `up`): it compares the database Rust's startup seeded with a Python reset. On a fresh database the seed keeps Alembic's six `free_float` allocation targets and adds none of its own, exactly as Python's startup seed did, so that table is checked against the migration's rows instead.
+**Seed parity (stage 13).** `write_parity_seed` writes a row into every table, resets through each backend and compares the whole database: ids relative to each table's lowest id, instrument ids relative to the lowest instrument id, import batch ids by position, clock columns only as set or NULL, and the USD/INR `fetched_at` checked for Python's `isoformat()` shape. Every other write test still resets through Python. `write_parity_startup_seed` runs only with `PARITY_FRESH_STACK=1`, alone and first on a freshly created parity stack (`down -v`, `up`): it compares the database Rust's startup seeded with a Python reset. On a fresh database the seed keeps the six `free_float` allocation targets that the baseline migration inserts (as Alembic's `f6a1b2c3d4e5` did) and adds none of its own, exactly as Python's startup seed did, so that table is checked against the migration's rows instead.
 
 ---
 
@@ -119,12 +120,13 @@ portfolio-mac-arm/
 ├── backend/                     # Rust API (axum + sqlx); serves migrated routes, proxies the rest to app/
 │   ├── Cargo.toml / Cargo.lock  # exact version pins
 │   ├── Dockerfile               # cargo-chef build → debian:bookworm-slim
+│   ├── migrations/              # sqlx migrations, embedded at compile time and applied at startup; 0001_baseline.sql = the schema at Alembic head (idempotent)
 │   ├── src/
-│   │   ├── main.rs              # config → state → wait for the schema (TRANSITIONAL) → demo seed (DEMO_MODE) → job startup sweep → serve
+│   │   ├── main.rs              # config → state → sqlx migrations → demo seed (DEMO_MODE) → job startup sweep → serve
 │   │   ├── bin/fetch_demo_data.rs # refreshes data/demo/ (Yahoo chart API + mfapi.in; CPython-identical random-walk fallback)
 │   │   ├── lib.rs               # app(): routes + CORS + trace + proxy fallback
 │   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, KITE_BASE_URL, AMFI_NAV_URL, MFAPI_BASE_URL, FINAPI_BASE_URL, OPENFIN_BASE_URL, NSE_EQUITY_MASTER_URL, NSE_QUOTE_URL, MF_BREAKDOWN_DIR, DEMO_DATA_DIR, PYTHON_BACKEND_URL, BIND_ADDR)
-│   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client, Kite client, Kite sync cancel flag, job manager); lazy PgPool; Session (one transaction across several commits, like a SQLAlchemy AsyncSession)
+│   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client, Kite client, Kite sync cancel flag, job manager); lazy PgPool; MIGRATOR / migrate (sqlx::migrate! over migrations/); Session (one transaction across several commits, like a SQLAlchemy AsyncSession)
 │   │   ├── error.rs             # AppError → {"detail": ...} ({"error": ...} for the 400s Python answers that way)
 │   │   ├── extract.rs           # Path/Query/Form/Multipart extractors that reject with 422 like FastAPI; FormFields (FastAPI Form() semantics); FormItems (`request.form().items()`); pydantic-style int/float/bool/date parsing
 │   │   ├── jobs/                # background jobs: manager.rs (one tokio task per kind, background_job SQL, cancel, startup sweep), runners.rs (MF NAV, MF disclosures and Kite job bodies and summary lines); PYTHON_OWNED_KINDS (TRANSITIONAL, empty)
@@ -140,7 +142,7 @@ portfolio-mac-arm/
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
 │   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates), tradebooks.rs + fixtures/tradebooks/ (pandas importer reference output), fixtures/ohlc/ (OHLC upload cases), kite_client.rs + fixtures/kite/ (wiremock Kite with synthetic Kite Connect payloads; scenarios.json + expected.json for write_parity_kite; history_* / fetch_ohlc_* scenarios + expected, hist_*.json candles and instruments_history.csv for the stage-7 replays; jobs_scenarios.json + jobs_expected.json for write_parity_kite_jobs), mf_nav.rs + fixtures/mf_nav/ (wiremock AMFI feed, mfapi.in and finapi with payloads captured from the real services; scenarios.json + expected.json for write_parity_mf_nav_jobs), mf_disclosures.rs + fixtures/mf_disclosures/ (wiremock OpenFin and NSE with payloads captured from the real services, a trimmed AMFI workbook; scenarios.json + expected.json for write_parity_mf_disclosure_jobs), fixtures/mf_ingest/ and fixtures/seqmatch/ (CPython reference company names, holdings mappings and SequenceMatcher ratios), demo.rs (reset outside demo mode), fixtures/demo_data/ (CPython random-walk output and captured Yahoo chart / mfapi.in payloads for fetch_demo_data's tests)
 ├── app/
-│   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (alembic upgrade + job sweep; demo seeding moved to Rust), router registration
+│   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (job sweep only; migrations and demo seeding moved to Rust), router registration
 │   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE
 │   ├── demo_seed.py             # Demo data seed: instruments, trades, holdings, price/NAV history, MF breakdown, manual assets
 │   ├── database.py              # AsyncEngine + AsyncSession (postgresql+asyncpg)
@@ -293,7 +295,7 @@ portfolio-mac-arm/
 │           ├── colors.ts        # CATEGORY_COLORS, sectorColor(), categoryColor(), CHIP_CLASS/chipClass()
 │           ├── utils.ts         # cn() — clsx + tailwind-merge, used by every component
 │           └── notify.ts        # notify.success/error/info/warning — thin wrapper over sonner's toast
-├── alembic/
+├── alembic/                     # Historical Alembic revisions, no longer run (the schema is backend/migrations/); removed with Python
 │   ├── env.py                   # Sync psycopg2 driver, imports app models
 │   ├── script.py.mako
 │   └── versions/
@@ -608,19 +610,12 @@ the `['portfolio']` query key.
 
 ## Database Migrations
 
-Managed by **Alembic**. Migration files live in `alembic/versions/`.
+Managed by **sqlx**. Migration files live in `backend/migrations/` as `<NNNN>_<description>.sql`. `sqlx::migrate!` embeds them in the binary at compile time, and the Rust `api` applies any pending ones at startup, before the demo seed, recording each in `_sqlx_migrations`.
 
-- `env.py` uses the sync `psycopg2` driver (strips `+asyncpg`).
-- `main.py` lifespan runs `alembic upgrade head` on startup.
-- During the Rust migration the Python app still owns the schema; the Rust `api` only connects once `app` is healthy.
-
-```bash
-export DATABASE_URL="postgresql+asyncpg://portfolio:portfolio@localhost:5432/portfolio"
-venv/bin/alembic current
-venv/bin/alembic revision --autogenerate -m "description"
-venv/bin/alembic upgrade head
-venv/bin/alembic downgrade -1
-```
+- `0001_baseline.sql` is the schema as Alembic left it (head `d1e2f3a4b5c6`), written idempotently (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`). On an existing database it changes nothing but adds its `_sqlx_migrations` row; on an empty one it builds the full schema plus the six default `free_float` allocation targets.
+- Never edit a migration that any database has applied: sqlx checks each file's checksum at startup and refuses to start if one changed. Add a new numbered file instead.
+- There are no down-migrations. To undo a migration, add a new migration.
+- `alembic/` and the `alembic_version` table are kept until the Python app is removed; nothing runs Alembic any more.
 
 ---
 
