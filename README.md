@@ -78,7 +78,10 @@ The backend is being rewritten from Python to Rust, one group of routes at a tim
 | `GET /api/v1/capital-gains/years`, `GET /api/v1/capital-gains/{fy}`, `GET /api/v1/portfolio/nav-history` | 4 |
 | `GET /api/v1/portfolio/{direct,summary-cards,instruments}`, `POST /api/v1/portfolio/upload-ohlc`; `POST /api/v1/trades/{import,split-credit}`, `GET /api/v1/trades/discrepancies`, `DELETE /api/v1/trades/import/{batch_id}` | 5 |
 | `GET /api/v1/manual-assets`, `POST /api/v1/manual-assets/{fd,ppf,nps,cash,usd-cash,foreign-equity}`, `PUT /api/v1/manual-assets/fd/{id}/emergency-fund`, `PUT /api/v1/manual-assets/foreign-equity/{id}`, `DELETE /api/v1/manual-assets/{id}`; `POST /api/v1/usdinr/{refresh,manual}`; `PUT`/`DELETE /api/v1/kite/config`, `GET /api/v1/kite/{status,auth/callback}`, `POST /api/v1/kite/sync`; `POST /api/v1/portfolio/update-ltp` | 6 |
-| `GET /api/v1/portfolio/fetch-ohlc/stream` (SSE; the Kite price/index syncs are ported too and get their jobs in stage 8) | 7 |
+| `GET /api/v1/portfolio/fetch-ohlc/stream` (SSE) | 7 |
+| `GET`/`POST`/`DELETE /api/v1/jobs`, `GET`/`DELETE /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/{read,cancel}`; the `kite_price_history` and `kite_index_history` jobs run in Rust | 8 |
+
+Background jobs are split by kind while the migration runs: `mf_nav_history` and `mf_disclosures` still run in Python. Rust forwards `POST /api/v1/jobs` and `POST /api/v1/jobs/{id}/cancel` for those kinds to `app` (`PYTHON_OWNED_KINDS` in `backend/src/jobs/mod.rs`) and serves everything else from the shared `background_job` table. Each backend's startup sweep fails only the active rows of the kinds it runs, so restarting one container never interrupts the other's job.
 
 Rolling a route back to Python means removing it from `backend/src/routes/mod.rs`; the proxy picks it up again.
 
@@ -95,7 +98,7 @@ PYTHON_BACKEND_URL=http://localhost:8001 BIND_ADDR=127.0.0.1:8002 cargo run
 docker compose -f docker-compose.parity.yml up -d --build --wait
 cd backend && PARITY_RUST_URL=http://localhost:18000 PARITY_PYTHON_URL=http://localhost:18001 cargo test --test parity -- --ignored --test-threads=1
 ```
-`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. Write cases can upload fixture files (`CaseBody::Multipart`, files under `backend/tests/fixtures/`) and use `{instrument:SYMBOL}` / `{batch:FILENAME}` / `{manual_asset:TYPE}` placeholders, resolved against the parity database after each reset. `write_parity_redirects` compares the status and `Location` of the Kite login callback. `write_parity_kite` covers the routes that call Kite: Python's Kite URL is fixed, so it replays `backend/tests/fixtures/kite/scenarios.json` against an in-process Rust app pointed (`KITE_BASE_URL`) at a wiremock Kite and compares with `expected.json`, which was recorded from the Python backend with the same mocked responses. `write_parity_kite_history` (the Kite price and index syncs, called in-process) and `write_parity_kite_fetch_ohlc` (the Fetch OHLC stream) replay `history_scenarios.json` / `fetch_ohlc_scenarios.json` the same way against `history_expected.json` / `fetch_ohlc_expected.json`, comparing progress lines, results, SSE events and tables; they need only the parity `db` and `app`, and `app` must mount this checkout's `data/demo` because the recordings depend on its demo seed. Regenerate the recordings with `gen_kite_history_expected.py` from the stage 7 subplan's fixtures, never by hand. `write_parity_sse` compares the Fetch OHLC stream with Python on the paths that never reach Kite, as parsed events (sse-starlette frames lines with CRLF, axum with LF). Run host binaries and host-side parity tests with `TZ=UTC` so the Rust `today()` matches the containers' date. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
+`--test-threads=1` is required because `write_parity` resets the demo data the read cases use. `read_parity` and `raw_parity` may also be pointed at the live stack (`:8000` vs `:8001`) by adding `--skip write_parity`. `write_parity` resets demo data and refuses to run unless both targets are in demo mode. `write_parity_xirr` calls the Rust XIRR service in-process against the parity database (`PARITY_DATABASE_URL`, default port 15432) and compares it with Python's recorded results; `--skip write_parity` skips it too. Write cases can upload fixture files (`CaseBody::Multipart`, files under `backend/tests/fixtures/`) and use `{instrument:SYMBOL}` / `{batch:FILENAME}` / `{manual_asset:TYPE}` placeholders, resolved against the parity database after each reset. `write_parity_redirects` compares the status and `Location` of the Kite login callback. `write_parity_kite` covers the routes that call Kite: Python's Kite URL is fixed, so it replays `backend/tests/fixtures/kite/scenarios.json` against an in-process Rust app pointed (`KITE_BASE_URL`) at a wiremock Kite and compares with `expected.json`, which was recorded from the Python backend with the same mocked responses. `write_parity_kite_history` (the Kite price and index syncs, called in-process) and `write_parity_kite_fetch_ohlc` (the Fetch OHLC stream) replay `history_scenarios.json` / `fetch_ohlc_scenarios.json` the same way against `history_expected.json` / `fetch_ohlc_expected.json`, comparing progress lines, results, SSE events and tables; they need only the parity `db` and `app`, and `app` must mount this checkout's `data/demo` because the recordings depend on its demo seed. Regenerate the recordings with `gen_kite_history_expected.py` from the stage 7 subplan's fixtures, never by hand. The Kite price sync walks instruments in heap order (Python's query has no `ORDER BY`), so both replays compare each price sync's per-instrument log lines and its `failed` / `no_data` / `per_instrument` lists as sets (`canonical_sync_order`). `write_parity_kite_jobs` starts the two Kite jobs through `POST /api/v1/jobs` on the in-process Rust app, runs each scenario's timed cancel / SQL / repost actions, and compares the finished job (logs, result, summary, error) and tables with `jobs_expected.json`, recorded from Python's job manager by the stage 8 subplan's `gen_kite_jobs_expected.py`. `write_parity_sse` compares the Fetch OHLC stream with Python on the paths that never reach Kite, as parsed events (sse-starlette frames lines with CRLF, axum with LF). Run host binaries and host-side parity tests with `TZ=UTC` so the Rust `today()` matches the containers' date. A 422 or 500 from both sides is compared by status only. Tear the stack down with `docker compose -f docker-compose.parity.yml down -v`.
 
 ---
 
@@ -107,22 +110,23 @@ portfolio-mac-arm/
 │   ├── Cargo.toml / Cargo.lock  # exact version pins
 │   ├── Dockerfile               # cargo-chef build → debian:bookworm-slim
 │   ├── src/
-│   │   ├── main.rs              # config → state → serve
+│   │   ├── main.rs              # config → state → job startup sweep → serve
 │   │   ├── lib.rs               # app(): routes + CORS + trace + proxy fallback
 │   │   ├── config.rs            # env → Config (DATABASE_URL, FRONTEND_URL, KITE_REDIRECT_URL, DEMO_MODE, KITE_BASE_URL, PYTHON_BACKEND_URL, BIND_ADDR)
-│   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client, Kite client, Kite sync cancel flag); lazy PgPool
+│   │   ├── state.rs / db.rs     # AppState (pool, config, proxy client, Kite client, Kite sync cancel flag, job manager); lazy PgPool
 │   │   ├── error.rs             # AppError → {"detail": ...} ({"error": ...} for the 400s Python answers that way)
 │   │   ├── extract.rs           # Path/Query/Form/Multipart extractors that reject with 422 like FastAPI; FormFields (FastAPI Form() semantics); pydantic-style int/float/bool/date parsing
+│   │   ├── jobs/                # background jobs: manager.rs (one tokio task per kind, background_job SQL, cancel, startup sweep), runners.rs (Kite job bodies and summary lines); PYTHON_OWNED_KINDS (TRANSITIONAL)
 │   │   ├── num.rs / time.rs     # Python-compatible float() parsing and repr, round(), sum() (incl. the int 0 of an empty sum), numpy round() and Decimal(float); IST clock, isoformat() and strptime()
 │   │   ├── models/              # sqlx row structs (nullability follows the live schema)
 │   │   ├── progress.rs          # Progress: the on_progress sink (an mpsc channel) for SSE streams and job logs
 │   │   ├── proxy.rs             # TRANSITIONAL: streaming fallback proxy to the Python app
 │   │   ├── pycsv.rs             # utf-8-sig decoding with CPython's errors, repr(str), CSV tokenizer (CPython csv and pandas dialects)
 │   │   ├── sse.rs               # sse_stream: a job's progress as `log` events, then one `done` event
-│   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment, portfolio, capital_gains, manual_assets, usdinr, kite)
+│   │   ├── routes/              # one file per router (demo, settings, charts, trades, market_sentiment, portfolio, capital_gains, manual_assets, usdinr, kite, jobs)
 │   │   ├── services/            # business logic and SQL, one file per Python service/router
 │   │   └── schemas/             # serde DTOs mirroring frontend/src/types/
-│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates), tradebooks.rs + fixtures/tradebooks/ (pandas importer reference output), fixtures/ohlc/ (OHLC upload cases), kite_client.rs + fixtures/kite/ (wiremock Kite with synthetic Kite Connect payloads; scenarios.json + expected.json for write_parity_kite; history_* / fetch_ohlc_* scenarios + expected, hist_*.json candles and instruments_history.csv for the stage-7 replays)
+│   └── tests/                   # proxy.rs (fake upstream), parity.rs (TRANSITIONAL Rust-vs-Python harness), market_indicators.rs + fixtures/indicators/ (pandas reference values), xirr.rs + fixtures/xirr/ (Python reference rates), tradebooks.rs + fixtures/tradebooks/ (pandas importer reference output), fixtures/ohlc/ (OHLC upload cases), kite_client.rs + fixtures/kite/ (wiremock Kite with synthetic Kite Connect payloads; scenarios.json + expected.json for write_parity_kite; history_* / fetch_ohlc_* scenarios + expected, hist_*.json candles and instruments_history.csv for the stage-7 replays; jobs_scenarios.json + jobs_expected.json for write_parity_kite_jobs)
 ├── app/
 │   ├── main.py                  # FastAPI app, CORSMiddleware, lifespan (alembic upgrade + demo seed), router registration
 │   ├── config.py                # Pydantic settings (.env): DATABASE_URL, FRONTEND_URL, Kite keys, DEMO_MODE
@@ -180,7 +184,7 @@ portfolio-mac-arm/
 │       ├── mf_ingest.py         # AMFI xlsx parse + OpenFin disclosure ingest, company-name normalisation
 │       ├── disclosure_books.py  # Raw OpenFin book history for held active equity funds (3-month window)
 │       ├── disclosure_changes.py # Latest-vs-previous bucket changes per fund + roll-up, split into trades and prices
-│       ├── background_jobs.py   # Server-owned asyncio job tasks (one per kind), DB persistence, read/delete/purge rules
+│       ├── background_jobs.py   # Server-owned asyncio job tasks (one per kind), DB persistence, read/delete/purge rules; startup sweep limited to PYTHON_OWNED_KINDS (transitional)
 │       ├── job_runners.py       # Body and summary line of each job kind
 │       ├── allocation.py        # Category/asset-class totals, targets, comparison, rebalance plan
 │       ├── composition.py       # Per-category/sector composition, per-scheme breakdown, manual taxonomy overrides (any of the four NSE levels, cascading up the hierarchy)
@@ -378,7 +382,7 @@ Marks MF/ETF instruments imported by ISIN without a corresponding trade. Ensures
 Simple key-value table (`key` TEXT PK, `value_json` TEXT) for caching configuration that needs to survive restarts. Currently used to store the USDINR exchange rate fetched from Kite's CDS USDINR futures market, including source and timestamp metadata.
 
 ### BackgroundJob
-One run of a long operation (`kind`: `mf_nav_history`, `kite_price_history`, `kite_index_history`, `mf_disclosures`). Fields: `status` (`running`, `waiting_login`, `done`, `failed`), `params`, `logs` (JSONB array of lines), `summary`, `result`, `error`, `started_at`, `finished_at`, `read_at`. The table is also the notification store: finished jobs stay until deleted, and read jobs are purged 24h after `read_at`. Active rows are marked `failed` ("Interrupted — the server restarted") on startup.
+One run of a long operation (`kind`: `mf_nav_history`, `kite_price_history`, `kite_index_history`, `mf_disclosures`). Fields: `status` (`running`, `waiting_login`, `done`, `failed`), `params`, `logs` (JSONB array of lines), `summary`, `result`, `error`, `started_at`, `finished_at`, `read_at`. The table is also the notification store: finished jobs stay until deleted, and read jobs are purged 24h after `read_at`. Active rows are marked `failed` ("Interrupted — the server restarted") on startup, by whichever backend runs that kind (see "Backend migration status").
 
 ---
 
@@ -388,7 +392,7 @@ One run of a long operation (`kind`: `mf_nav_history`, `kite_price_history`, `ki
 | Endpoint | Description |
 |---|---|
 | `GET /` | All jobs, newest first (purges read jobs older than 24h first) |
-| `POST /` | Body `{kind, params}` — starts a job, or returns the running one of that kind; 400 for unknown kind |
+| `POST /` | Body `{kind, params}` — starts a job, or returns the running one of that kind; 422 for an unknown kind |
 | `GET /{id}` | Job with full log and result; 404 if missing |
 | `POST /{id}/read` | Marks a finished, unread job as read |
 | `POST /{id}/cancel` | Halts a running job; 409 if not running |
