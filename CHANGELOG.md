@@ -4,6 +4,7 @@
 - The fund list, per-fund breakdown, sector list and unclassified-equity list on the Breakdown page are served by the Rust backend. (2026-12-21-19-44-17)
 - The category and sector rollups and the sector stock breakdown are served by the Rust backend; a parity runner compares them on edge-case data. (2026-12-21-19-45-31)
 - Manual category and sector classification is saved by the Rust backend, writing exactly the rows Python writes. (2026-12-21-19-52-00)
+- The Rust backend has the Fund Changes maths (positions, trade/drift split, rollup) with Python's tests. (2026-12-21-19-52-36)
 
 ## 2026-12-21-18-27-23 — Rust backend stage 11: Allocation and policy tracker
 - The parity harness compares the Kite LTP update's quoted /quote symbols as a set: their order follows PostgreSQL's heap order in both backends. (2026-12-21-18-27-23)

@@ -5,6 +5,7 @@ pub mod charts;
 pub mod composition;
 pub mod csv_importer;
 pub mod disclosure_books;
+pub mod disclosure_changes;
 pub mod holdings_engine;
 pub mod instrument_registry;
 pub mod kite_client;

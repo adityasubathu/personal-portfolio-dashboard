@@ -5,6 +5,7 @@ pub mod kite;
 pub mod manual_assets;
 pub mod market_sentiment;
 pub mod mf;
+pub mod mf_changes;
 pub mod policy_tracker;
 pub mod portfolio;
 pub mod settings;
