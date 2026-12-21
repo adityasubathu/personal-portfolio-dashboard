@@ -1133,6 +1133,7 @@ fn write_cases() -> Vec<WriteCase> {
     .chain(stage8_write_cases())
     .chain(stage9_write_cases())
     .chain(stage11_write_cases())
+    .chain(stage12_write_cases())
     .collect()
 }
 
@@ -2443,6 +2444,138 @@ fn stage11_write_cases() -> Vec<WriteCase> {
             "/api/v1/policy-tracker/state/sp500_inflows_open",
             r#"{"value_num": 1e15}"#,
             &[],
+        ),
+    ]
+}
+
+/// Stage 12: unclassified equities to classify, every breakdown row's `updated_at` moved to a
+/// marker so the snapshots show which rows a call rewrote, and existing overrides for one name.
+const CLASSIFY_SETUP: &[&str] = &[
+    BREAKDOWN_EDGE[0],
+    "UPDATE mf_scheme_breakdown SET updated_at = '2000-01-01'",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) \
+     VALUES ('zeta widgets', 'Zeta (old)', 'Small Cap', '2000-01-01')",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, \
+     industry, basic_industry, updated_at) VALUES ('zeta widgets', 'Zeta (old)', NULL, NULL, \
+     NULL, 'Kept Basic', '2000-01-01')",
+];
+const BREAKDOWN_TRACKED: Table = Table {
+    name: "(SELECT scheme_isin, name, holding_type, holdings_pct, category, isin, macro_sector, \
+           sector, industry, basic_industry, as_of, updated_at > '2001-01-01' AS rewritten \
+           FROM mf_scheme_breakdown)",
+    ignore_columns: &[],
+};
+const CATEGORY_OVERRIDES: Table = Table {
+    name: "(SELECT name_normalized, raw_name, category, updated_at > '2001-01-01' AS rewritten \
+           FROM equity_category_override)",
+    ignore_columns: &[],
+};
+const SECTOR_OVERRIDES: Table = Table {
+    name: "(SELECT name_normalized, raw_name, macro_sector, sector, industry, basic_industry, \
+           updated_at > '2001-01-01' AS rewritten FROM equity_sector_override)",
+    ignore_columns: &[],
+};
+const CLASSIFY_TABLES: &[Table] = &[BREAKDOWN_TRACKED, CATEGORY_OVERRIDES, SECTOR_OVERRIDES];
+
+/// `PATCH /mf-breakdown/classify-batch` (urlencoded `name` / `category` pairs, as sent).
+fn classify_case(name: &'static str, fields: &'static [(&'static str, &'static str)]) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::PATCH,
+        path: "/api/v1/mf-breakdown/classify-batch",
+        body: CaseBody::Form(fields),
+        setup_sql: CLASSIFY_SETUP,
+        ignore_response_keys: &[],
+        tables: CLASSIFY_TABLES,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// `PATCH /mf-breakdown/sector-classify-batch` (a JSON body, as sent).
+fn sector_classify_case(name: &'static str, body: &'static str) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::PATCH,
+        path: "/api/v1/mf-breakdown/sector-classify-batch",
+        body: CaseBody::Json(body),
+        setup_sql: CLASSIFY_SETUP,
+        ignore_response_keys: &[],
+        tables: CLASSIFY_TABLES,
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+fn stage12_write_cases() -> Vec<WriteCase> {
+    vec![
+        classify_case(
+            "classify, mixed batch",
+            &[
+                ("name", "Zeta Widgets Ltd"),
+                ("category", "Mid Cap"),
+                ("name", "alpha gears ltd."),
+                ("category", "Large Cap"),
+                ("name", "Alpha Gears Limited"),
+                ("category", "Bogus Cap"),
+                ("name", "Nobody Holds This"),
+                ("category", "Equity - Foreign"),
+                ("name", "Persistent Systems"),
+                ("category", "Small Cap"),
+            ],
+        ),
+        classify_case(
+            "classify, same company twice",
+            &[
+                ("name", "Alpha Gears Limited"),
+                ("category", "Mid Cap"),
+                ("name", "alpha gears ltd."),
+                ("category", "Mid Cap"),
+            ],
+        ),
+        classify_case(
+            "classify, more names than categories",
+            &[
+                ("name", "Zeta Widgets Ltd"),
+                ("category", "Unclassified Equity"),
+                ("name", "alpha gears ltd."),
+            ],
+        ),
+        classify_case(
+            "classify, nothing valid",
+            &[("name", "Zeta Widgets Ltd"), ("category", "")],
+        ),
+        classify_case("classify, empty form", &[]),
+        sector_classify_case(
+            "sector classify, cascaded levels",
+            r#"[{"name": "Zeta Widgets Ltd", "level": "industry", "value": " IT - Software "},
+                {"name": "alpha gears ltd.", "level": "basic_industry", "value": "Heavy Electrical Equipment"},
+                {"name": "Alpha Gears Limited", "level": "macro_sector", "value": "Industrials"},
+                {"name": "Treps", "level": "sector", "value": "Cash Like"}]"#,
+        ),
+        sector_classify_case(
+            "sector classify, values outside NSE's tree",
+            r#"[{"name": "Short Ltd", "level": "bogus", "value": "Made Up"},
+                {"name": "Zeta Widgets Ltd", "value": "Unknown"},
+                {"name": "Lonely Ltd", "level": 5, "value": "Somewhere"},
+                {"name": "Nobody Holds This", "level": null, "value": "Elsewhere"}]"#,
+        ),
+        sector_classify_case(
+            "sector classify, blank values skipped",
+            r#"[{"name": "Zeta Widgets Ltd", "level": "sector", "value": "   "},
+                {"level": "sector", "value": ""}, {"value": null}, {"value": 0}]"#,
+        ),
+        sector_classify_case("sector classify, empty list", "[]"),
+        sector_classify_case("sector classify, empty object", "{}"),
+        sector_classify_case("sector classify, a string", r#""abc""#),
+        sector_classify_case("sector classify, null", "null"),
+        sector_classify_case("sector classify, invalid JSON", "[{"),
+        sector_classify_case("sector classify, missing name", r#"[{"value": "Power"}]"#),
+        sector_classify_case(
+            "sector classify, value not a string",
+            r#"[{"name": "Zeta Widgets Ltd", "value": 5}]"#,
+        ),
+        sector_classify_case(
+            "sector classify, name not a string",
+            r#"[{"name": 5, "value": "Power"}]"#,
         ),
     ]
 }

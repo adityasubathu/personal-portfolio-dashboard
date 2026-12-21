@@ -13,19 +13,23 @@ use sqlx::PgPool;
 use crate::error::{AppError, AppResult};
 use crate::models::mf_breakdown::{MF_SCHEME_BREAKDOWN_COLUMNS, MfSchemeBreakdown};
 use crate::num::{py_round, py_sum, to_f64};
+use crate::pyjson::{no_attribute, py_get, py_iter};
 use crate::services::allocation::{
     classify_stock_instrument, load_cap_lookups, load_portfolio_holdings, market_value,
 };
+use crate::services::amfi_nav::py_strip;
 use crate::services::holdings_engine::HeldInstrument;
+use crate::services::kite_client::truthy;
 use crate::services::manual_assets::get_manual_assets_summary;
 use crate::services::mf_ingest::{
     COMMODITY_ETF_CATEGORY, MF_BREAKDOWN_CHECK_KEY, SGB_RE, load_level_overrides, lookup,
     normalize_company_name,
 };
 use crate::services::nse_industry::{
-    CLASSIFICATION_LEVELS, SECTOR, level_index, load_classification_lookup,
+    CLASSIFICATION_LEVELS, Levels, SECTOR, cascade_levels, level_index, load_classification_lookup,
+    load_taxonomy_parents,
 };
-use crate::time::{iso_date, iso_datetime};
+use crate::time::{iso_date, iso_datetime, now_ist};
 
 /// `_CAT_ORDER`: the category order of every per-category list.
 pub const CAT_ORDER: [&str; 13] = [
@@ -831,6 +835,185 @@ pub async fn get_sector_stock_breakdown(pool: &PgPool, level: &str) -> AppResult
             Value::Object(out)
         })
         .collect())
+}
+
+/// `VALID_CATEGORIES` of `PATCH /classify-batch`.
+pub const VALID_CATEGORIES: [&str; 5] = [
+    "Large Cap",
+    "Mid Cap",
+    "Small Cap",
+    "Unclassified Equity",
+    "Equity - Foreign",
+];
+
+/// `PATCH /classify-batch` (inline in Python's router): the `name` and `category` fields paired in
+/// order; each pair with a valid category moves that name's "Unclassified Equity" rows to it and
+/// becomes a category override (one upsert for the batch). Returns `{"updated": <rows moved>}`.
+pub async fn classify_batch(pool: &PgPool, form: &[(String, String)]) -> AppResult<Value> {
+    let names = form.iter().filter(|(k, _)| k == "name").map(|(_, v)| v);
+    let categories = form.iter().filter(|(k, _)| k == "category").map(|(_, v)| v);
+    let mut tx = pool.begin().await?;
+    let mut updated: u64 = 0;
+    let mut overrides = Vec::new();
+    for (name, category) in names.zip(categories) {
+        if !VALID_CATEGORIES.contains(&category.as_str()) {
+            continue;
+        }
+        let result = sqlx::query(
+            "UPDATE mf_scheme_breakdown SET category = $1, updated_at = $2 \
+             WHERE mf_scheme_breakdown.name = $3 AND mf_scheme_breakdown.category = $4",
+        )
+        .bind(category)
+        .bind(now_ist())
+        .bind(name)
+        .bind("Unclassified Equity")
+        .execute(&mut *tx)
+        .await?;
+        updated += result.rows_affected();
+        overrides.push((normalize_company_name(name), name, category, now_ist()));
+    }
+
+    if !overrides.is_empty() {
+        let mut query = sqlx::QueryBuilder::new(
+            "INSERT INTO equity_category_override \
+             (name_normalized, raw_name, category, updated_at) ",
+        );
+        query.push_values(&overrides, |mut row, (norm, name, category, at)| {
+            row.push_bind(norm)
+                .push_bind(*name)
+                .push_bind(*category)
+                .push_bind(*at);
+        });
+        query.push(
+            " ON CONFLICT (name_normalized) DO UPDATE SET raw_name = excluded.raw_name, \
+             category = excluded.category, updated_at = excluded.updated_at",
+        );
+        query.build().execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+    Ok(json!({ "updated": updated }))
+}
+
+/// `(r.get("value") or "").strip()`.
+fn override_value(r: &Value) -> AppResult<String> {
+    match py_get(r, "value").map_err(AppError::Internal)? {
+        Some(Value::String(s)) => Ok(py_strip(s).to_string()),
+        Some(other) if truthy(other) => Err(AppError::Internal(no_attribute(other, "strip"))),
+        _ => Ok(String::new()),
+    }
+}
+
+/// `_resolve_level(r.get("level") or "sector")`: anything but a level name is the sector.
+fn override_level(r: &Value) -> AppResult<usize> {
+    Ok(match py_get(r, "level").map_err(AppError::Internal)? {
+        Some(Value::String(level)) => resolve_level(level),
+        _ => SECTOR,
+    })
+}
+
+/// `r["name"]`, which `normalize_company_name` needs as a string.
+fn override_name(r: &Value) -> AppResult<&str> {
+    match py_get(r, "name").map_err(AppError::Internal)? {
+        Some(Value::String(name)) => Ok(name),
+        Some(other) => Err(AppError::Internal(no_attribute(other, "lower"))),
+        None => Err(AppError::Internal("'name'".into())),
+    }
+}
+
+/// `save_sector_overrides`: each `{name, level, value}` with a non-blank value, cascaded up NSE's
+/// tree and merged per normalised name, is upserted into `equity_sector_override` (a level left
+/// blank keeps its stored value), then written onto every breakdown row of that name whose level
+/// is NULL or "Unknown". Returns `{"updated": <names>, "rows_updated": <rows touched>}`.
+pub async fn save_sector_overrides(pool: &PgPool, body: &Value) -> AppResult<Value> {
+    let mut tx = pool.begin().await?;
+    let parents = load_taxonomy_parents(&mut tx).await?;
+
+    let mut merged: IndexMap<String, (String, Levels)> = IndexMap::new();
+    for r in py_iter(body).map_err(AppError::Internal)? {
+        let value = override_value(&r)?;
+        if value.is_empty() {
+            continue;
+        }
+        let level = override_level(&r)?;
+        let name = override_name(&r)?;
+        let entry = merged
+            .entry(normalize_company_name(name))
+            .or_insert_with(|| (name.to_string(), Levels::default()));
+        for (slot, cascaded) in entry
+            .1
+            .iter_mut()
+            .zip(cascade_levels(&parents, level, &value))
+        {
+            if let Some(cascaded) = cascaded.filter(|v| !v.is_empty()) {
+                *slot = Some(cascaded);
+            }
+        }
+    }
+    if merged.is_empty() {
+        return Ok(json!({"updated": 0, "rows_updated": 0}));
+    }
+
+    let mut query = sqlx::QueryBuilder::new(
+        "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, \
+         industry, basic_industry, updated_at) ",
+    );
+    query.push_values(&merged, |mut row, (norm, (raw_name, levels))| {
+        row.push_bind(norm).push_bind(raw_name);
+        for level in levels {
+            row.push_bind(level);
+        }
+        row.push_bind(now_ist());
+    });
+    query.push(
+        " ON CONFLICT (name_normalized) DO UPDATE SET raw_name = excluded.raw_name, \
+         updated_at = excluded.updated_at, \
+         macro_sector = coalesce(excluded.macro_sector, equity_sector_override.macro_sector), \
+         sector = coalesce(excluded.sector, equity_sector_override.sector), \
+         industry = coalesce(excluded.industry, equity_sector_override.industry), \
+         basic_industry = coalesce(excluded.basic_industry, equity_sector_override.basic_industry)",
+    );
+    query.build().execute(&mut *tx).await?;
+
+    let breakdown: Vec<MfSchemeBreakdown> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {MF_SCHEME_BREAKDOWN_COLUMNS} FROM mf_scheme_breakdown"
+    )))
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut rows_updated = 0;
+    for row in breakdown {
+        let Some((_, levels)) = merged.get(&normalize_company_name(&row.name)) else {
+            continue;
+        };
+        let old = row.levels();
+        let mut new = old.clone();
+        let mut touched = false;
+        for (slot, value) in new.iter_mut().zip(levels) {
+            if value.is_some() && matches!(slot.as_deref(), None | Some("Unknown")) {
+                *slot = value.clone();
+                touched = true;
+            }
+        }
+        if touched {
+            rows_updated += 1;
+        }
+        if new != old {
+            let [macro_sector, sector, industry, basic_industry] = new;
+            sqlx::query(
+                "UPDATE mf_scheme_breakdown SET macro_sector = $1, sector = $2, industry = $3, \
+                 basic_industry = $4, updated_at = $5 WHERE mf_scheme_breakdown.id = $6",
+            )
+            .bind(macro_sector)
+            .bind(sector)
+            .bind(industry)
+            .bind(basic_industry)
+            .bind(now_ist())
+            .bind(row.id)
+            .execute(&mut *tx)
+            .await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(json!({"updated": merged.len(), "rows_updated": rows_updated}))
 }
 
 #[cfg(test)]

@@ -1,15 +1,16 @@
 //! `app/routers/mf_breakdown.py`: the allocation routes (stage 11) and the composition, manual
 //! classification and fund change routes (stage 12).
 
+use axum::body::Bytes;
 use axum::extract::State;
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::{AppError, AppResult};
-use crate::extract::{FormItems, Path, Query};
+use crate::extract::{Form, FormItems, Path, Query};
 use crate::num::py_float;
 use crate::services::composition::SchemeListItem;
 use crate::services::{allocation, composition};
@@ -35,9 +36,14 @@ pub fn router() -> Router<AppState> {
             "/api/v1/mf-breakdown/asset-class-targets",
             post(update_asset_class_targets),
         )
+        .route("/api/v1/mf-breakdown/classify-batch", patch(classify_batch))
         .route(
             "/api/v1/mf-breakdown/unclassified-equities",
             get(unclassified_equities),
+        )
+        .route(
+            "/api/v1/mf-breakdown/sector-classify-batch",
+            patch(sector_classify_batch),
         )
         .route("/api/v1/mf-breakdown/sector-list", get(sector_list))
         .route(
@@ -173,6 +179,26 @@ async fn update_asset_class_targets(
     }
     allocation::save_asset_class_targets(&state.pool, &targets, foreign_pct).await?;
     Ok(Json(json!({"ok": true})))
+}
+
+/// The urlencoded `name` / `category` pairs, every value kept (Starlette's `form.getlist`).
+async fn classify_batch(
+    State(state): State<AppState>,
+    Form(form): Form<Vec<(String, String)>>,
+) -> AppResult<Json<Value>> {
+    Ok(Json(composition::classify_batch(&state.pool, &form).await?))
+}
+
+/// `await request.json()`: any JSON body, whatever the content type; invalid JSON is a 500.
+async fn sector_classify_batch(
+    State(state): State<AppState>,
+    body: Bytes,
+) -> AppResult<Json<Value>> {
+    let body: Value =
+        serde_json::from_slice(&body).map_err(|err| AppError::Internal(err.to_string()))?;
+    Ok(Json(
+        composition::save_sector_overrides(&state.pool, &body).await?,
+    ))
 }
 
 async fn unclassified_equities(State(state): State<AppState>) -> AppResult<Json<Vec<String>>> {
