@@ -18,6 +18,7 @@ pub mod mf_ingest;
 pub mod mfapi_nav;
 pub mod nav_history;
 pub mod nse_industry;
+pub mod policy_tracker;
 pub mod portfolio;
 pub mod seqmatch;
 pub mod settings;

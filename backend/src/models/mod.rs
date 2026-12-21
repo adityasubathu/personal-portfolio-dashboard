@@ -7,5 +7,6 @@ pub mod kite;
 pub mod manual_asset;
 pub mod mf_breakdown;
 pub mod nav_history;
+pub mod policy_trigger;
 pub mod price_history;
 pub mod trade;

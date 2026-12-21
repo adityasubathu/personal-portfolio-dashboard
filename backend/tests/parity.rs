@@ -20,6 +20,8 @@ const MAX_REPORTED_DIFFS: usize = 50;
 struct ReadCase {
     path: &'static str,
     rel_tol: f64,
+    /// Keys removed at every depth before comparing (values that change on every request).
+    ignore_keys: &'static [&'static str],
 }
 
 /// One read case per item of `list_path` (fetched from Python): `{id}` in `path` is replaced by
@@ -74,6 +76,7 @@ const fn read(path: &'static str) -> ReadCase {
     ReadCase {
         path,
         rel_tol: DEFAULT_TOL,
+        ignore_keys: &[],
     }
 }
 
@@ -169,6 +172,11 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/mf-breakdown/rebalance-plan?cash=1_000"),
     read("/api/v1/mf-breakdown/rebalance-plan?cash=abc"),
     read("/api/v1/mf-breakdown/rebalance-plan?cash=nan"),
+    // Stage 11 — policy tracker (`generated_at` is the time of the request)
+    ReadCase {
+        ignore_keys: &["generated_at"],
+        ..read("/api/v1/policy-tracker")
+    },
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
@@ -1867,6 +1875,15 @@ const fn allocation_scenario(name: &'static str, setup_sql: &'static [&'static s
     }
 }
 
+const fn policy_scenario(name: &'static str, setup_sql: &'static [&'static str]) -> Scenario {
+    Scenario {
+        name,
+        setup_sql,
+        paths: &["/api/v1/policy-tracker"],
+        ignore_keys: &["generated_at"],
+    }
+}
+
 /// Stocks that AMFI knows by name only (ISINs changed), two of them misspelt (fuzzy match), one
 /// nameless (matched by tradingsymbol).
 const STOCKS_OFF_AMFI: &[&str] = &[
@@ -1921,6 +1938,36 @@ const BONDS_AND_ETFS: &[&str] = &[
      'INF000ETF001', 'INE000BOND02', 'INF204KB17I5', 'INF109KC1Y56') OR tradingsymbol = 'NOISIN'",
 ];
 
+/// MON100's exchange close on its newest NAV date, at `factor` × NAV.
+macro_rules! mon100_close {
+    ($factor:literal) => {
+        concat!(
+            "INSERT INTO price_history (instrument_id, price_date, open, high, low, close) ",
+            "SELECT instrument_id, nav_date, nav, nav, nav, nav * ",
+            $factor,
+            " FROM nav_history WHERE instrument_id = ",
+            "(SELECT id FROM instruments WHERE isin = 'INF247L01AP3') ",
+            "ORDER BY nav_date DESC LIMIT 1"
+        )
+    };
+}
+/// The acknowledgements of every manual trigger: this FY (with and without a fraction), last FY,
+/// flags with no date, an empty audit note.
+const POLICY_STATES: &[&str] = &["INSERT INTO policy_trigger_state \
+     (key, value_bool, value_text, acknowledged_at, updated_at) VALUES \
+     ('sp500_inflows_open', true, NULL, now(), now()), \
+     ('ltcg_harvest_fy', true, NULL, date_trunc('second', now()) + interval '0.5 second', now()), \
+     ('regime_review', true, NULL, date_trunc('day', now()), now()), \
+     ('kotak_midcap_audit', true, 'Beat index by 2%', date_trunc('day', now()), now()), \
+     ('bandhan_smallcap_audit', true, '', date_trunc('day', now()), now()), \
+     ('nippon_sc_consolidation', true, NULL, NULL, now()), \
+     ('goi2064_exit', false, NULL, now(), now()), \
+     ('house_trigger', true, NULL, NULL, now())"];
+const POLICY_STATES_LAST_FY: &[&str] = &["INSERT INTO policy_trigger_state \
+     (key, value_bool, value_text, acknowledged_at, updated_at) VALUES \
+     ('ltcg_harvest_fy', true, NULL, '2000-03-31 23:59:59', now()), \
+     ('kotak_midcap_audit', true, 'old', '2000-06-01 09:30:00', now())"];
+
 const SCENARIOS: &[Scenario] = &[
     allocation_scenario("stocks matched by name", STOCKS_OFF_AMFI),
     allocation_scenario("null AMFI name", NULL_AMFI_NAME),
@@ -1934,6 +1981,43 @@ const SCENARIOS: &[Scenario] = &[
     allocation_scenario("emergency FD only", EMERGENCY_FD_ONLY),
     allocation_scenario("no emergency FD", NO_EMERGENCY_FD),
     allocation_scenario("bonds and ETFs", BONDS_AND_ETFS),
+    policy_scenario("MON100 premium low", &[mon100_close!("1.02")]),
+    policy_scenario("MON100 premium elevated", &[mon100_close!("1.05")]),
+    policy_scenario("MON100 premium high", &[mon100_close!("1.1")]),
+    policy_scenario(
+        "MON100 NAV zero",
+        &[
+            "UPDATE nav_history SET nav = 0 WHERE instrument_id = \
+             (SELECT id FROM instruments WHERE isin = 'INF247L01AP3')",
+            mon100_close!("1"),
+        ],
+    ),
+    policy_scenario(
+        "MON100 without NAV",
+        &["DELETE FROM nav_history WHERE instrument_id = \
+           (SELECT id FROM instruments WHERE isin = 'INF247L01AP3')"],
+    ),
+    policy_scenario(
+        "Nifty 22% below peak",
+        &[
+            "UPDATE price_history SET close = close * 0.78 WHERE instrument_id = \
+           (SELECT id FROM instruments WHERE tradingsymbol = 'NIFTY 50' AND instrument_type = 'INDEX') \
+           AND price_date = (SELECT max(price_date) FROM price_history WHERE instrument_id = \
+           (SELECT id FROM instruments WHERE tradingsymbol = 'NIFTY 50' AND instrument_type = 'INDEX'))",
+        ],
+    ),
+    policy_scenario(
+        "Nifty without prices",
+        &["DELETE FROM price_history WHERE instrument_id = \
+           (SELECT id FROM instruments WHERE tradingsymbol = 'NIFTY 50' AND instrument_type = 'INDEX')"],
+    ),
+    policy_scenario("acknowledged this FY", POLICY_STATES),
+    policy_scenario("acknowledged last FY", POLICY_STATES_LAST_FY),
+    policy_scenario("no holdings or manual assets", NO_HOLDINGS_OR_MANUAL),
+    policy_scenario(
+        "emergency fund intact",
+        &["UPDATE manual_assets SET principal = 2000000 WHERE is_emergency_fund"],
+    ),
 ];
 
 /// Stage 11: target saves. A control row in another mode is inserted, then every target row is
@@ -2410,7 +2494,8 @@ async fn read_parity() {
     let client = client();
     let mut failures = Vec::new();
     for case in READ_CASES {
-        failures.extend(read_case(&target, &client, case.path, case.rel_tol, &[]).await);
+        failures
+            .extend(read_case(&target, &client, case.path, case.rel_tol, case.ignore_keys).await);
     }
     for path in holdings_paths() {
         failures.extend(read_case(&target, &client, &path, DEFAULT_TOL, &[]).await);

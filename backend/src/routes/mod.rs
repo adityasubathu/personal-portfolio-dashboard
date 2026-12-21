@@ -11,6 +11,7 @@ mod manual_assets;
 mod market_sentiment;
 mod mf;
 mod mf_breakdown;
+mod policy_tracker;
 mod portfolio;
 mod settings;
 mod trades;
@@ -31,4 +32,5 @@ pub fn router() -> Router<AppState> {
         .merge(jobs::router())
         .merge(mf::router())
         .merge(mf_breakdown::router())
+        .merge(policy_tracker::router())
 }

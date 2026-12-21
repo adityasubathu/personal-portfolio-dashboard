@@ -7,6 +7,7 @@
 - Saving allocation and asset-class targets is served by the Rust backend, writing exactly the rows Python writes. (2026-12-21-18-34-32)
 - The market-cap and asset-class comparisons are served by the Rust backend. (2026-12-21-18-35-21)
 - The rebalance plan is served by the Rust backend; every allocation route is Rust. (2026-12-21-18-36-06)
+- The Policy Tracker is served by the Rust backend. (2026-12-21-18-37-05)
 
 ## 2026-12-21-14-06-06 — Rust backend stage 10: MF disclosure ingest
 - The Rust backend has Python-compatible JSON helpers, difflib's SequenceMatcher ratio and a session that commits where Python does. (2026-12-21-14-06-06)
