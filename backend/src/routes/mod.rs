@@ -10,6 +10,7 @@ mod kite;
 mod manual_assets;
 mod market_sentiment;
 mod mf;
+mod mf_breakdown;
 mod portfolio;
 mod settings;
 mod trades;
@@ -29,4 +30,5 @@ pub fn router() -> Router<AppState> {
         .merge(kite::router())
         .merge(jobs::router())
         .merge(mf::router())
+        .merge(mf_breakdown::router())
 }

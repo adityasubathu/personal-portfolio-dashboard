@@ -151,6 +151,8 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/kite/status"),
     // Stage 9 — NAV-tracked instruments
     read("/api/v1/mf/nav-tracked"),
+    // Stage 11 — allocation (more data shapes in `write_parity_scenarios`)
+    read("/api/v1/mf-breakdown/chart-data"),
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
@@ -1820,6 +1822,96 @@ fn stage9_write_cases() -> Vec<WriteCase> {
     ]
 }
 
+/// Stage 11: read-only routes compared after `setup_sql` has changed the demo data. Each scenario
+/// resets once; both backends then read the same rows.
+struct Scenario {
+    name: &'static str,
+    setup_sql: &'static [&'static str],
+    paths: &'static [&'static str],
+    ignore_keys: &'static [&'static str],
+}
+
+/// Every allocation read the Breakdown page sends.
+const ALLOCATION_PATHS: &[&str] = &["/api/v1/mf-breakdown/chart-data"];
+
+const fn allocation_scenario(name: &'static str, setup_sql: &'static [&'static str]) -> Scenario {
+    Scenario {
+        name,
+        setup_sql,
+        paths: ALLOCATION_PATHS,
+        ignore_keys: &[],
+    }
+}
+
+/// Stocks that AMFI knows by name only (ISINs changed), two of them misspelt (fuzzy match), one
+/// nameless (matched by tradingsymbol).
+const STOCKS_OFF_AMFI: &[&str] = &[
+    "UPDATE instruments SET isin = 'INX' || substr(isin, 4) WHERE instrument_type = 'STOCK'",
+    "UPDATE instruments SET name = name || 'x' WHERE tradingsymbol IN ('INFY', 'CDSL')",
+    "UPDATE instruments SET name = NULL WHERE tradingsymbol = 'RELIANCE'",
+];
+/// An AMFI row without a normalised name reached by the fuzzy match: 500 in both backends.
+const NULL_AMFI_NAME: &[&str] = &[
+    "UPDATE amfi_market_cap SET name_normalized = NULL \
+     WHERE id = (SELECT min(id) FROM amfi_market_cap)",
+    "UPDATE instruments SET isin = 'INX' || substr(isin, 4), name = name || 'qq' \
+     WHERE instrument_type = 'STOCK'",
+];
+const NO_HOLDINGS_OR_MANUAL: &[&str] = &["DELETE FROM holdings", "DELETE FROM manual_assets"];
+/// Only the SGB holding is left: no equity at all, so Python's int `0`s reach the JSON.
+const NO_EQUITY_OR_MANUAL: &[&str] = &[
+    "DELETE FROM manual_assets",
+    "DELETE FROM holdings WHERE instrument_id IN \
+     (SELECT id FROM instruments WHERE instrument_type IN ('STOCK', 'MF'))",
+];
+const TARGET_DEFAULTS: &[&str] = &[
+    "DELETE FROM allocation_targets WHERE category IN ('Large Cap', 'Equity - Foreign')",
+    "DELETE FROM asset_class_targets",
+];
+const LARGE_CAP_ZERO: &[&str] =
+    &["UPDATE allocation_targets SET target_pct = 0 WHERE category = 'Large Cap'"];
+const FOREIGN_ALL: &[&str] =
+    &["UPDATE allocation_targets SET target_pct = 100 WHERE category = 'Equity - Foreign'"];
+const FREE_FLOAT_SAVED: &[&str] = &["INSERT INTO allocation_targets \
+     (category, alloc_mode, target_pct) VALUES ('Debt', 'free_float', 30), \
+     ('Mid Cap', 'free_float', 20.5), ('Large Cap', 'free_float', 40), \
+     ('Precious Metals', 'free_float', 9.5)"];
+/// A holding priced at 0 (valued at cost) and one with no cost.
+const PRICELESS_HOLDINGS: &[&str] = &[
+    "UPDATE holdings SET last_price = 0 WHERE id = (SELECT min(id) FROM holdings)",
+    "UPDATE holdings SET total_cost = NULL WHERE id = (SELECT max(id) FROM holdings)",
+];
+const EMERGENCY_FD_ONLY: &[&str] =
+    &["DELETE FROM manual_assets WHERE asset_type <> 'FD' OR is_emergency_fund = false"];
+const NO_EMERGENCY_FD: &[&str] = &["UPDATE manual_assets SET is_emergency_fund = false"];
+/// A government bond, a nameless bond, the demo's gold and silver ETFs, an ISIN-less ETF and an
+/// ETF with no stored breakdown, all held.
+const BONDS_AND_ETFS: &[&str] = &[
+    "INSERT INTO instruments (isin, tradingsymbol, exchange, instrument_type, name) VALUES \
+     ('INE000BOND01', 'GOI2064', 'NSE', 'BOND', 'GOI 2064'), \
+     (NULL, 'NOISIN', 'NSE', 'ETF', 'No isin ETF'), \
+     ('INF000ETF001', 'OTHERETF', 'NSE', 'ETF', 'Other ETF'), \
+     ('INE000BOND02', NULL, 'NSE', 'BOND', 'Nameless bond')",
+    "INSERT INTO holdings (instrument_id, quantity, average_price, total_cost, last_price) \
+     SELECT id, 10, 100, 1000, 110 FROM instruments WHERE isin IN ('INE000BOND01', \
+     'INF000ETF001', 'INE000BOND02', 'INF204KB17I5', 'INF109KC1Y56') OR tradingsymbol = 'NOISIN'",
+];
+
+const SCENARIOS: &[Scenario] = &[
+    allocation_scenario("stocks matched by name", STOCKS_OFF_AMFI),
+    allocation_scenario("null AMFI name", NULL_AMFI_NAME),
+    allocation_scenario("no holdings or manual assets", NO_HOLDINGS_OR_MANUAL),
+    allocation_scenario("no equity or manual assets", NO_EQUITY_OR_MANUAL),
+    allocation_scenario("default targets", TARGET_DEFAULTS),
+    allocation_scenario("large cap target zero", LARGE_CAP_ZERO),
+    allocation_scenario("foreign target 100", FOREIGN_ALL),
+    allocation_scenario("free float targets saved", FREE_FLOAT_SAVED),
+    allocation_scenario("priceless holdings", PRICELESS_HOLDINGS),
+    allocation_scenario("emergency FD only", EMERGENCY_FD_ONLY),
+    allocation_scenario("no emergency FD", NO_EMERGENCY_FD),
+    allocation_scenario("bonds and ETFs", BONDS_AND_ETFS),
+];
+
 /// Stage 6: `GET /kite/auth/callback` answers with a redirect; status and `Location` must match.
 /// None of these reaches Kite (see `write_parity_kite` for the token exchange).
 const REDIRECT_CASES: &[(&str, &[&str])] = &[
@@ -2075,9 +2167,12 @@ async fn read_case(
     client: &reqwest::Client,
     path: &str,
     rel_tol: f64,
+    ignore_keys: &[&str],
 ) -> Option<String> {
-    let (p_status, p_body) = fetch(client.get(format!("{}{path}", target.python))).await;
-    let (r_status, r_body) = fetch(client.get(format!("{}{path}", target.rust))).await;
+    let (p_status, mut p_body) = fetch(client.get(format!("{}{path}", target.python))).await;
+    let (r_status, mut r_body) = fetch(client.get(format!("{}{path}", target.rust))).await;
+    strip_keys(&mut p_body, ignore_keys);
+    strip_keys(&mut r_body, ignore_keys);
     let mut diffs = Vec::new();
     compare_responses(
         (p_status, &p_body),
@@ -2096,10 +2191,10 @@ async fn read_parity() {
     let client = client();
     let mut failures = Vec::new();
     for case in READ_CASES {
-        failures.extend(read_case(&target, &client, case.path, case.rel_tol).await);
+        failures.extend(read_case(&target, &client, case.path, case.rel_tol, &[]).await);
     }
     for path in holdings_paths() {
-        failures.extend(read_case(&target, &client, &path, DEFAULT_TOL).await);
+        failures.extend(read_case(&target, &client, &path, DEFAULT_TOL, &[]).await);
     }
     for case in EXPAND_CASES {
         let (status, list) =
@@ -2121,7 +2216,7 @@ async fn read_parity() {
                 _ => item["id"].to_string(),
             };
             let path = case.path.replace("{id}", &id);
-            failures.extend(read_case(&target, &client, &path, case.rel_tol).await);
+            failures.extend(read_case(&target, &client, &path, case.rel_tol, &[]).await);
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
@@ -2228,6 +2323,42 @@ async fn write_parity() {
             );
         }
         failures.extend(report(case.name, &diffs));
+    }
+    reset_demo(&client, &target.python).await;
+    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+/// Stage 11: every `SCENARIOS` path on both backends after the scenario's setup. Named
+/// `write_parity_*` because it resets the demo data (`--skip write_parity` skips it on the live
+/// stack).
+#[tokio::test]
+#[ignore]
+async fn write_parity_scenarios() {
+    let target = Target::from_env();
+    let client = client();
+    for base in [&target.python, &target.rust] {
+        let (_, status) = fetch(client.get(format!("{base}/api/v1/status"))).await;
+        assert_eq!(
+            status["demo_mode"],
+            Value::Bool(true),
+            "scenarios run only against a DEMO_MODE stack; {base} is not one"
+        );
+    }
+    let pool = PgPool::connect(&target.database).await.unwrap();
+    let mut failures = Vec::new();
+    for scenario in SCENARIOS {
+        reset_demo(&client, &target.python).await;
+        for sql in scenario.setup_sql {
+            sqlx::query(sqlx::AssertSqlSafe(*sql))
+                .execute(&pool)
+                .await
+                .unwrap_or_else(|err| panic!("{}: setup SQL {sql:?} failed: {err}", scenario.name));
+        }
+        for path in scenario.paths {
+            let failure =
+                read_case(&target, &client, path, DEFAULT_TOL, scenario.ignore_keys).await;
+            failures.extend(failure.map(|f| format!("[{}] {f}", scenario.name)));
+        }
     }
     reset_demo(&client, &target.python).await;
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
