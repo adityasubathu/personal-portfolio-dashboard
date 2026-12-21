@@ -1,0 +1,401 @@
+{
+ "114984": {
+  "amfi_code": "114984",
+  "name": "Motilal Oswal Nasdaq 100 ETF (MOFN100)",
+  "amc_name": "Motilal Oswal Mutual Fund",
+  "parent_name": "Motilal Oswal Nasdaq 100 ETF",
+  "parent_amfi": "114984",
+  "isin": "INF247L01AP3",
+  "category": "Open Ended Schemes ( Other Scheme - Other  ETFs )",
+  "as_of": "2026-07-31",
+  "holding_count": 104,
+  "shortcode": "YO03",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31",
+   "2026-09-30",
+   "2026-08-31",
+   "2026-07-31",
+   "2026-06-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "140088": {
+  "amfi_code": "140088",
+  "name": "Nippon India ETF Gold BeES",
+  "amc_name": "Nippon India Mutual Fund",
+  "parent_name": "Nippon India ETF Gold BeES",
+  "parent_amfi": "140088",
+  "isin": "INF204KB17I5",
+  "category": "Open Ended Schemes ( Other Scheme - Gold ETF )",
+  "as_of": "2026-07-31",
+  "holding_count": 4,
+  "shortcode": "GB",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31",
+   "2026-09-30",
+   "2026-08-31",
+   "2026-07-31",
+   "2026-06-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "149464": {
+  "amfi_code": "149464",
+  "name": "ICICI PRUDENTIAL SILVER ETF",
+  "amc_name": "ICICI Prudential Mutual Fund",
+  "parent_name": "ICICI PRUDENTIAL SILVER ETF",
+  "parent_amfi": "149464",
+  "isin": "INF109KC1Y56",
+  "category": "Open Ended Schemes ( Other Scheme - Other  ETFs )",
+  "as_of": "2026-07-31",
+  "holding_count": 5,
+  "shortcode": "SILVER",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31",
+   "2026-09-30",
+   "2026-08-31",
+   "2026-07-31",
+   "2026-06-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "140084": {
+  "amfi_code": "140084",
+  "name": "Nippon India ETF Nifty 50 BeES",
+  "amc_name": "Nippon India Mutual Fund",
+  "parent_name": "Nippon India ETF Nifty 50 BeES",
+  "parent_amfi": "140084",
+  "isin": "INF204KB14I2",
+  "category": "Open Ended Schemes ( Other Scheme - Other  ETFs )",
+  "as_of": "2026-07-31",
+  "holding_count": 53,
+  "shortcode": "NB",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31",
+   "2026-09-30",
+   "2026-08-31",
+   "2026-07-31",
+   "2026-06-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "122639": {
+  "amfi_code": "122639",
+  "name": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+  "amc_name": "PPFAS Mutual Fund",
+  "parent_name": "Parag Parikh Flexi Cap Fund",
+  "parent_amfi": "122639",
+  "isin": "INF879O01027",
+  "category": "Open Ended Schemes ( Equity Scheme - Flexi Cap Fund )",
+  "as_of": "2026-07-31",
+  "holding_count": 121,
+  "shortcode": "PPFCF",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31",
+   "2026-09-30",
+   "2026-08-31",
+   "2026-07-31",
+   "2026-06-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "119771": {
+  "amfi_code": "119771",
+  "name": "Kotak Arbitrage Fund - Direct Plan - Growth",
+  "amc_name": "Kotak Mahindra Mutual Fund",
+  "parent_name": "Kotak Arbitrage Fund",
+  "parent_amfi": "105967",
+  "isin": "INF174K01LC6",
+  "category": "Open Ended Schemes ( Hybrid Scheme - Arbitrage Fund )",
+  "as_of": "2026-07-31",
+  "holding_count": 473,
+  "shortcode": "CPL",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31",
+   "2026-09-30",
+   "2026-08-31",
+   "2026-07-31",
+   "2026-06-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "143269": {
+  "amfi_code": "143269",
+  "name": "Parag Parikh Liquid Fund- Direct Plan- Growth",
+  "amc_name": "PPFAS Mutual Fund",
+  "parent_name": "Parag Parikh Liquid Fund",
+  "parent_amfi": "143260",
+  "isin": "INF879O01068",
+  "category": "Open Ended Schemes ( Debt Scheme - Liquid Fund )",
+  "as_of": "2026-08-15",
+  "holding_count": 58,
+  "shortcode": "PPLF",
+  "available_as_of": [
+   "2026-12-15",
+   "2026-11-30",
+   "2026-11-15",
+   "2026-10-31",
+   "2026-10-15",
+   "2026-09-30",
+   "2026-09-15",
+   "2026-08-31",
+   "2026-08-15",
+   "2026-07-31",
+   "2026-07-15",
+   "2026-06-30",
+   "2026-06-15"
+  ],
+  "latest_as_of": "2026-12-15"
+ },
+ "119746": {
+  "amfi_code": "119746",
+  "name": "Kotak Money Market Fund - (Growth) - Direct",
+  "amc_name": "Kotak Mahindra Mutual Fund",
+  "parent_name": "Kotak Money Market Fund",
+  "parent_amfi": "101892",
+  "isin": "INF174K01MW2",
+  "category": "Open Ended Schemes ( Income/Debt Oriented Schemes - Money Market Fund )",
+  "as_of": "2026-08-15",
+  "holding_count": 114,
+  "shortcode": "FLR",
+  "available_as_of": [
+   "2026-12-15",
+   "2026-11-30",
+   "2026-11-15",
+   "2026-10-31",
+   "2026-10-15",
+   "2026-09-30",
+   "2026-09-15",
+   "2026-08-31",
+   "2026-08-15",
+   "2026-07-31",
+   "2026-06-30",
+   "2026-06-15"
+  ],
+  "latest_as_of": "2026-12-15"
+ },
+ "119750": {
+  "amfi_code": "119750",
+  "name": "Kotak Savings Fund-Growth - Direct",
+  "amc_name": "Kotak Mahindra Mutual Fund",
+  "parent_name": "Kotak Savings Fund",
+  "parent_amfi": "102591",
+  "isin": "INF174K01JP2",
+  "category": "Open Ended Schemes ( Income/Debt Oriented Schemes - Ultra Short Term Fund )",
+  "as_of": "2026-08-15",
+  "holding_count": 120,
+  "shortcode": "FLT",
+  "available_as_of": [
+   "2026-12-15",
+   "2026-11-30",
+   "2026-11-15",
+   "2026-10-31",
+   "2026-10-15",
+   "2026-09-30",
+   "2026-09-15",
+   "2026-08-31",
+   "2026-08-15",
+   "2026-07-31",
+   "2026-06-30",
+   "2026-06-15"
+  ],
+  "latest_as_of": "2026-12-15"
+ },
+ "133810": {
+  "amfi_code": "133810",
+  "name": "Kotak Low Duration Fund- Direct Plan- Growth Option",
+  "amc_name": "Kotak Mahindra Mutual Fund",
+  "parent_name": "Kotak Low Duration Fund",
+  "parent_amfi": "133805",
+  "isin": "INF178L01AX4",
+  "category": "Open Ended Schemes ( Debt Scheme - Low Duration Fund )",
+  "as_of": "2026-08-15",
+  "holding_count": 103,
+  "shortcode": "KLD",
+  "available_as_of": [
+   "2026-12-15",
+   "2026-11-30",
+   "2026-11-15",
+   "2026-10-31",
+   "2026-10-15",
+   "2026-09-30",
+   "2026-09-15",
+   "2026-08-31",
+   "2026-08-15",
+   "2026-07-31",
+   "2026-06-30",
+   "2026-06-15"
+  ],
+  "latest_as_of": "2026-12-15"
+ },
+ "119766": {
+  "amfi_code": "119766",
+  "name": "Kotak Liquid Fund - Direct Plan - Growth",
+  "amc_name": "Kotak Mahindra Mutual Fund",
+  "parent_name": "Kotak Liquid Fund",
+  "parent_amfi": "100833",
+  "isin": "INF174K01NE8",
+  "category": "Open Ended Schemes ( Income/Debt Oriented Schemes - Liquid Fund )",
+  "as_of": "2026-08-15",
+  "holding_count": 135,
+  "shortcode": "LIQ",
+  "available_as_of": [
+   "2026-12-15",
+   "2026-11-30",
+   "2026-11-15",
+   "2026-10-31",
+   "2026-10-15",
+   "2026-09-30",
+   "2026-09-15",
+   "2026-08-31",
+   "2026-08-15",
+   "2026-07-31",
+   "2026-07-15",
+   "2026-06-30",
+   "2026-06-15"
+  ],
+  "latest_as_of": "2026-12-15"
+ },
+ "900001": {
+  "amfi_code": "900001",
+  "name": "Synthetic No Holdings Fund",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic No Holdings Fund",
+  "parent_amfi": "900001",
+  "isin": "INF000Z01001",
+  "category": "Open Ended Schemes ( Equity Scheme - Flexi Cap Fund )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30"
+  ],
+  "latest_as_of": "2026-11-30",
+  "has_holdings": false
+ },
+ "900002": {
+  "amfi_code": "900002",
+  "name": "Synthetic Served Other Date Fund",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic Served Other Date Fund",
+  "parent_amfi": "900002",
+  "isin": "INF000Z01002",
+  "category": "Open Ended Schemes ( Equity Scheme - Large Cap Fund )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30",
+   "2026-10-31"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "900003": {
+  "amfi_code": "900003",
+  "name": "Synthetic USD Fund",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic USD Fund",
+  "parent_amfi": "900003",
+  "isin": "INF000Z01003",
+  "category": "Open Ended Schemes ( Hybrid Scheme - Balanced Advantage )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "900004": {
+  "amfi_code": "900004",
+  "name": "Synthetic Edge Fund",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic Edge Fund",
+  "parent_amfi": "900004",
+  "isin": "INF000Z01004",
+  "category": "Open Ended Schemes ( Hybrid Scheme - Multi Asset Allocation )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "900005": {
+  "amfi_code": "900005",
+  "name": "Synthetic Fortnightly Equity Fund",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic Fortnightly Equity Fund",
+  "parent_amfi": "900005",
+  "isin": "INF000Z01005",
+  "category": "Open Ended Schemes ( Equity Scheme - ELSS )",
+  "as_of": "2026-11-15",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-08-31",
+   "2026-11-15",
+   "2026-10-31",
+   "2026-10-15",
+   "2026-09-30",
+   "2026-09-15",
+   "2026-10-31"
+  ],
+  "latest_as_of": "2026-11-15"
+ },
+ "900010": {
+  "amfi_code": "900010",
+  "name": "Synthetic Equity Unit",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic Equity Unit",
+  "parent_amfi": "900010",
+  "isin": "INF000Z01010",
+  "category": "Open Ended Schemes ( Equity Scheme - Large Cap Fund )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "900011": {
+  "amfi_code": "900011",
+  "name": "Synthetic Overnight Unit",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic Overnight Unit",
+  "parent_amfi": "900011",
+  "isin": "INF000Z01011",
+  "category": "Open Ended Schemes ( Debt Scheme - Overnight Fund )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ },
+ "900012": {
+  "amfi_code": "900012",
+  "name": "Synthetic Entry Without ISIN",
+  "amc_name": "Synthetic",
+  "parent_name": "Synthetic Entry Without ISIN",
+  "parent_amfi": "900012",
+  "isin": "",
+  "category": "Open Ended Schemes ( Equity Scheme - Large Cap Fund )",
+  "as_of": "2026-11-30",
+  "holding_count": 1,
+  "shortcode": "SYN",
+  "available_as_of": [
+   "2026-11-30"
+  ],
+  "latest_as_of": "2026-11-30"
+ }
+}

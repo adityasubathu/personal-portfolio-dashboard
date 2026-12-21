@@ -185,6 +185,7 @@ dependencies = [
  "dotenvy",
  "futures",
  "hex",
+ "indexmap",
  "pretty_assertions",
  "regex",
  "reqwest",
