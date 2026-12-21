@@ -9,7 +9,7 @@
    "ignore": []
   },
   "holdings": {
-   "sql": "(SELECT i.tradingsymbol, h.quantity, h.last_price, h.unrealised_pnl, h.xirr FROM holdings h LEFT JOIN instruments i ON i.id = h.instrument_id)",
+   "sql": "(SELECT i.tradingsymbol, h.quantity, h.last_price, h.unrealised_pnl, h.xirr IS NOT NULL AS has_xirr FROM holdings h LEFT JOIN instruments i ON i.id = h.instrument_id)",
    "ignore": []
   },
   "usdinr_rate": {

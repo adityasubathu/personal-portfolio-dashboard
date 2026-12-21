@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21-10-49-28 — Rust backend stage 9: MF NAV sync
+- The Kite job replay no longer goes stale the day after its recording: it checks that XIRR was recomputed, not the day's value. (2026-12-21-10-49-28)
+
 ## 2026-12-21-09-18-31 — Rust backend stage 8: Background jobs and Kite job kinds
 - The parity harness compares the Kite price sync's per-instrument results as a set: their order follows PostgreSQL's heap order in Python too, which made a stage 7 replay fail now and then. (2026-12-21-09-18-31)
 - The Rust backend now serves the job list, job detail, mark-read and delete routes from the shared jobs table. (2026-12-21-09-23-23)

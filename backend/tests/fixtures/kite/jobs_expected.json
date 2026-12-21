@@ -18,15 +18,15 @@
     "Resolving instrument tokens…",
     "Resolved 8 new token(s)",
     "Syncing 10 instrument(s)…",
-    "[1/10] RELIANCE — +4 row(s) (latest: 2026-07-06)",
-    "[2/10] HDFCBANK — error: kite: Kite historical fetch failed: Insufficient permission for that call.",
-    "[3/10] INFY — +0 row(s) (latest: 2026-07-07)",
-    "[4/10] PERSISTENT — +3 row(s) (latest: 2026-12-18)",
-    "[5/10] CDSL — +3 row(s) (latest: 2026-12-18)",
-    "[6/10] TATAELXSI — skipped (no token)",
-    "[7/10] GOLDBEES — no data from Kite",
-    "[8/10] SILVERIETF — +3 row(s) (latest: 2026-12-18)",
-    "[9/10] SGBAUG29 — skipped (no token)",
+    "[1/10] TATAELXSI — skipped (no token)",
+    "[2/10] SGBAUG29 — skipped (no token)",
+    "[3/10] RELIANCE — +4 row(s) (latest: 2026-07-06)",
+    "[4/10] HDFCBANK — error: kite: Kite historical fetch failed: Insufficient permission for that call.",
+    "[5/10] INFY — +0 row(s) (latest: 2026-07-07)",
+    "[6/10] PERSISTENT — +3 row(s) (latest: 2026-12-18)",
+    "[7/10] CDSL — +3 row(s) (latest: 2026-12-18)",
+    "[8/10] GOLDBEES — no data from Kite",
+    "[9/10] SILVERIETF — +3 row(s) (latest: 2026-12-18)",
     "[10/10] TATAMOTORS — +2 row(s) (latest: 2025-10-13)",
     "⚠ CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
     "⚠ INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
@@ -73,9 +73,9 @@
     },
     "result": {
      "failed": [
-      "HDFCBANK: kite: Kite historical fetch failed: Insufficient permission for that call.",
       "TATAELXSI: no Kite token (not found in instruments dump)",
-      "SGBAUG29: no Kite token (not found in instruments dump)"
+      "SGBAUG29: no Kite token (not found in instruments dump)",
+      "HDFCBANK: kite: Kite historical fetch failed: Insufficient permission for that call."
      ],
      "no_data": [
       "GOLDBEES (ETF)"
@@ -310,6 +310,22 @@
     },
     {
      "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
      "name": "Nifty Financial Services",
      "exchange": "NSE",
      "tradingsymbol": "NIFTY FIN SERVICE",
@@ -379,22 +395,6 @@
      "tradingsymbol": "NIFTY OIL AND GAS",
      "instrument_type": "INDEX",
      "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty 50",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY 50",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 256265
-    },
-    {
-     "isin": null,
-     "name": "Nifty Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 260105
     },
     {
      "isin": null,
@@ -549,70 +549,70 @@
    ],
    "holdings": [
     {
-     "xirr": 0.028024,
+     "has_xirr": true,
      "quantity": 8.0,
      "last_price": 7412.6,
      "tradingsymbol": "TATAELXSI",
      "unrealised_pnl": 3600.0
     },
     {
-     "xirr": -0.05433,
+     "has_xirr": true,
      "quantity": 628.26,
      "last_price": 171.5,
      "tradingsymbol": "INF789F01YN0",
      "unrealised_pnl": -12252.93
     },
     {
-     "xirr": 0.059087,
+     "has_xirr": true,
      "quantity": 192.47,
      "last_price": 232.8,
      "tradingsymbol": "INF174KA1CK2",
      "unrealised_pnl": 4807.1
     },
     {
-     "xirr": 0.034365,
+     "has_xirr": true,
      "quantity": 284.86,
      "last_price": 75.2,
      "tradingsymbol": "INF247L01AP3",
      "unrealised_pnl": 1421.76
     },
     {
-     "xirr": 0.079372,
+     "has_xirr": true,
      "quantity": 4.0,
      "last_price": 7466.5,
      "tradingsymbol": "SGBAUG29",
      "unrealised_pnl": 4680.0
     },
     {
-     "xirr": 0.212865,
+     "has_xirr": true,
      "quantity": 15.0,
      "last_price": 3801.4,
      "tradingsymbol": "RELIANCE",
      "unrealised_pnl": 19150.0
     },
     {
-     "xirr": 0.068379,
+     "has_xirr": true,
      "quantity": 25.0,
      "last_price": 1820.0,
      "tradingsymbol": "HDFCBANK",
      "unrealised_pnl": 7420.0
     },
     {
-     "xirr": 0.079389,
+     "has_xirr": true,
      "quantity": 20.0,
      "last_price": 1680.0,
      "tradingsymbol": "INFY",
      "unrealised_pnl": 5150.0
     },
     {
-     "xirr": 0.075467,
+     "has_xirr": true,
      "quantity": 10.0,
      "last_price": 5100.0,
      "tradingsymbol": "PERSISTENT",
      "unrealised_pnl": 7500.0
     },
     {
-     "xirr": 0.106951,
+     "has_xirr": true,
      "quantity": 30.0,
      "last_price": 2050.0,
      "tradingsymbol": "CDSL",
@@ -739,6 +739,86 @@
   },
   "tables": {
    "instruments": [
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
     {
      "isin": "INF789F01YN0",
      "name": "UTI Nifty 50 Index Fund - Direct Growth",
@@ -922,86 +1002,6 @@
      "tradingsymbol": "SGBAUG29",
      "instrument_type": "BOND",
      "kite_instrument_token": 100004354
-    },
-    {
-     "isin": null,
-     "name": "Nifty 100",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY 100",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Financial Services",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY FIN SERVICE",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Healthcare",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY HEALTHCARE",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Media",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY MEDIA",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Metal",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY METAL",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Private Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY PVT BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty PSU Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY PSU BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Realty",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY REALTY",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Consumer Durables",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY CONSR DURBL",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Oil & Gas",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY OIL AND GAS",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
     }
    ],
    "price_history_counts": [
@@ -1134,70 +1134,70 @@
    ],
    "holdings": [
     {
-     "xirr": -0.05433,
+     "has_xirr": true,
      "quantity": 628.26,
      "last_price": 171.5,
      "tradingsymbol": "INF789F01YN0",
      "unrealised_pnl": -12252.93
     },
     {
-     "xirr": 0.059087,
+     "has_xirr": true,
      "quantity": 192.47,
      "last_price": 232.8,
      "tradingsymbol": "INF174KA1CK2",
      "unrealised_pnl": 4807.1
     },
     {
-     "xirr": 0.034365,
+     "has_xirr": true,
      "quantity": 284.86,
      "last_price": 75.2,
      "tradingsymbol": "INF247L01AP3",
      "unrealised_pnl": 1421.76
     },
     {
-     "xirr": 0.212865,
+     "has_xirr": true,
      "quantity": 15.0,
      "last_price": 3801.4,
      "tradingsymbol": "RELIANCE",
      "unrealised_pnl": 19150.0
     },
     {
-     "xirr": 0.068379,
+     "has_xirr": true,
      "quantity": 25.0,
      "last_price": 1820.0,
      "tradingsymbol": "HDFCBANK",
      "unrealised_pnl": 7420.0
     },
     {
-     "xirr": 0.079389,
+     "has_xirr": true,
      "quantity": 20.0,
      "last_price": 1680.0,
      "tradingsymbol": "INFY",
      "unrealised_pnl": 5150.0
     },
     {
-     "xirr": 0.075467,
+     "has_xirr": true,
      "quantity": 10.0,
      "last_price": 5100.0,
      "tradingsymbol": "PERSISTENT",
      "unrealised_pnl": 7500.0
     },
     {
-     "xirr": 0.106951,
+     "has_xirr": true,
      "quantity": 30.0,
      "last_price": 2050.0,
      "tradingsymbol": "CDSL",
      "unrealised_pnl": 12700.0
     },
     {
-     "xirr": 0.027274,
+     "has_xirr": true,
      "quantity": 8.0,
      "last_price": 7400.0,
      "tradingsymbol": "TATAELXSI",
      "unrealised_pnl": 3600.0
     },
     {
-     "xirr": 0.078318,
+     "has_xirr": true,
      "quantity": 4.0,
      "last_price": 7450.0,
      "tradingsymbol": "SGBAUG29",
@@ -1553,70 +1553,70 @@
    ],
    "holdings": [
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 15.0,
      "last_price": 3750.0,
      "tradingsymbol": "RELIANCE",
      "unrealised_pnl": 19150.0
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 25.0,
      "last_price": 1820.0,
      "tradingsymbol": "HDFCBANK",
      "unrealised_pnl": 7420.0
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 20.0,
      "last_price": 1680.0,
      "tradingsymbol": "INFY",
      "unrealised_pnl": 5150.0
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 10.0,
      "last_price": 5100.0,
      "tradingsymbol": "PERSISTENT",
      "unrealised_pnl": 7500.0
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 30.0,
      "last_price": 2050.0,
      "tradingsymbol": "CDSL",
      "unrealised_pnl": 12700.0
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 8.0,
      "last_price": 7400.0,
      "tradingsymbol": "TATAELXSI",
      "unrealised_pnl": 3600.0
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 628.26,
      "last_price": 171.5,
      "tradingsymbol": "INF789F01YN0",
      "unrealised_pnl": -12252.93
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 192.47,
      "last_price": 232.8,
      "tradingsymbol": "INF174KA1CK2",
      "unrealised_pnl": 4807.1
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 284.86,
      "last_price": 75.2,
      "tradingsymbol": "INF247L01AP3",
      "unrealised_pnl": 1421.76
     },
     {
-     "xirr": null,
+     "has_xirr": false,
      "quantity": 4.0,
      "last_price": 7450.0,
      "tradingsymbol": "SGBAUG29",
@@ -1741,6 +1741,86 @@
   },
   "tables": {
    "instruments": [
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    },
     {
      "isin": "INE670A01012",
      "name": "Tata Elxsi Ltd",
@@ -1911,78 +1991,6 @@
     },
     {
      "isin": null,
-     "name": "Nifty Financial Services",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY FIN SERVICE",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Healthcare",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY HEALTHCARE",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Media",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY MEDIA",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Metal",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY METAL",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Private Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY PVT BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty PSU Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY PSU BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Realty",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY REALTY",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Consumer Durables",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY CONSR DURBL",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty Oil & Gas",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY OIL AND GAS",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": null
-    },
-    {
-     "isin": null,
      "name": "Nifty 50",
      "exchange": "NSE",
      "tradingsymbol": "NIFTY 50",
@@ -1996,14 +2004,6 @@
      "tradingsymbol": "NIFTY BANK",
      "instrument_type": "INDEX",
      "kite_instrument_token": 260105
-    },
-    {
-     "isin": null,
-     "name": "Nifty 100",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY 100",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 257801
     }
    ],
    "price_history_counts": [
@@ -2129,70 +2129,70 @@
    ],
    "holdings": [
     {
-     "xirr": 0.028024,
+     "has_xirr": true,
      "quantity": 8.0,
      "last_price": 7412.6,
      "tradingsymbol": "TATAELXSI",
      "unrealised_pnl": 3600.0
     },
     {
-     "xirr": -0.05433,
+     "has_xirr": true,
      "quantity": 628.26,
      "last_price": 171.5,
      "tradingsymbol": "INF789F01YN0",
      "unrealised_pnl": -12252.93
     },
     {
-     "xirr": 0.059087,
+     "has_xirr": true,
      "quantity": 192.47,
      "last_price": 232.8,
      "tradingsymbol": "INF174KA1CK2",
      "unrealised_pnl": 4807.1
     },
     {
-     "xirr": 0.034365,
+     "has_xirr": true,
      "quantity": 284.86,
      "last_price": 75.2,
      "tradingsymbol": "INF247L01AP3",
      "unrealised_pnl": 1421.76
     },
     {
-     "xirr": 0.079372,
+     "has_xirr": true,
      "quantity": 4.0,
      "last_price": 7466.5,
      "tradingsymbol": "SGBAUG29",
      "unrealised_pnl": 4680.0
     },
     {
-     "xirr": 0.212865,
+     "has_xirr": true,
      "quantity": 15.0,
      "last_price": 3801.4,
      "tradingsymbol": "RELIANCE",
      "unrealised_pnl": 19150.0
     },
     {
-     "xirr": 0.068379,
+     "has_xirr": true,
      "quantity": 25.0,
      "last_price": 1820.0,
      "tradingsymbol": "HDFCBANK",
      "unrealised_pnl": 7420.0
     },
     {
-     "xirr": 0.079389,
+     "has_xirr": true,
      "quantity": 20.0,
      "last_price": 1680.0,
      "tradingsymbol": "INFY",
      "unrealised_pnl": 5150.0
     },
     {
-     "xirr": 0.075467,
+     "has_xirr": true,
      "quantity": 10.0,
      "last_price": 5100.0,
      "tradingsymbol": "PERSISTENT",
      "unrealised_pnl": 7500.0
     },
     {
-     "xirr": 0.106951,
+     "has_xirr": true,
      "quantity": 30.0,
      "last_price": 2050.0,
      "tradingsymbol": "CDSL",
@@ -2474,6 +2474,22 @@
     },
     {
      "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
      "name": "Nifty Financial Services",
      "exchange": "NSE",
      "tradingsymbol": "NIFTY FIN SERVICE",
@@ -2543,22 +2559,6 @@
      "tradingsymbol": "NIFTY OIL AND GAS",
      "instrument_type": "INDEX",
      "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty 50",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY 50",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 256265
-    },
-    {
-     "isin": null,
-     "name": "Nifty Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 260105
     },
     {
      "isin": null,
@@ -4227,6 +4227,22 @@
     },
     {
      "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
      "name": "Nifty Financial Services",
      "exchange": "NSE",
      "tradingsymbol": "NIFTY FIN SERVICE",
@@ -4296,22 +4312,6 @@
      "tradingsymbol": "NIFTY OIL AND GAS",
      "instrument_type": "INDEX",
      "kite_instrument_token": null
-    },
-    {
-     "isin": null,
-     "name": "Nifty 50",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY 50",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 256265
-    },
-    {
-     "isin": null,
-     "name": "Nifty Bank",
-     "exchange": "NSE",
-     "tradingsymbol": "NIFTY BANK",
-     "instrument_type": "INDEX",
-     "kite_instrument_token": 260105
     },
     {
      "isin": null,
