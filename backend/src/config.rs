@@ -10,6 +10,10 @@ pub struct Config {
     pub amfi_nav_url: String,
     pub mfapi_base_url: String,
     pub finapi_base_url: String,
+    pub openfin_base_url: String,
+    pub nse_equity_master_url: String,
+    pub nse_quote_url: String,
+    pub mf_breakdown_dir: String,
     pub python_backend_url: String,
     pub bind_addr: String,
 }
@@ -38,6 +42,16 @@ impl Config {
             ),
             mfapi_base_url: env_or("MFAPI_BASE_URL", "https://api.mfapi.in/mf"),
             finapi_base_url: env_or("FINAPI_BASE_URL", "https://finapi.upvaly.com/api/mf"),
+            openfin_base_url: env_or("OPENFIN_BASE_URL", "https://openfin.pocketedge.in/api/v1"),
+            nse_equity_master_url: env_or(
+                "NSE_EQUITY_MASTER_URL",
+                "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+            ),
+            nse_quote_url: env_or(
+                "NSE_QUOTE_URL",
+                "https://www.nseindia.com/api/NextApi/apiClient/GetQuoteApi",
+            ),
+            mf_breakdown_dir: env_or("MF_BREAKDOWN_DIR", "data/mf_portfolio_breakdown"),
             python_backend_url: env_or("PYTHON_BACKEND_URL", "http://app:8000"),
             bind_addr: env_or("BIND_ADDR", "0.0.0.0:8000"),
         })
