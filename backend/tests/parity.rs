@@ -2067,6 +2067,40 @@ fn targets_case(
     }
 }
 
+/// Stage 11: policy trigger state and the event log; acknowledgement times are volatile.
+const POLICY_STATE: Table = Table {
+    name: "(SELECT key, value_bool, value_text, value_num, \
+           acknowledged_at IS NOT NULL AS acknowledged FROM policy_trigger_state)",
+    ignore_columns: &[],
+};
+const POLICY_EVENTS: Table = Table {
+    name: "(SELECT trigger_key, status, detail #- '{detail,acknowledged_at}' AS detail \
+           FROM policy_trigger_events)",
+    ignore_columns: &[],
+};
+const AUDIT_STATE: &[&str] = &["INSERT INTO policy_trigger_state \
+     (key, value_bool, value_text, value_num, acknowledged_at, updated_at) VALUES \
+     ('kotak_midcap_audit', false, 'kept', 1.5, '2025-01-01', '2025-01-01')"];
+
+/// `PUT /policy-tracker/state/{key}` with a JSON body.
+fn policy_case(
+    name: &'static str,
+    path: &'static str,
+    body: &'static str,
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::PUT,
+        path,
+        body: CaseBody::Json(body),
+        setup_sql,
+        ignore_response_keys: &["acknowledged_at"],
+        tables: &[POLICY_STATE, POLICY_EVENTS],
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
 fn stage11_write_cases() -> Vec<WriteCase> {
     let alloc = "/api/v1/mf-breakdown/allocation-targets";
     let asset = "/api/v1/mf-breakdown/asset-class-targets";
@@ -2211,6 +2245,78 @@ fn stage11_write_cases() -> Vec<WriteCase> {
                 ("target_Equity", "x"),
             ],
             TARGETS_TRACKED,
+        ),
+        policy_case(
+            "policy state, house trigger on",
+            "/api/v1/policy-tracker/state/house_trigger",
+            r#"{"value_bool": true}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, house trigger off",
+            "/api/v1/policy-tracker/state/house_trigger",
+            r#"{"value_bool": false}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, LTCG acknowledged",
+            "/api/v1/policy-tracker/state/ltcg_harvest_fy",
+            r#"{"value_bool": true}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, audit with note",
+            "/api/v1/policy-tracker/state/kotak_midcap_audit",
+            r#"{"value_bool": true, "value_text": "Beat index by 2%"}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, existing row keeps other fields",
+            "/api/v1/policy-tracker/state/kotak_midcap_audit",
+            r#"{"value_bool": true}"#,
+            AUDIT_STATE,
+        ),
+        policy_case(
+            "policy state, coerced values",
+            "/api/v1/policy-tracker/state/sp500_inflows_open",
+            r#"{"value_bool": "yes", "value_num": "12.34567"}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, unknown key",
+            "/api/v1/policy-tracker/state/unknown_key",
+            r#"{"value_text": "x"}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, empty body object",
+            "/api/v1/policy-tracker/state/goi2064_exit",
+            "{}",
+            &[],
+        ),
+        policy_case(
+            "policy state, invalid boolean",
+            "/api/v1/policy-tracker/state/house_trigger",
+            r#"{"value_bool": 2}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, not an object",
+            "/api/v1/policy-tracker/state/house_trigger",
+            "[]",
+            &[],
+        ),
+        policy_case(
+            "policy state, key too long",
+            "/api/v1/policy-tracker/state/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            r#"{"value_bool": true}"#,
+            &[],
+        ),
+        policy_case(
+            "policy state, number overflow",
+            "/api/v1/policy-tracker/state/sp500_inflows_open",
+            r#"{"value_num": 1e15}"#,
+            &[],
         ),
     ]
 }

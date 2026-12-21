@@ -11,8 +11,8 @@ use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
 use crate::models::policy_trigger::{POLICY_TRIGGER_STATE_COLUMNS, PolicyTriggerState};
-use crate::num::{PyNumber, py_format_grouped, py_round, to_f64};
-use crate::schemas::policy_tracker::{PolicyTracker, Trigger, TriggerSection};
+use crate::num::{PyNumber, exact_decimal, py_format_grouped, py_round, to_f64};
+use crate::schemas::policy_tracker::{PolicyTracker, Trigger, TriggerSection, TriggerStateUpdate};
 use crate::services::allocation::{
     emergency_total, get_allocation_comparison, get_asset_class_comparison,
 };
@@ -694,6 +694,93 @@ pub async fn evaluate_all(pool: &PgPool) -> AppResult<PolicyTracker> {
         sections,
         action_count,
     })
+}
+
+/// `evaluate_one`: the trigger with `key` after a full evaluation, if any.
+pub async fn evaluate_one(pool: &PgPool, key: &str) -> AppResult<Option<Trigger>> {
+    let data = evaluate_all(pool).await?;
+    Ok(data
+        .sections
+        .into_iter()
+        .flat_map(|s| s.triggers)
+        .find(|t| t.key == key))
+}
+
+/// `upsert_state`: sets the given fields (missing ones keep their value) and stamps
+/// `acknowledged_at`; an update also stamps `updated_at` (SQLAlchemy's `onupdate`), a new row
+/// gets `updated_at = acknowledged_at`.
+pub async fn upsert_state(pool: &PgPool, key: &str, update: &TriggerStateUpdate) -> AppResult<()> {
+    let existing: Option<i32> =
+        sqlx::query_scalar("SELECT id FROM policy_trigger_state WHERE key = $1")
+            .bind(key)
+            .fetch_optional(pool)
+            .await?;
+    let ts = now_ist();
+    let value_num = update.value_num.map(exact_decimal);
+    let Some(id) = existing else {
+        sqlx::query(
+            "INSERT INTO policy_trigger_state \
+             (key, value_bool, value_text, value_num, acknowledged_at, updated_at) \
+             VALUES ($1, $2, $3, $4::numeric, $5, $5)",
+        )
+        .bind(key)
+        .bind(update.value_bool)
+        .bind(&update.value_text)
+        .bind(value_num)
+        .bind(ts)
+        .execute(pool)
+        .await?;
+        return Ok(());
+    };
+    let mut query = sqlx::QueryBuilder::new("UPDATE policy_trigger_state SET ");
+    let mut set = query.separated(", ");
+    if let Some(value_bool) = update.value_bool {
+        set.push("value_bool = ").push_bind_unseparated(value_bool);
+    }
+    if let Some(value_text) = &update.value_text {
+        set.push("value_text = ")
+            .push_bind_unseparated(value_text.clone());
+    }
+    if let Some(value_num) = value_num {
+        set.push("value_num = ")
+            .push_bind_unseparated(value_num)
+            .push_unseparated("::numeric");
+    }
+    set.push("acknowledged_at = ").push_bind_unseparated(ts);
+    set.push("updated_at = ").push_bind_unseparated(now_ist());
+    query.push(" WHERE id = ").push_bind(id);
+    query.build().execute(pool).await?;
+    Ok(())
+}
+
+/// `PUT /api/v1/policy-tracker/state/{key}`: upsert the state, re-evaluate, log a
+/// `policy_trigger_events` row (status `manual` and `{}` for a key no trigger has) and return the
+/// trigger.
+pub async fn set_trigger_state(
+    pool: &PgPool,
+    key: &str,
+    update: &TriggerStateUpdate,
+) -> AppResult<Option<Trigger>> {
+    upsert_state(pool, key, update).await?;
+    let result = evaluate_one(pool, key).await?;
+    let (status, detail) = match &result {
+        Some(t) => (
+            t.status,
+            serde_json::to_value(t).map_err(|e| AppError::Internal(e.to_string()))?,
+        ),
+        None => ("manual", json!({})),
+    };
+    sqlx::query(
+        "INSERT INTO policy_trigger_events (trigger_key, status, detail, created_at) \
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(key)
+    .bind(status)
+    .bind(detail)
+    .bind(now_ist())
+    .execute(pool)
+    .await?;
+    Ok(result)
 }
 
 #[cfg(test)]
