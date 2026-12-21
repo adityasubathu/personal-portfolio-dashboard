@@ -1,0 +1,50 @@
+{
+ "meta": {
+  "fund_house": "UTI Mutual Fund",
+  "scheme_type": "Open Ended Schemes",
+  "scheme_category": "Other Scheme - Index Funds",
+  "scheme_code": 120716,
+  "scheme_name": "UTI Nifty 50 Index Fund - Direct Plan - Growth",
+  "isin_growth": "INF789F01XA0",
+  "isin_div_reinvestment": null
+ },
+ "data": [
+  {
+   "date": "18-12-2026",
+   "nav": "181.24310"
+  },
+  {
+   "date": "17-12-2026",
+   "nav": "180.76240"
+  },
+  {
+   "date": "16-12-2026",
+   "nav": "180.80880"
+  },
+  {
+   "date": "26-12-2024",
+   "nav": "164.19690"
+  },
+  {
+   "date": "24-12-2024",
+   "nav": "164.04260"
+  },
+  {
+   "date": "23-12-2024",
+   "nav": "164.22200"
+  },
+  {
+   "date": "20-12-2024",
+   "nav": "163.07700"
+  },
+  {
+   "date": "19-12-2024",
+   "nav": "165.59620"
+  },
+  {
+   "date": "18-12-2024",
+   "nav": "167.30630"
+  }
+ ],
+ "status": "SUCCESS"
+}

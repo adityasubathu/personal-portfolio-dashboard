@@ -4,6 +4,7 @@
 - The Rust backend has the demo seed and reset logic; nothing calls it yet. (2026-12-21-23-24-04)
 - Resetting the demo data is served by the Rust backend; a parity runner compares the whole database with Python's reset. (2026-12-21-23-25-01)
 - In demo mode the Rust backend seeds the demo data at startup; the Python backend no longer does. (2026-12-21-23-26-08)
+- A Rust binary, fetch_demo_data, refreshes the demo price and NAV fixtures. (2026-12-21-23-27-05)
 
 ## 2026-12-21-19-44-17 — Rust backend stage 12: Composition and fund changes
 - The fund list, per-fund breakdown, sector list and unclassified-equity list on the Breakdown page are served by the Rust backend. (2026-12-21-19-44-17)
