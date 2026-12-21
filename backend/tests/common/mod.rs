@@ -16,6 +16,9 @@ pub fn test_config(python_backend_url: &str) -> Config {
         kite_redirect_url: "http://localhost:8000/api/v1/kite/auth/callback".to_string(),
         demo_mode: false,
         kite_base_url: "http://127.0.0.1:1".to_string(),
+        amfi_nav_url: "http://127.0.0.1:1/spages/NAVAll.txt".to_string(),
+        mfapi_base_url: "http://127.0.0.1:1/mf".to_string(),
+        finapi_base_url: "http://127.0.0.1:1/api/mf".to_string(),
         python_backend_url: python_backend_url.to_string(),
         bind_addr: "127.0.0.1:0".to_string(),
     }

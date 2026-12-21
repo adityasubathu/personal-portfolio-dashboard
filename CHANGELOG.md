@@ -2,6 +2,7 @@
 
 ## 2026-12-21-10-49-28 — Rust backend stage 9: MF NAV sync
 - The Kite job replay no longer goes stale the day after its recording: it checks that XIRR was recomputed, not the day's value. (2026-12-21-10-49-28)
+- The Rust backend parses AMFI's daily NAV feed and can price MF holdings and store ETF NAVs from it; the AMFI, mfapi.in and finapi URLs can be overridden for tests. (2026-12-21-10-49-49)
 
 ## 2026-12-21-09-18-31 — Rust backend stage 8: Background jobs and Kite job kinds
 - The parity harness compares the Kite price sync's per-instrument results as a set: their order follows PostgreSQL's heap order in Python too, which made a stage 7 replay fail now and then. (2026-12-21-09-18-31)

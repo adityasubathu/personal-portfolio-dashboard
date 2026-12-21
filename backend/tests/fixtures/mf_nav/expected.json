@@ -1,0 +1,4969 @@
+{
+ "amfi, real feed through a redirect": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "amfi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "amfi"
+   },
+   "summary": "AMFI: 1 updated · latest 2026-12-18 · 2 missing",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Fetching latest NAVs from the AMFI daily feed…",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "source": "amfi",
+    "missing": [
+     "INF789F01YN0 (INF789F01YN0)",
+     "INF174KA1CK2 (INF174KA1CK2)"
+    ],
+    "updated": 1,
+    "etf_missing": [],
+    "latest_nav_date": "2026-12-18",
+    "total_isins_in_feed": 19,
+    "etf_nav_rows_upserted": 2
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 492,
+     "nav_sum": 26854.4938,
+     "last_nav": 102.4703,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 492,
+     "nav_sum": 6207.7243,
+     "last_nav": 146.5149,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 251.2424,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 51569.200064
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "amfi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "AMFI: 1 updated · latest 2026-12-18 · 2 missing",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "amfi, edge feed": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "amfi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "amfi"
+   },
+   "summary": "AMFI: 3 updated · latest 2026-12-19",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Fetching latest NAVs from the AMFI daily feed…",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "source": "amfi",
+    "missing": [],
+    "updated": 3,
+    "etf_missing": [
+     "SILVERIETF (INF109KC1Y56)"
+    ],
+    "latest_nav_date": "2026-12-19",
+    "total_isins_in_feed": 5,
+    "etf_nav_rows_upserted": 1
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 492,
+     "nav_sum": 26854.5235,
+     "last_nav": 102.5,
+     "last_date": "2026-12-19",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.6185,
+     "total_cost": 119999.52,
+     "last_price_at": "2026-12-19 00:00:00",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12178.48119
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 152.4,
+     "total_cost": 39999.92,
+     "last_price_at": "2026-12-19 00:00:00",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": -10667.492
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 1000.5,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-19 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 265002.72
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "amfi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "AMFI: 3 updated · latest 2026-12-19",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "amfi, feed down": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "amfi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "failed",
+   "params": {
+    "source": "amfi"
+   },
+   "summary": "Server error '503 Service Unavailable' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503",
+   "last_log": "Fetching latest NAVs from the AMFI daily feed…",
+   "error": "Server error '503 Service Unavailable' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503",
+   "read_at": null,
+   "logs": [
+    "Fetching latest NAVs from the AMFI daily feed…"
+   ],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": false,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": false,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": false,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": false,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": false,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": false,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": false,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": false,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": false,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": false,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": "Server error '503 Service Unavailable' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503",
+     "params": {
+      "source": "amfi"
+     },
+     "status": "failed",
+     "read_at": null,
+     "summary": "Server error '503 Service Unavailable' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi, real responses": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "mfapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "mfapi"
+   },
+   "summary": "3 funds · 342 rows · latest 2026-12-18 · 2 failed",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…",
+    "[1/5] INF789F01YN0 — failed",
+    "[3/5] GOLDBEES — fetched 114 row(s)",
+    "[2/5] INF174KA1CK2 — failed",
+    "[4/5] INF247L01AP3 — fetched 114 row(s)",
+    "[5/5] SILVERIETF — fetched 114 row(s)",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "failed": [
+     "INF789F01YN0: no AMFI scheme_code (ISIN not in AMFI feed)",
+     "INF174KA1CK2: no AMFI scheme_code (ISIN not in AMFI feed)"
+    ],
+    "source": "mfapi",
+    "per_fund": [
+     {
+      "held": true,
+      "symbol": "INF247L01AP3",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "GOLDBEES",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "SILVERIETF",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     }
+    ],
+    "rows_added": 342,
+    "unresolved": [
+     "INF789F01YN0 (INF789F01YN0)",
+     "INF174KA1CK2 (INF174KA1CK2)"
+    ],
+    "funds_synced": 3,
+    "latest_nav_date": "2026-12-18",
+    "resolved_scheme_codes": 3
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "140088"
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "149464"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 605,
+     "nav_sum": 40156.675,
+     "last_nav": 102.4703,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 605,
+     "nav_sum": 112175.3786,
+     "last_nav": 251.2424,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 605,
+     "nav_sum": 29308.0544,
+     "last_nav": 146.5149,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 251.2424,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 51569.200064
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "mfapi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "3 funds · 342 rows · latest 2026-12-18 · 2 failed",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi by default, codes stored, mixed responses": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {},
+   "summary": "4 funds · 489 rows · latest 2026-12-19 · 1 failed",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…",
+    "[1/5] INF789F01YN0 — failed",
+    "[2/5] INF174KA1CK2 — fetched 0 row(s)",
+    "[3/5] GOLDBEES — fetched 5 row(s)",
+    "[5/5] SILVERIETF — fetched 0 row(s)",
+    "[4/5] INF247L01AP3 — fetched 486 row(s)",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "failed": [
+     "INF789F01YN0: mfapi: Server error '500 Internal Server Error' for url '{KITE}/mf/120716?startDate=2026-07-07'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+    ],
+    "source": "mfapi",
+    "per_fund": [
+     {
+      "held": true,
+      "symbol": "INF174KA1CK2",
+      "rows_added": 0,
+      "latest_nav_date": "2026-07-06"
+     },
+     {
+      "held": true,
+      "symbol": "INF247L01AP3",
+      "rows_added": 486,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "GOLDBEES",
+      "rows_added": 3,
+      "latest_nav_date": "2026-12-19"
+     },
+     {
+      "held": false,
+      "symbol": "SILVERIETF",
+      "rows_added": 0,
+      "latest_nav_date": "2026-07-06"
+     }
+    ],
+    "rows_added": 489,
+    "unresolved": [],
+    "funds_synced": 4,
+    "latest_nav_date": "2026-12-19",
+    "resolved_scheme_codes": 0
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120716"
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120720"
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "140088"
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "149464"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 494,
+     "nav_sum": 27057.8438,
+     "last_nav": 103.1,
+     "last_date": "2026-12-19",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 486,
+     "nav_sum": 108260.6975,
+     "last_nav": 251.2424,
+     "last_date": "2026-12-18",
+     "first_date": "2025-01-01",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 152.19,
+     "total_cost": 39999.92,
+     "last_price_at": "2026-07-06 00:00:00",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": -10707.9107
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 251.2424,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 51569.200064
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "4 funds · 489 rows · latest 2026-12-19 · 1 failed",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi, edge feed codes": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "mfapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "mfapi"
+   },
+   "summary": "3 funds · 342 rows · latest 2026-12-18 · 2 failed",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…",
+    "[1/5] GOLDBEES — failed",
+    "[2/5] SILVERIETF — failed",
+    "[3/5] INF789F01YN0 — fetched 114 row(s)",
+    "[4/5] INF247L01AP3 — fetched 114 row(s)",
+    "[5/5] INF174KA1CK2 — fetched 114 row(s)",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "failed": [
+     "GOLDBEES: no AMFI scheme_code (ISIN not in AMFI feed)",
+     "SILVERIETF: no AMFI scheme_code (ISIN not in AMFI feed)"
+    ],
+    "source": "mfapi",
+    "per_fund": [
+     {
+      "held": true,
+      "symbol": "INF789F01YN0",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": true,
+      "symbol": "INF174KA1CK2",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": true,
+      "symbol": "INF247L01AP3",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     }
+    ],
+    "rows_added": 342,
+    "unresolved": [
+     "GOLDBEES (INF204KB17I5)",
+     "SILVERIETF (INF109KC1Y56)"
+    ],
+    "funds_synced": 3,
+    "latest_nav_date": "2026-12-18",
+    "resolved_scheme_codes": 3
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120716"
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120720"
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "999999"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 605,
+     "nav_sum": 84356.0015,
+     "last_nav": 102.4703,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 605,
+     "nav_sum": 112175.3786,
+     "last_nav": 251.2424,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 605,
+     "nav_sum": 106986.9324,
+     "last_nav": 146.5149,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 146.5149,
+     "total_cost": 119999.52,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -27950.068926
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 102.4703,
+     "total_cost": 39999.92,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": -20277.461359
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 251.2424,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 51569.200064
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "mfapi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "3 funds · 342 rows · latest 2026-12-18 · 2 failed",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi, null nav fails the job": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "mfapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "failed",
+   "params": {
+    "source": "mfapi"
+   },
+   "summary": "float() argument must be a string or a real number, not 'NoneType'",
+   "last_log": "Syncing NAV history from mfapi.in…",
+   "error": "float() argument must be a string or a real number, not 'NoneType'",
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…"
+   ],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120716"
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120720"
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "140088"
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "149464"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": false,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": false,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": false,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": false,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": false,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": false,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": false,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": false,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": false,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": false,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": "float() argument must be a string or a real number, not 'NoneType'",
+     "params": {
+      "source": "mfapi"
+     },
+     "status": "failed",
+     "read_at": null,
+     "summary": "float() argument must be a string or a real number, not 'NoneType'",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi, AMFI down fails the job": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "mfapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "failed",
+   "params": {
+    "source": "mfapi"
+   },
+   "summary": "Server error '500 Internal Server Error' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "last_log": "Syncing NAV history from mfapi.in…",
+   "error": "Server error '500 Internal Server Error' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…"
+   ],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": false,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": false,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": false,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": false,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": false,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": false,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": false,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": false,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": false,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": false,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": "Server error '500 Internal Server Error' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "params": {
+      "source": "mfapi"
+     },
+     "status": "failed",
+     "read_at": null,
+     "summary": "Server error '500 Internal Server Error' for url '{KITE}/spages/NAVAll.txt'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi, nothing to sync": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "mfapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "mfapi"
+   },
+   "summary": "0 funds · 0 rows · latest —",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "failed": [],
+    "source": "mfapi",
+    "per_fund": [],
+    "rows_added": 0,
+    "unresolved": [],
+    "funds_synced": 0,
+    "latest_nav_date": null,
+    "resolved_scheme_codes": 0
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "mfapi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "0 funds · 0 rows · latest —",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "mfapi, cancelled": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "mfapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "failed",
+   "params": {
+    "source": "mfapi"
+   },
+   "summary": "Cancelled",
+   "last_log": "Syncing NAV history from mfapi.in…",
+   "error": "Cancelled",
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from mfapi.in…"
+   ],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120716"
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120720"
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "140088"
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "149464"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": false,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": false,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": false,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": false,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": false,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": false,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": false,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": false,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": false,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": false,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": "Cancelled",
+     "params": {
+      "source": "mfapi"
+     },
+     "status": "failed",
+     "read_at": null,
+     "summary": "Cancelled",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "finapi, real responses": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "finapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "finapi"
+   },
+   "summary": "3 funds · 342 rows · latest 2026-12-18 · 2 failed",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from FinAPI…",
+    "[1/5] INF789F01YN0 — failed",
+    "[2/5] INF174KA1CK2 — failed",
+    "[3/5] INF247L01AP3 — fetched 114 row(s)",
+    "[4/5] GOLDBEES — fetched 114 row(s)",
+    "[5/5] SILVERIETF — fetched 114 row(s)",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "failed": [
+     "INF789F01YN0: no AMFI scheme_code (ISIN not in AMFI feed)",
+     "INF174KA1CK2: no AMFI scheme_code (ISIN not in AMFI feed)"
+    ],
+    "source": "finapi",
+    "per_fund": [
+     {
+      "held": true,
+      "symbol": "INF247L01AP3",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "GOLDBEES",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "SILVERIETF",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     }
+    ],
+    "rows_added": 342,
+    "unresolved": [
+     "INF789F01YN0 (INF789F01YN0)",
+     "INF174KA1CK2 (INF174KA1CK2)"
+    ],
+    "funds_synced": 3,
+    "latest_nav_date": "2026-12-18",
+    "resolved_scheme_codes": 3
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "140088"
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "149464"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 605,
+     "nav_sum": 40156.675,
+     "last_nav": 102.4703,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 605,
+     "nav_sum": 112175.3786,
+     "last_nav": 251.2424,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 605,
+     "nav_sum": 29308.0544,
+     "last_nav": 146.5149,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 251.2424,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-18 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 51569.200064
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "finapi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "3 funds · 342 rows · latest 2026-12-18 · 2 failed",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "finapi, codes stored, mixed responses": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "finapi"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "done",
+   "params": {
+    "source": "finapi"
+   },
+   "summary": "5 funds · 345 rows · latest 2026-12-19 · 1 failed",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Syncing NAV history from FinAPI…",
+    "[1/6] INF789F01YN0 — failed",
+    "[2/6] INF174KA1CK2 — fetched 0 row(s)",
+    "[3/6] INF247L01AP3 — fetched 4 row(s)",
+    "[4/6] GOLDBEES — fetched 114 row(s)",
+    "[5/6] SILVERIETF — fetched 114 row(s)",
+    "[6/6] NOISINFUND — fetched 114 row(s)",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "failed": [
+     "INF789F01YN0: finapi: Client error '404 Not Found' for url '{KITE}/api/mf/isin/INF789F01YN0/nav?startDate=2026-07-07&endDate={TODAY}'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    ],
+    "source": "finapi",
+    "per_fund": [
+     {
+      "held": true,
+      "symbol": "INF174KA1CK2",
+      "rows_added": 0,
+      "latest_nav_date": "2026-07-06"
+     },
+     {
+      "held": true,
+      "symbol": "INF247L01AP3",
+      "rows_added": 3,
+      "latest_nav_date": "2026-12-19"
+     },
+     {
+      "held": false,
+      "symbol": "GOLDBEES",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "SILVERIETF",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     },
+     {
+      "held": false,
+      "symbol": "NOISINFUND",
+      "rows_added": 114,
+      "latest_nav_date": "2026-12-18"
+     }
+    ],
+    "rows_added": 345,
+    "unresolved": [],
+    "funds_synced": 5,
+    "latest_nav_date": "2026-12-19",
+    "resolved_scheme_codes": 0
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120716"
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "120720"
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "140088"
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": "149464"
+    },
+    {
+     "isin": null,
+     "name": "Fund without ISIN",
+     "tradingsymbol": "NOISINFUND",
+     "instrument_type": "MF",
+     "amfi_scheme_code": "114984"
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 605,
+     "nav_sum": 40156.675,
+     "last_nav": 102.4703,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 494,
+     "nav_sum": 82472.8934,
+     "last_nav": 252.5,
+     "last_date": "2026-12-19",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 114,
+     "nav_sum": 30446.2276,
+     "last_nav": 251.2424,
+     "last_date": "2026-12-18",
+     "first_date": "2026-07-07",
+     "tradingsymbol": "NOISINFUND"
+    },
+    {
+     "n": 605,
+     "nav_sum": 29308.0544,
+     "last_nav": 146.5149,
+     "last_date": "2026-12-18",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": true,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": true,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": true,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": true,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": true,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": true,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": true,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": true,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": true,
+     "last_price": 152.19,
+     "total_cost": 39999.92,
+     "last_price_at": "2026-07-06 00:00:00",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": -10707.9107
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": true,
+     "last_price": 252.5,
+     "total_cost": 19999.71,
+     "last_price_at": "2026-12-19 00:00:00",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 51927.44
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": null,
+     "params": {
+      "source": "finapi"
+     },
+     "status": "done",
+     "read_at": null,
+     "summary": "5 funds · 345 rows · latest 2026-12-19 · 1 failed",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "unknown source": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": "bogus"
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "failed",
+   "params": {
+    "source": "bogus"
+   },
+   "summary": "Unknown NAV source: bogus",
+   "last_log": null,
+   "error": "Unknown NAV source: bogus",
+   "read_at": null,
+   "logs": [],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": false,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": false,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": false,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": false,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": false,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": false,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": false,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": false,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": false,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": false,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": "Unknown NAV source: bogus",
+     "params": {
+      "source": "bogus"
+     },
+     "status": "failed",
+     "read_at": null,
+     "summary": "Unknown NAV source: bogus",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "null source": {
+  "post": {
+   "kind": "mf_nav_history",
+   "params": {
+    "source": null
+   },
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "mf_nav_history",
+   "status": "failed",
+   "params": {
+    "source": null
+   },
+   "summary": "Unknown NAV source: None",
+   "last_log": null,
+   "error": "Unknown NAV source: None",
+   "read_at": null,
+   "logs": [],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "amfi_scheme_code": null
+    }
+   ],
+   "nav_history_counts": [
+    {
+     "n": 491,
+     "nav_sum": 26752.0235,
+     "last_nav": 44.0195,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "GOLDBEES"
+    },
+    {
+     "n": 491,
+     "nav_sum": 70951.35,
+     "last_nav": 152.19,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF174KA1CK2"
+    },
+    {
+     "n": 491,
+     "nav_sum": 81729.151,
+     "last_nav": 179.126,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF247L01AP3"
+    },
+    {
+     "n": 491,
+     "nav_sum": 83740.0874,
+     "last_nav": 171.6185,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INF789F01YN0"
+    },
+    {
+     "n": 491,
+     "nav_sum": 6061.2094,
+     "last_nav": 13.0121,
+     "last_date": "2026-07-06",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "SILVERIETF"
+    }
+   ],
+   "holdings": [
+    {
+     "quantity": 15.0,
+     "xirr_set": false,
+     "last_price": 3750.0,
+     "total_cost": 37100.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "quantity": 25.0,
+     "xirr_set": false,
+     "last_price": 1820.0,
+     "total_cost": 38080.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "quantity": 20.0,
+     "xirr_set": false,
+     "last_price": 1680.0,
+     "total_cost": 28450.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "quantity": 10.0,
+     "xirr_set": false,
+     "last_price": 5100.0,
+     "total_cost": 43500.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "quantity": 30.0,
+     "xirr_set": false,
+     "last_price": 2050.0,
+     "total_cost": 48800.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "quantity": 8.0,
+     "xirr_set": false,
+     "last_price": 7400.0,
+     "total_cost": 55600.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "quantity": 628.26,
+     "xirr_set": false,
+     "last_price": 171.5,
+     "total_cost": 119999.52,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "quantity": 192.47,
+     "xirr_set": false,
+     "last_price": 232.8,
+     "total_cost": 39999.92,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "quantity": 284.86,
+     "xirr_set": false,
+     "last_price": 75.2,
+     "total_cost": 19999.71,
+     "last_price_at": "seed",
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "quantity": 4.0,
+     "xirr_set": false,
+     "last_price": 7450.0,
+     "total_cost": 25120.0,
+     "last_price_at": "seed",
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "mf_nav_history",
+     "error": "Unknown NAV source: None",
+     "params": {
+      "source": null
+     },
+     "status": "failed",
+     "read_at": null,
+     "summary": "Unknown NAV source: None",
+     "finished": true
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,41 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+ 
+Open Ended Schemes(Children’s Fund - Childrens' Fund)
+ 
+Axis Mutual Fund
+ 
+135762;INF846K01WO1;-;Axis Children's Fund;Direct Plan;Growth Option;31.7989;18-Dec-2026
+135765;INF846K01WP8;-;Axis Children's Fund;Direct Plan;IDCW Option;29.2925;18-Dec-2026
+135759;INF846K01WJ1;-;Axis Children's Fund;Regular Plan;Growth Option;27.6282;18-Dec-2026
+135760;INF846K01WK9;-;Axis Children's Fund;Regular Plan;IDCW Option;25.4892;18-Dec-2026
+135764;INF846K01WR4;-;Axis Children's Fund;Direct Plan;Growth Option;32.4070;18-Dec-2026
+135763;INF846K01WS2;INF846K01WQ6;Axis Children's Fund;Direct Plan;IDCW Option;29.3479;18-Dec-2026
+135766;INF846K01WM5;-;Axis Children's Fund;Regular Plan;Growth Option;27.6248;18-Dec-2026
+135761;INF846K01WN3;INF846K01WL7;Axis Children's Fund;Regular Plan;IDCW Option;25.4661;18-Dec-2026
+ 
+Open Ended Schemes(Debt Scheme - Banking and PSU Fund)
+
+Open Ended Schemes(Exchange Traded Funds (ETFs) - Gold ETF)
+ 
+Nippon India Mutual Fund
+ 
+ 
+140088;INF204KB17I5;-;Nippon India ETF Gold BeES;Direct Plan;;102.4703;18-Dec-2026
+ 
+ 
+Open Ended Schemes(Other Scheme - Other  ETFs)
+ 
+ICICI Prudential Mutual Fund
+ 
+139455;INF109KC11V0;-;ICICI Prudential Nifty50 Value 20 ETF;;;14.4095;18-Dec-2026
+149464;INF109KC1Y56;-;ICICI PRUDENTIAL SILVER ETF;;;146.5149;18-Dec-2026
+ 
+ 
+Motilal Oswal Mutual Fund
+ 
+154003;INF247L01GI5;-;Motilal Oswal BSE Select IPO ETF;;;49.7200;18-Dec-2026
+154322;INF247L01GV8;-;Motilal Oswal BSE Top 10 Banks ETF;;;19.3553;18-Dec-2026
+114984;INF247L01AP3;-;Motilal Oswal Nasdaq 100 ETF;;;251.2424;18-Dec-2026
+149438;INF247L01AU3;-;Motilal Oswal Nasdaq Q50 ETF;;;114.7041;18-Dec-2026
+106186;INF789F01FE9;INF789F01FF6;UTI Annual Interval Fund - I;Regular Plan;IDCW;11.115;18-Dec-2026
+

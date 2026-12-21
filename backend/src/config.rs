@@ -7,6 +7,9 @@ pub struct Config {
     pub kite_redirect_url: String,
     pub demo_mode: bool,
     pub kite_base_url: String,
+    pub amfi_nav_url: String,
+    pub mfapi_base_url: String,
+    pub finapi_base_url: String,
     pub python_backend_url: String,
     pub bind_addr: String,
 }
@@ -29,6 +32,12 @@ impl Config {
             ),
             demo_mode,
             kite_base_url: env_or("KITE_BASE_URL", "https://api.kite.trade"),
+            amfi_nav_url: env_or(
+                "AMFI_NAV_URL",
+                "https://www.amfiindia.com/spages/NAVAll.txt",
+            ),
+            mfapi_base_url: env_or("MFAPI_BASE_URL", "https://api.mfapi.in/mf"),
+            finapi_base_url: env_or("FINAPI_BASE_URL", "https://finapi.upvaly.com/api/mf"),
             python_backend_url: env_or("PYTHON_BACKEND_URL", "http://app:8000"),
             bind_addr: env_or("BIND_ADDR", "0.0.0.0:8000"),
         })

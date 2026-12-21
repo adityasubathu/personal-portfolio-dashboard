@@ -1,3 +1,4 @@
+pub mod amfi_nav;
 pub mod capital_gains;
 pub mod charts;
 pub mod csv_importer;
