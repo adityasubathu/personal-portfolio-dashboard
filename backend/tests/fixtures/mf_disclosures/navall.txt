@@ -1,8 +1,0 @@
-Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
-
-Open Ended Schemes(Equity Scheme - Flexi Cap Fund)
-122639;INF879O01027;-;Parag Parikh Flexi Cap Fund - Direct Plan - Growth;95.1234;18-Dec-2026
-119771;INF174K01LC6;-;Kotak Arbitrage Fund - Direct Plan - Growth;39.1234;18-Dec-2026
-140084;INF204KB14I2;-;Nippon India ETF Nifty 50 BeES;290.12;18-Dec-2026
-114984;INF247L01AP3;-;Motilal Oswal Nasdaq 100 ETF;250.5;18-Dec-2026
-900004;INF000Z01004;-;Synthetic Edge Fund;10.0;18-Dec-2026
