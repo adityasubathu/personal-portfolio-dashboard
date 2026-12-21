@@ -5,10 +5,11 @@ use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use indexmap::IndexMap;
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::AppResult;
-use crate::extract::FormItems;
+use crate::extract::{FormItems, Query};
 use crate::num::py_float;
 use crate::services::allocation;
 use crate::state::AppState;
@@ -17,8 +18,16 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/mf-breakdown/chart-data", get(chart_data))
         .route(
+            "/api/v1/mf-breakdown/allocation-comparison",
+            get(allocation_comparison),
+        )
+        .route(
             "/api/v1/mf-breakdown/allocation-targets",
             post(update_allocation_targets),
+        )
+        .route(
+            "/api/v1/mf-breakdown/asset-class-comparison",
+            get(asset_class_comparison),
         )
         .route(
             "/api/v1/mf-breakdown/asset-class-targets",
@@ -26,9 +35,29 @@ pub fn router() -> Router<AppState> {
         )
 }
 
+#[derive(Deserialize)]
+struct ModeQuery {
+    mode: Option<String>,
+}
+
+impl ModeQuery {
+    fn mode(&self) -> &str {
+        self.mode.as_deref().unwrap_or("anchored")
+    }
+}
+
 async fn chart_data(State(state): State<AppState>) -> AppResult<Json<Value>> {
     Ok(Json(
         allocation::get_breakdown_chart_data(&state.pool).await?,
+    ))
+}
+
+async fn allocation_comparison(
+    State(state): State<AppState>,
+    Query(query): Query<ModeQuery>,
+) -> AppResult<Json<Value>> {
+    Ok(Json(
+        allocation::get_allocation_comparison(&state.pool, query.mode()).await?,
     ))
 }
 
@@ -48,6 +77,12 @@ async fn update_allocation_targets(
     }
     allocation::save_allocation_targets(&state.pool, &targets, mode).await?;
     Ok(Json(json!({"ok": true})))
+}
+
+async fn asset_class_comparison(State(state): State<AppState>) -> AppResult<Json<Value>> {
+    Ok(Json(
+        allocation::get_asset_class_comparison(&state.pool).await?,
+    ))
 }
 
 /// `target_<Asset_Class>` fields (`_` → space); `target_Equity_-_Foreign` is the anchored foreign

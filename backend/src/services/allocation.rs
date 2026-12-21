@@ -7,12 +7,15 @@ use std::collections::HashMap;
 
 use indexmap::IndexMap;
 use rust_decimal::Decimal;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
 use crate::models::allocation_target::{AllocationTarget, AssetClassTarget};
-use crate::num::{decimal_eq_float, exact_decimal, py_round, py_round_sum, to_f64};
+use crate::num::{
+    PyNumber, decimal_eq_float, exact_decimal, py_round, py_round_sum, py_sum_numbers, to_f64,
+};
+use crate::schemas::manual_assets::ManualAssetsSummary;
 use crate::services::holdings_engine::HeldInstrument;
 use crate::services::manual_assets::get_manual_assets_summary;
 use crate::services::mf_ingest::{
@@ -445,6 +448,421 @@ pub async fn save_asset_class_targets(
     Ok(())
 }
 
+/// `category_totals.get(category, 0)`.
+fn get(totals: &Totals, category: &str) -> PyNumber {
+    totals
+        .get(category)
+        .map_or(PyNumber::Int(0), |v| PyNumber::Float(*v))
+}
+
+// ── Comparisons ─────────────────────────────────────────────────────────────────────────────
+
+/// `_AC_EQUITY`, `_AC_DEBT`, `_AC_PRECIOUS_METALS` (Python sets; summed in this order).
+const AC_EQUITY: [&str; 5] = [
+    "Large Cap",
+    "Mid Cap",
+    "Small Cap",
+    "Unclassified Equity",
+    "Equity - Foreign",
+];
+const AC_DEBT: [&str; 2] = ["Debt", "Equity - Arbitrage"];
+const AC_PRECIOUS_METALS: [&str; 2] = ["Gold", "Silver"];
+/// `DOMESTIC_EQUITY_CATS`; `EQUITY_CATS` adds `Equity - Foreign`.
+const DOMESTIC_EQUITY_CATS: [&str; 4] =
+    ["Large Cap", "Mid Cap", "Small Cap", "Unclassified Equity"];
+
+fn is_equity(category: &str) -> bool {
+    DOMESTIC_EQUITY_CATS.contains(&category) || category == EQUITY_FOREIGN
+}
+
+/// `sum(category_totals.get(c, 0) for c in categories)`.
+fn sum_of(totals: &Totals, categories: &[&str]) -> PyNumber {
+    py_sum_numbers(categories.iter().map(|c| get(totals, c)))
+}
+
+/// The manual summary's `total_cash`: the int `0` when there is neither cash nor USD cash.
+pub fn total_cash(manual: &ManualAssetsSummary) -> PyNumber {
+    if manual.cash.is_none() && manual.usd_cash.is_none() {
+        PyNumber::Int(0)
+    } else {
+        PyNumber::Float(manual.total_cash)
+    }
+}
+
+/// The manual summary's `emergency_total`: the int `0` when no FD is an emergency fund.
+pub fn emergency_total(manual: &ManualAssetsSummary) -> PyNumber {
+    if manual.fds.iter().any(|f| f.is_emergency_fund) {
+        PyNumber::Float(manual.emergency_total)
+    } else {
+        PyNumber::Int(0)
+    }
+}
+
+/// `_investable_debt`: the debt categories plus cash held inside funds (total `Cash` less the
+/// manual savings cash) less the emergency fund, floored at `0.0`.
+pub fn investable_debt(
+    totals: &Totals,
+    total_cash: PyNumber,
+    emergency_total: PyNumber,
+) -> PyNumber {
+    let mf_cash = get(totals, "Cash") - total_cash;
+    let debt = sum_of(totals, &AC_DEBT) + mf_cash - emergency_total;
+    if debt.as_f64() > 0.0 {
+        debt
+    } else {
+        PyNumber::Float(0.0)
+    }
+}
+
+/// `get_asset_class_comparison`: Equity / Debt / Precious Metals against their targets, as a share
+/// of the investable total (savings cash and the emergency fund excluded).
+pub async fn get_asset_class_comparison(pool: &PgPool) -> AppResult<Value> {
+    let holdings = load_portfolio_holdings(pool).await?;
+    let totals = build_category_totals(pool, &holdings, false).await?;
+    let manual = get_manual_assets_summary(pool).await?;
+    let savings_cash = total_cash(&manual);
+    let emergency_fund = emergency_total(&manual);
+
+    let equity = sum_of(&totals, &AC_EQUITY);
+    let debt = investable_debt(&totals, savings_cash, emergency_fund);
+    let precious_metals = sum_of(&totals, &AC_PRECIOUS_METALS);
+    let investable_total = equity + debt + precious_metals;
+    let grand_total = investable_total + savings_cash + emergency_fund;
+
+    let targets = get_asset_class_targets(pool).await?;
+    let foreign_target: Option<AllocationTarget> = sqlx::query_as(
+        "SELECT id, category, alloc_mode, target_pct FROM allocation_targets \
+         WHERE category = $1 AND alloc_mode = $2",
+    )
+    .bind(EQUITY_FOREIGN)
+    .bind("anchored")
+    .fetch_optional(pool)
+    .await?;
+    let foreign_equity_target = foreign_target.map_or(20.0, |r| to_f64(r.target_pct));
+
+    let hundred = PyNumber::Int(100);
+    let mut rows = Vec::new();
+    for (asset_class, current_value) in [
+        ("Equity", equity),
+        ("Debt", debt),
+        ("Precious Metals", precious_metals),
+    ] {
+        let default = DEFAULT_ASSET_CLASS_TARGETS
+            .iter()
+            .find(|(k, _)| *k == asset_class)
+            .map_or(0.0, |(_, v)| *v);
+        let target_pct = PyNumber::Float(targets.get(asset_class).copied().unwrap_or(default));
+        let current_pct = if investable_total.as_f64() > 0.0 {
+            current_value / investable_total * hundred
+        } else {
+            PyNumber::Float(0.0)
+        };
+        let ideal_value = if investable_total.as_f64() > 0.0 {
+            investable_total * target_pct / hundred
+        } else {
+            PyNumber::Float(0.0)
+        };
+        rows.push(json!({
+            "asset_class": asset_class,
+            "target_pct": target_pct,
+            "current_pct": current_pct.round(2),
+            "current_value": current_value.round(2),
+            "current_diff": (current_pct - target_pct).round(2),
+            "ideal_value": ideal_value.round(2),
+            "shortfall": (current_value - ideal_value).round(2),
+        }));
+    }
+
+    Ok(json!({
+        "rows": rows,
+        "foreign_equity_target": foreign_equity_target,
+        "investable_total": investable_total.round(2),
+        "excluded": {
+            "emergency_fund": emergency_fund.round(2),
+            "cash": savings_cash.round(2),
+            "total_excluded": (savings_cash + emergency_fund).round(2),
+        },
+        "grand_total": grand_total.round(2),
+    }))
+}
+
+/// `_foreign_anchor_ratio`: foreign ideal value as a share of Large Cap in anchored mode,
+/// `foreign / (large × domestic)` as fractions (0.5 when either divisor is zero).
+pub fn foreign_anchor_ratio(foreign_target: f64, large_target: f64) -> f64 {
+    let foreign_frac = foreign_target / 100.0;
+    let large_frac = large_target / 100.0;
+    let domestic_frac = 1.0 - foreign_frac;
+    if large_frac == 0.0 || domestic_frac == 0.0 {
+        return 0.5;
+    }
+    foreign_frac / (large_frac * domestic_frac)
+}
+
+fn anchor_note(anchor_ratio: f64) -> String {
+    format!("{:.1}% of LC", anchor_ratio * 100.0)
+}
+
+/// `_comparison_row`: one target-vs-actual row; `extra` goes after `target_pct`.
+#[allow(clippy::too_many_arguments)]
+fn comparison_row(
+    category: &str,
+    target_pct: PyNumber,
+    cur_pct: PyNumber,
+    cur_val: PyNumber,
+    cur_ideal: PyNumber,
+    inv_pct: PyNumber,
+    inv_val: PyNumber,
+    inv_ideal: PyNumber,
+    extra: Option<(&str, Value)>,
+) -> Value {
+    let mut row = Map::new();
+    row.insert("category".into(), json!(category));
+    row.insert("target_pct".into(), json!(target_pct));
+    if let Some((key, value)) = extra {
+        row.insert(key.into(), value);
+    }
+    for (key, value) in [
+        ("current_pct", cur_pct.round(2)),
+        ("current_value", cur_val.round(2)),
+        ("current_diff", (cur_pct - target_pct).round(2)),
+        ("invested_pct", inv_pct.round(2)),
+        ("invested_value", inv_val.round(2)),
+        ("invested_diff", (inv_pct - target_pct).round(2)),
+        ("current_ideal_value", cur_ideal.round(2)),
+        ("current_value_diff", (cur_val - cur_ideal).round(2)),
+        ("invested_ideal_value", inv_ideal.round(2)),
+        ("invested_value_diff", (inv_val - inv_ideal).round(2)),
+    ] {
+        row.insert(key.into(), json!(value));
+    }
+    Value::Object(row)
+}
+
+/// The targets dict as a JSON object, in its order.
+fn targets_json(targets: &IndexMap<String, f64>) -> Value {
+    Value::Object(targets.iter().map(|(k, v)| (k.clone(), json!(v))).collect())
+}
+
+/// `targets.get(category, default)`.
+fn target(targets: &IndexMap<String, f64>, category: &str, default: PyNumber) -> PyNumber {
+    targets
+        .get(category)
+        .map_or(default, |v| PyNumber::Float(*v))
+}
+
+/// `x / of * 100 if of > 0 else 0`.
+fn share(x: PyNumber, of: PyNumber) -> PyNumber {
+    if of.as_f64() > 0.0 {
+        x / of * PyNumber::Int(100)
+    } else {
+        PyNumber::Int(0)
+    }
+}
+
+/// `get_allocation_comparison`: the market-cap split against the targets of `mode`. Anchored mode
+/// sizes Mid/Small Cap and foreign equity from the Large Cap value; free-float mode compares six
+/// buckets as shares of one pool (`free_float_comparison`).
+pub async fn get_allocation_comparison(pool: &PgPool, mode: &str) -> AppResult<Value> {
+    let targets = get_allocation_targets(pool, mode).await?;
+    let holdings = load_portfolio_holdings(pool).await?;
+    let current = build_category_totals(pool, &holdings, false).await?;
+    let invested = build_category_totals(pool, &holdings, true).await?;
+
+    let equity_sum = |totals: &Totals| {
+        py_sum_numbers(
+            totals
+                .iter()
+                .filter(|(c, _)| is_equity(c))
+                .map(|(_, v)| PyNumber::Float(*v)),
+        )
+    };
+    let current_equity = equity_sum(&current);
+    let invested_equity = equity_sum(&invested);
+    let foreign_cur = get(&current, EQUITY_FOREIGN);
+    let foreign_inv = get(&invested, EQUITY_FOREIGN);
+    let domestic_cur = current_equity - foreign_cur;
+    let domestic_inv = invested_equity - foreign_inv;
+
+    if mode == "free_float" {
+        let manual = get_manual_assets_summary(pool).await?;
+        return Ok(free_float_comparison(
+            &targets,
+            &current,
+            &invested,
+            &manual,
+            [current_equity, invested_equity],
+            [foreign_cur, foreign_inv],
+            [domestic_cur, domestic_inv],
+        ));
+    }
+
+    let hundred = PyNumber::Int(100);
+    let foreign_target = target(&targets, EQUITY_FOREIGN, PyNumber::Int(0));
+    let domestic_target = PyNumber::Float(100.0) - foreign_target;
+    let large_target = target(&targets, "Large Cap", PyNumber::Int(50));
+    let cur_large = get(&current, "Large Cap");
+    let inv_large = get(&invested, "Large Cap");
+
+    let mut domestic_categories: Vec<&String> = targets
+        .keys()
+        .filter(|c| DOMESTIC_EQUITY_CATS.contains(&c.as_str()))
+        .collect();
+    domestic_categories.sort();
+    let mut rows = Vec::new();
+    for cat in domestic_categories {
+        let target_pct = PyNumber::Float(targets[cat]);
+        let cur_val = get(&current, cat);
+        let inv_val = get(&invested, cat);
+        let cur_pct = share(cur_val, domestic_cur);
+        let inv_pct = share(inv_val, domestic_inv);
+        let (cur_ideal, inv_ideal) = if cat == "Large Cap" {
+            (cur_large, inv_large)
+        } else if large_target.as_f64() > 0.0 {
+            (
+                cur_large * (target_pct / large_target),
+                inv_large * (target_pct / large_target),
+            )
+        } else {
+            (PyNumber::Int(0), PyNumber::Int(0))
+        };
+        rows.push(comparison_row(
+            cat, target_pct, cur_pct, cur_val, cur_ideal, inv_pct, inv_val, inv_ideal, None,
+        ));
+    }
+
+    let anchor_ratio = foreign_anchor_ratio(foreign_target.as_f64(), large_target.as_f64());
+    let cur_foreign_ideal = cur_large * PyNumber::Float(anchor_ratio);
+    let inv_foreign_ideal = inv_large * PyNumber::Float(anchor_ratio);
+    let foreign_cur_pct = share(foreign_cur, current_equity);
+    let foreign_inv_pct = share(foreign_inv, invested_equity);
+    let foreign_display_target = if current_equity.as_f64() > 0.0 {
+        (cur_foreign_ideal / current_equity * hundred).round(2)
+    } else {
+        PyNumber::Int(0)
+    };
+    rows.push(comparison_row(
+        EQUITY_FOREIGN,
+        foreign_display_target,
+        foreign_cur_pct,
+        foreign_cur,
+        cur_foreign_ideal,
+        foreign_inv_pct,
+        foreign_inv,
+        inv_foreign_ideal,
+        Some(("anchor_note", json!(anchor_note(anchor_ratio)))),
+    ));
+
+    let domestic_cur_pct = share(domestic_cur, current_equity);
+    let domestic_inv_pct = share(domestic_inv, invested_equity);
+    let domestic_cur_ideal = current_equity * domestic_target / hundred;
+    Ok(json!({
+        "rows": rows,
+        "foreign": {
+            "target_pct": foreign_target,
+            "current_pct": foreign_cur_pct.round(2),
+            "current_value": foreign_cur.round(2),
+            "current_diff": (foreign_cur_pct - foreign_target).round(2),
+            "current_value_diff": (foreign_cur - cur_foreign_ideal).round(2),
+            "invested_pct": foreign_inv_pct.round(2),
+            "invested_value": foreign_inv.round(2),
+        },
+        "domestic": {
+            "target_pct": domestic_target,
+            "current_pct": domestic_cur_pct.round(2),
+            "current_value": domestic_cur.round(2),
+            "current_diff": (domestic_cur_pct - domestic_target).round(2),
+            "current_value_diff": (domestic_cur - domestic_cur_ideal).round(2),
+            "invested_pct": domestic_inv_pct.round(2),
+            "invested_value": domestic_inv.round(2),
+        },
+        "targets": targets_json(&targets),
+        "current_equity": current_equity.round(2),
+        "invested_equity": invested_equity.round(2),
+        "domestic_equity": domestic_cur.round(2),
+        "mode": mode,
+    }))
+}
+
+/// `_get_free_float_comparison`: Large, Mid, Small, Foreign, Debt and Precious Metals as shares of
+/// one pool (equity + investable debt + precious metals). Arrays are `[current, invested]`.
+fn free_float_comparison(
+    targets: &IndexMap<String, f64>,
+    current: &Totals,
+    invested: &Totals,
+    manual: &ManualAssetsSummary,
+    equity: [PyNumber; 2],
+    foreign: [PyNumber; 2],
+    domestic: [PyNumber; 2],
+) -> Value {
+    let (cash, emergency) = (total_cash(manual), emergency_total(manual));
+    let debt_cur = investable_debt(current, cash, emergency);
+    let debt_inv = investable_debt(invested, cash, emergency);
+    let pm_cur = sum_of(current, &AC_PRECIOUS_METALS);
+    let pm_inv = sum_of(invested, &AC_PRECIOUS_METALS);
+    let pool_cur = equity[0] + debt_cur + pm_cur;
+    let pool_inv = equity[1] + debt_inv + pm_inv;
+
+    let hundred = PyNumber::Int(100);
+    let mut rows = Vec::new();
+    for (cat, cur_val, inv_val) in [
+        (
+            "Large Cap",
+            get(current, "Large Cap"),
+            get(invested, "Large Cap"),
+        ),
+        ("Mid Cap", get(current, "Mid Cap"), get(invested, "Mid Cap")),
+        (
+            "Small Cap",
+            get(current, "Small Cap"),
+            get(invested, "Small Cap"),
+        ),
+        (EQUITY_FOREIGN, foreign[0], foreign[1]),
+        ("Debt", debt_cur, debt_inv),
+        ("Precious Metals", pm_cur, pm_inv),
+    ] {
+        let target_pct = target(targets, cat, PyNumber::Float(0.0));
+        rows.push(comparison_row(
+            cat,
+            target_pct,
+            share(cur_val, pool_cur),
+            cur_val,
+            pool_cur * target_pct / hundred,
+            share(inv_val, pool_inv),
+            inv_val,
+            pool_inv * target_pct / hundred,
+            Some(("anchor_note", Value::Null)),
+        ));
+    }
+
+    json!({
+        "rows": rows,
+        "foreign": {
+            "target_pct": target(targets, EQUITY_FOREIGN, PyNumber::Int(0)),
+            "current_pct": share(foreign[0], pool_cur).round(2),
+            "current_value": foreign[0].round(2),
+            "current_diff": 0,
+            "current_value_diff": 0,
+            "invested_pct": 0,
+            "invested_value": foreign[1].round(2),
+        },
+        "domestic": {
+            "target_pct": 0,
+            "current_pct": 0,
+            "current_value": domestic[0].round(2),
+            "current_diff": 0,
+            "current_value_diff": 0,
+            "invested_pct": 0,
+            "invested_value": domestic[1].round(2),
+        },
+        "targets": targets_json(targets),
+        "current_equity": equity[0].round(2),
+        "invested_equity": equity[1].round(2),
+        "domestic_equity": domestic[0].round(2),
+        "pool": pool_cur.round(2),
+        "mode": "free_float",
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,5 +879,80 @@ mod tests {
         assert_eq!(category, "Equity - Foreign");
         assert_eq!(mode, "anchored");
         assert_eq!(value.parse::<f64>().unwrap(), 12.5);
+    }
+
+    fn totals(pairs: &[(&str, f64)]) -> Totals {
+        pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+    }
+
+    // Ported from tests/test_allocation_debt.py (`manual(total_cash, emergency_total)`).
+    fn debt(pairs: &[(&str, f64)], total_cash: f64, emergency_total: f64) -> f64 {
+        investable_debt(
+            &totals(pairs),
+            PyNumber::Float(total_cash),
+            PyNumber::Float(emergency_total),
+        )
+        .as_f64()
+    }
+
+    #[test]
+    fn sums_debt_and_arbitrage() {
+        let t = [
+            ("Debt", 1000.0),
+            ("Equity - Arbitrage", 500.0),
+            ("Large Cap", 9999.0),
+        ];
+        assert_eq!(debt(&t, 0.0, 0.0), 1500.0);
+    }
+
+    #[test]
+    fn mf_cash_counts_towards_debt() {
+        assert_eq!(debt(&[("Debt", 1000.0), ("Cash", 300.0)], 0.0, 0.0), 1300.0);
+    }
+
+    #[test]
+    fn savings_and_wallet_cash_excluded() {
+        assert_eq!(
+            debt(&[("Debt", 1000.0), ("Cash", 700.0)], 500.0, 0.0),
+            1200.0
+        );
+    }
+
+    #[test]
+    fn emergency_fund_subtracted() {
+        assert_eq!(
+            debt(&[("Debt", 1000.0), ("Cash", 100.0)], 100.0, 400.0),
+            600.0
+        );
+    }
+
+    #[test]
+    fn negative_mf_cash_reduces_debt() {
+        assert_eq!(
+            debt(&[("Debt", 1000.0), ("Cash", 450.0)], 500.0, 0.0),
+            950.0
+        );
+    }
+
+    #[test]
+    fn clamped_at_zero() {
+        assert_eq!(debt(&[("Debt", 100.0)], 0.0, 500.0), 0.0);
+    }
+
+    #[test]
+    fn missing_keys_default_to_zero() {
+        let got = investable_debt(&Totals::new(), PyNumber::Int(0), PyNumber::Int(0));
+        assert_eq!(got, PyNumber::Float(0.0));
+    }
+
+    #[test]
+    fn anchor_ratio_matches_python() {
+        // Expected values from CPython 3.14 `_foreign_anchor_ratio`.
+        assert_eq!(foreign_anchor_ratio(20.0, 50.0), 0.5);
+        assert_eq!(foreign_anchor_ratio(0.0, 50.0), 0.0);
+        assert_eq!(foreign_anchor_ratio(20.0, 0.0), 0.5);
+        assert_eq!(foreign_anchor_ratio(100.0, 50.0), 0.5);
+        assert_eq!(foreign_anchor_ratio(13.0, 26.0), 0.5747126436781609);
+        assert_eq!(anchor_note(0.5747126436781609), "57.5% of LC");
     }
 }

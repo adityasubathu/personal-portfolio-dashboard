@@ -153,6 +153,12 @@ const READ_CASES: &[ReadCase] = &[
     read("/api/v1/mf/nav-tracked"),
     // Stage 11 — allocation (more data shapes in `write_parity_scenarios`)
     read("/api/v1/mf-breakdown/chart-data"),
+    read("/api/v1/mf-breakdown/allocation-comparison"),
+    read("/api/v1/mf-breakdown/allocation-comparison?mode=anchored"),
+    read("/api/v1/mf-breakdown/allocation-comparison?mode=free_float"),
+    read("/api/v1/mf-breakdown/allocation-comparison?mode=bogus"),
+    read("/api/v1/mf-breakdown/allocation-comparison?mode="),
+    read("/api/v1/mf-breakdown/asset-class-comparison"),
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).
@@ -1833,7 +1839,12 @@ struct Scenario {
 }
 
 /// Every allocation read the Breakdown page sends.
-const ALLOCATION_PATHS: &[&str] = &["/api/v1/mf-breakdown/chart-data"];
+const ALLOCATION_PATHS: &[&str] = &[
+    "/api/v1/mf-breakdown/chart-data",
+    "/api/v1/mf-breakdown/allocation-comparison?mode=anchored",
+    "/api/v1/mf-breakdown/allocation-comparison?mode=free_float",
+    "/api/v1/mf-breakdown/asset-class-comparison",
+];
 
 const fn allocation_scenario(name: &'static str, setup_sql: &'static [&'static str]) -> Scenario {
     Scenario {
