@@ -8,18 +8,7 @@ from app.models import *  # noqa: F401, F403 — ensures all models are register
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from alembic import command
-    from alembic.config import Config
-
-    from app.config import settings as app_settings
-
-    alembic_cfg = Config("alembic.ini")
-    alembic_cfg.set_main_option(
-        "sqlalchemy.url",
-        app_settings.database_url.replace("+asyncpg", ""),
-    )
-    command.upgrade(alembic_cfg, "head")
-
+    # TRANSITIONAL (stage 14): the Rust backend applies the schema (sqlx migrations) at its startup.
     # TRANSITIONAL (stage 13): the Rust backend seeds demo data at its startup.
 
     from app.services.background_jobs import mark_interrupted_jobs

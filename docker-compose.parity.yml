@@ -32,6 +32,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      api:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/status')"]
       interval: 5s
@@ -52,8 +54,14 @@ services:
       DEMO_MODE: "true"
       PYTHON_BACKEND_URL: http://app:8000
     depends_on:
-      app:
+      db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 2s
+      timeout: 3s
+      retries: 5
+      start_period: 300s
 
 volumes:
   parity_pg_data:

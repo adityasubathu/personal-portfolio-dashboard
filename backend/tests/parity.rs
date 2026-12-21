@@ -4488,7 +4488,8 @@ async fn write_parity_seed() {
     }
 }
 
-/// Alembic's `f6a1b2c3d4e5` data migration: `(category, target_pct)`, all `free_float`.
+/// The baseline migration's `free_float` targets on a new database (Alembic's `f6a1b2c3d4e5`
+/// inserted the same rows): `(category, target_pct)`.
 const MIGRATION_TARGETS: &[(&str, f64)] = &[
     ("Debt", 25.0),
     ("Equity - Foreign", 13.0),
@@ -4500,7 +4501,7 @@ const MIGRATION_TARGETS: &[(&str, f64)] = &[
 
 /// Stage 13: the database as Rust's startup seeded it, against a Python reset. Runs only with
 /// `PARITY_FRESH_STACK=1`, as the first call on a fresh parity stack (`down -v`, `up`); otherwise
-/// it returns at once. On a fresh database the seed finds Alembic's `free_float` targets by
+/// it returns at once. On a fresh database the seed finds the migration's `free_float` targets by
 /// category and adds none of its own (Python does the same), so `allocation_targets` must hold
 /// exactly `MIGRATION_TARGETS`; every other table must match.
 #[tokio::test]
