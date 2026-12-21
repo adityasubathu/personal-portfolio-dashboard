@@ -7,16 +7,18 @@ COPY . .
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
+ARG CARGO_PROFILE=release
 COPY --from=planner /build/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN cargo chef cook --profile ${CARGO_PROFILE} --recipe-path recipe.json
 COPY . .
-RUN cargo build --release --bin backend
+RUN cargo build --profile ${CARGO_PROFILE} --bin backend \
+    && cp target/${CARGO_PROFILE}/backend /build/backend-bin
 
 FROM debian:bookworm-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=builder /build/target/release/backend /usr/local/bin/backend
+COPY --from=builder /build/backend-bin /usr/local/bin/backend
 EXPOSE 8000
 CMD ["backend"]
