@@ -6,6 +6,7 @@
 - Manual category and sector classification is saved by the Rust backend, writing exactly the rows Python writes. (2026-12-21-19-52-00)
 - The Rust backend has the Fund Changes maths (positions, trade/drift split, rollup) with Python's tests. (2026-12-21-19-52-36)
 - Fund Changes is served by the Rust backend; every Breakdown route is Rust. (2026-12-21-19-53-58)
+- README describes the composition and Fund Changes port and the stage 12 parity checks. (2026-12-21-20-03-43)
 
 ## 2026-12-21-18-27-23 — Rust backend stage 11: Allocation and policy tracker
 - The parity harness compares the Kite LTP update's quoted /quote symbols as a set: their order follows PostgreSQL's heap order in both backends. (2026-12-21-18-27-23)
