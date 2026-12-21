@@ -4262,6 +4262,232 @@ async fn write_parity_sse() {
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
 }
 
+/// Stage 13: one table of the seed snapshot. `volatile` columns (clock values) are compared as
+/// set or NULL only.
+struct SeedTable {
+    name: &'static str,
+    volatile: &'static [&'static str],
+}
+
+/// Every table of the reset (`demo_seed::RESET_TABLES`) and `app_config`.
+const SEED_TABLES: &[SeedTable] = &[
+    SeedTable {
+        name: "trades",
+        volatile: &["created_at"],
+    },
+    SeedTable {
+        name: "price_history",
+        volatile: &["created_at"],
+    },
+    SeedTable {
+        name: "nav_tracked_instruments",
+        volatile: &["created_at"],
+    },
+    SeedTable {
+        name: "nav_history",
+        volatile: &["created_at"],
+    },
+    SeedTable {
+        name: "holdings",
+        volatile: &["last_price_at", "kite_synced_at", "updated_at"],
+    },
+    SeedTable {
+        name: "policy_trigger_state",
+        volatile: &["acknowledged_at", "updated_at"],
+    },
+    SeedTable {
+        name: "policy_trigger_events",
+        volatile: &["created_at"],
+    },
+    SeedTable {
+        name: "nse_industry_classification",
+        volatile: &["first_seen_at", "updated_at"],
+    },
+    SeedTable {
+        name: "mf_scheme_breakdown",
+        volatile: &["updated_at"],
+    },
+    SeedTable {
+        name: "mf_disclosure_book",
+        volatile: &["fetched_at"],
+    },
+    SeedTable {
+        name: "manual_assets",
+        volatile: &["created_at", "updated_at"],
+    },
+    SeedTable {
+        name: "kite_sync_log",
+        volatile: &["synced_at"],
+    },
+    SeedTable {
+        name: "kite_config",
+        volatile: &["updated_at"],
+    },
+    SeedTable {
+        name: "instruments",
+        volatile: &["created_at", "updated_at"],
+    },
+    SeedTable {
+        name: "equity_sector_override",
+        volatile: &["updated_at"],
+    },
+    SeedTable {
+        name: "equity_category_override",
+        volatile: &["updated_at"],
+    },
+    SeedTable {
+        name: "csv_import_log",
+        volatile: &["imported_at"],
+    },
+    SeedTable {
+        name: "background_job",
+        volatile: &["started_at", "finished_at", "read_at"],
+    },
+    SeedTable {
+        name: "asset_class_targets",
+        volatile: &[],
+    },
+    SeedTable {
+        name: "app_config",
+        volatile: &[],
+    },
+    SeedTable {
+        name: "amfi_market_cap",
+        volatile: &["updated_at"],
+    },
+    SeedTable {
+        name: "allocation_targets",
+        volatile: &[],
+    },
+];
+
+/// A row in every table the reset empties, and an `app_config` row it keeps (`kite_config`).
+const SEED_JUNK: &[&str] = &[
+    "INSERT INTO app_config (key, value_json) VALUES ('kite_config', '{\"kept\": true}'), \
+     ('stale_key', '1') ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json",
+    KITE_CONFIGURED,
+    KITE_SYNC_LOGS,
+    "INSERT INTO background_job (kind, status, started_at) \
+     VALUES ('kite_price_history', 'done', '2026-01-01')",
+    "INSERT INTO equity_category_override (name_normalized, raw_name, category, updated_at) \
+     VALUES ('junk co', 'Junk Co', 'Mid Cap', '2026-01-01')",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, sector, updated_at) \
+     VALUES ('junk co', 'Junk Co', 'Energy', '2026-01-01')",
+    "INSERT INTO policy_trigger_events (trigger_key, status, detail, created_at) \
+     VALUES ('junk', 'manual', '{}', '2026-01-01')",
+    "INSERT INTO mf_disclosure_book (scheme_isin, amfi_code, as_of, meta, holdings, fetched_at) \
+     VALUES ('INF000000000', '1', '2026-01-01', '{}', '[]', '2026-01-01')",
+    "INSERT INTO instruments (tradingsymbol, instrument_type, created_at, updated_at) \
+     VALUES ('JUNK', 'STOCK', '2026-01-01', '2026-01-01')",
+];
+
+static FETCHED_AT_RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+    regex::Regex::new(r#""fetched_at": "\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{6})?\+00:00""#)
+        .unwrap()
+});
+
+/// The whole database after a seed, with run-dependent values canonicalised: ids relative to the
+/// table's lowest id (and `instrument_id` to the lowest instrument id), import batch ids as their
+/// position in `csv_import_log`, clock columns as whether they are set, and the USD/INR
+/// `fetched_at` checked for Python's `isoformat()` shape.
+async fn seed_snapshot(pool: &PgPool) -> Value {
+    let instruments_base: Option<i64> =
+        sqlx::query_scalar("SELECT min(id)::bigint FROM instruments")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+    let batches: Vec<String> =
+        sqlx::query_scalar("SELECT batch_id FROM csv_import_log ORDER BY id")
+            .fetch_all(pool)
+            .await
+            .unwrap();
+    let mut out = serde_json::Map::new();
+    for table in SEED_TABLES {
+        let rows: Vec<(Value,)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT to_jsonb(t) FROM {} t",
+            table.name
+        )))
+        .fetch_all(pool)
+        .await
+        .unwrap_or_else(|err| panic!("snapshot of {} failed: {err}", table.name));
+        let base = rows.iter().filter_map(|(row,)| row["id"].as_i64()).min();
+        let mut canonical: Vec<Value> = rows
+            .into_iter()
+            .map(|(mut row,)| {
+                let map = row.as_object_mut().unwrap();
+                for (key, value) in map.iter_mut() {
+                    let key = key.as_str();
+                    if table.volatile.contains(&key) {
+                        *value = Value::Bool(!value.is_null());
+                    } else if key == "id"
+                        && let (Some(id), Some(base)) = (value.as_i64(), base)
+                    {
+                        *value = Value::from(id - base);
+                    } else if key == "instrument_id"
+                        && let (Some(id), Some(base)) = (value.as_i64(), instruments_base)
+                    {
+                        *value = Value::from(id - base);
+                    } else if (key == "batch_id" || key == "import_batch_id")
+                        && let Some(batch) = value.as_str()
+                    {
+                        *value = batches
+                            .iter()
+                            .position(|b| b == batch)
+                            .map_or(Value::from("unknown"), Value::from);
+                    }
+                }
+                if map.get("key") == Some(&Value::from("usdinr_rate"))
+                    && let Some(text) = map.get("value_json").and_then(Value::as_str)
+                {
+                    let replaced =
+                        FETCHED_AT_RE.replace(text, r#""fetched_at": "<utc isoformat>""#);
+                    map.insert("value_json".into(), Value::from(replaced.into_owned()));
+                }
+                row
+            })
+            .collect();
+        canonical.sort_by_cached_key(|row| row.to_string());
+        out.insert(table.name.into(), Value::Array(canonical));
+    }
+    Value::Object(out)
+}
+
+/// Stage 13: `POST /api/v1/demo/reset` on each backend after a row was written to every table,
+/// compared as whole-database snapshots (`seed_snapshot`) and responses.
+#[tokio::test]
+#[ignore]
+async fn write_parity_seed() {
+    let target = Target::from_env();
+    let client = client();
+    let pool = PgPool::connect(&target.database).await.unwrap();
+    let mut runs = Vec::new();
+    for base in [&target.python, &target.rust] {
+        reset_demo(&client, &target.python).await;
+        for sql in SEED_JUNK {
+            sqlx::query(sqlx::AssertSqlSafe(*sql))
+                .execute(&pool)
+                .await
+                .unwrap_or_else(|err| panic!("setup SQL {sql:?} failed: {err}"));
+        }
+        let response = fetch(client.post(format!("{base}/api/v1/demo/reset"))).await;
+        runs.push((response, seed_snapshot(&pool).await));
+    }
+    let ((python_response, python), (rust_response, rust)) = (&runs[0], &runs[1]);
+    let mut diffs = Vec::new();
+    compare_responses(
+        (python_response.0, &python_response.1),
+        (rust_response.0, &rust_response.1),
+        "$response",
+        0.0,
+        &mut diffs,
+    );
+    compare("$", python, rust, 0.0, &mut diffs);
+    reset_demo(&client, &target.python).await;
+    if let Some(failure) = report("demo reset", &diffs) {
+        panic!("\n{failure}");
+    }
+}
+
 #[cfg(test)]
 mod compare_tests {
     use super::*;
