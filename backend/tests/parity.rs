@@ -1705,9 +1705,14 @@ fn stage8_write_cases() -> Vec<WriteCase> {
             "/api/v1/jobs/900001/cancel",
         ),
         job_case(
-            "job cancel, MF job (forwarded)",
+            "job cancel, MF NAV job not running",
             M::POST,
             "/api/v1/jobs/900004/cancel",
+        ),
+        job_case(
+            "job cancel, MF disclosures job (forwarded)",
+            M::POST,
+            "/api/v1/jobs/900005/cancel",
         ),
         job_case("job cancel, missing", M::POST, "/api/v1/jobs/999999/cancel"),
         job_start_case("job start, empty object", CaseBody::Json("{}")),
@@ -2427,8 +2432,9 @@ async fn write_parity_kite() {
     replay.finish(failures).await;
 }
 
-/// A recorded-Kite scenario file: `tests/fixtures/kite/{prefix}scenarios.json` and the Python
-/// results in `{prefix}expected.json`, replayed against the parity database with Kite mocked.
+/// A recorded-upstream scenario file: `tests/fixtures/{dir}/{prefix}scenarios.json` and the
+/// Python results in `{prefix}expected.json`, replayed against the parity database with the
+/// upstreams (Kite, or AMFI / mfapi.in / finapi) mocked by one wiremock server.
 struct KiteReplay {
     fixtures: String,
     spec: Value,
@@ -2440,7 +2446,11 @@ struct KiteReplay {
 
 impl KiteReplay {
     async fn load(prefix: &str) -> Self {
-        let fixtures = format!("{}/tests/fixtures/kite", env!("CARGO_MANIFEST_DIR"));
+        Self::load_dir("kite", prefix).await
+    }
+
+    async fn load_dir(dir: &str, prefix: &str) -> Self {
+        let fixtures = format!("{}/tests/fixtures/{dir}", env!("CARGO_MANIFEST_DIR"));
         let read_json = |name: String| -> Value {
             let text = std::fs::read_to_string(format!("{fixtures}/{name}"))
                 .unwrap_or_else(|err| panic!("{name}: {err}"));
@@ -2471,11 +2481,12 @@ impl KiteReplay {
         self.spec["scenarios"].as_array().unwrap().clone()
     }
 
-    /// Starts a wiremock Kite serving the scenario's `upstream` responses (first listed wins;
-    /// optional `query_i` / `query_from` matchers, optional `delay_ms` before answering), resets
-    /// the demo data and runs `setup_sql`.
+    /// Starts a wiremock server serving the scenario's `upstream` responses (first listed wins;
+    /// optional `query_i` / `query_from` / `query_start_date` matchers, `no_query` (a query key
+    /// that must be absent), optional `delay_ms` before answering, optional `location` header),
+    /// resets the demo data and runs `setup_sql`.
     async fn start(&self, scenario: &Value) -> wiremock::MockServer {
-        use wiremock::matchers::{method, path, query_param};
+        use wiremock::matchers::{method, path, query_param, query_param_is_missing};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
         let name = scenario["name"].as_str().unwrap();
@@ -2496,12 +2507,16 @@ impl KiteReplay {
                 .unwrap_or_default();
             let content_type = match file {
                 Some(f) if f.ends_with(".csv") => "text/csv",
+                Some(f) if f.ends_with(".txt") => "text/plain",
                 _ => "application/json",
             };
             let mut response = ResponseTemplate::new(up["status"].as_u64().unwrap() as u16)
                 .set_body_raw(body, content_type);
             if let Some(ms) = up["delay_ms"].as_u64() {
                 response = response.set_delay(std::time::Duration::from_millis(ms));
+            }
+            if let Some(location) = up["location"].as_str() {
+                response = response.insert_header("location", location);
             }
             let mut mock = Mock::given(method(up["method"].as_str().unwrap()))
                 .and(path(up["path"].as_str().unwrap()));
@@ -2510,6 +2525,12 @@ impl KiteReplay {
             }
             if let Some(value) = up["query_from"].as_str() {
                 mock = mock.and(query_param("from", value));
+            }
+            if let Some(value) = up["query_start_date"].as_str() {
+                mock = mock.and(query_param("startDate", value));
+            }
+            if let Some(key) = up["no_query"].as_str() {
+                mock = mock.and(query_param_is_missing(key));
             }
             mock.respond_with(response)
                 .with_priority(i as u8 + 1)
@@ -2527,11 +2548,14 @@ impl KiteReplay {
         server
     }
 
-    /// The Rust app in-process, on the parity database, with Kite at `base`.
+    /// The Rust app in-process, on the parity database, with every upstream at `base`.
     async fn spawn_rust(&self, base: &str) -> String {
         let mut config = common::test_config(&self.target.python);
         config.database_url = self.target.database.clone();
         config.kite_base_url = base.to_string();
+        config.amfi_nav_url = format!("{base}/spages/NAVAll.txt");
+        config.mfapi_base_url = format!("{base}/mf");
+        config.finapi_base_url = format!("{base}/api/mf");
         let state = backend::state::AppState::new(config).unwrap();
         format!("http://{}", common::spawn(backend::app(state)).await)
     }
@@ -2728,17 +2752,41 @@ async fn write_parity_kite_history() {
 #[tokio::test]
 #[ignore]
 async fn write_parity_kite_jobs() {
+    replay_jobs(KiteReplay::load("jobs_").await, canonical_sync_order).await;
+}
+
+/// Stage 9: the `mf_nav_history` job (AMFI, mfapi.in and finapi sources) replayed like the Kite
+/// jobs against `tests/fixtures/mf_nav/expected.json`, which `gen_mf_nav_expected.py` (stage 9
+/// subplan fixtures) recorded from Python's job manager with the three upstreams mocked.
+#[tokio::test]
+#[ignore]
+async fn write_parity_mf_nav_jobs() {
+    replay_jobs(
+        KiteReplay::load_dir("mf_nav", "").await,
+        canonical_nav_order,
+    )
+    .await;
+}
+
+/// Starts each scenario's job (`kind`, `params` default `{}`) with `POST /jobs` on the
+/// in-process Rust app, runs the timed actions, waits for the job to finish and compares the
+/// start response, reposts, final job detail and tables with the recording. `canonical` makes
+/// orders that neither backend fixes comparable; it runs on both job details.
+async fn replay_jobs(replay: KiteReplay, canonical: fn(&mut Value)) {
     use std::time::Duration;
     use tokio::time::Instant;
 
-    let replay = KiteReplay::load("jobs_").await;
     let mut failures = Vec::new();
     for scenario in replay.scenarios() {
         let name = scenario["name"].as_str().unwrap();
         let server = replay.start(&scenario).await;
         let base = server.uri();
         let rust = replay.spawn_rust(&base).await;
-        let start = serde_json::json!({"kind": scenario["kind"], "params": {}});
+        let params = scenario
+            .get("params")
+            .cloned()
+            .unwrap_or(serde_json::json!({}));
+        let start = serde_json::json!({"kind": scenario["kind"], "params": params});
         let post_job = || {
             replay
                 .client
@@ -2796,17 +2844,52 @@ async fn write_parity_kite_jobs() {
         strip_keys(&mut job, &keys);
         let mut got = serde_json::json!({"post": post, "reposts": reposts, "job": job});
         normalize_recorded(&mut got, Some(&base));
-        canonical_sync_order(&mut got["job"]);
+        canonical(&mut got["job"]);
 
         let mut diffs = Vec::new();
         let mut want = replay.expected[name].clone();
         want.as_object_mut().unwrap().remove("tables");
-        canonical_sync_order(&mut want["job"]);
+        canonical(&mut want["job"]);
         compare("$", &want, &got, DEFAULT_TOL, &mut diffs);
         replay.compare_tables(&scenario, &base, &mut diffs).await;
         failures.extend(report(name, &diffs));
     }
     replay.finish(failures).await;
+}
+
+/// The MF NAV sync walks its funds in heap order (`app/services/mfapi_nav.py` queries the
+/// instruments with no `ORDER BY`) and fetches them concurrently, so neither backend fixes the
+/// order of its `[i/n] …` lines or of the lists built from them. Compares them as sets: the lines
+/// after `Syncing NAV history from …` lose their `i` and are sorted, and `failed`, `per_fund`,
+/// `unresolved`, `missing` and `etf_missing` in the result are sorted.
+fn canonical_nav_order(record: &mut Value) {
+    static LINE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"^\[\d+/(\d+)\] ").unwrap());
+    if let Some(logs) = record.get_mut("logs").and_then(Value::as_array_mut) {
+        let first = logs
+            .iter()
+            .position(|line| {
+                line.as_str()
+                    .is_some_and(|l| l.starts_with("Syncing NAV history from "))
+            })
+            .map_or(logs.len(), |i| i + 1);
+        let mut end = first;
+        while let Some(line) = logs.get(end).and_then(Value::as_str) {
+            if !LINE.is_match(line) {
+                break;
+            }
+            logs[end] = Value::String(LINE.replace(line, "[?/$1] ").into_owned());
+            end += 1;
+        }
+        logs[first..end].sort_by_cached_key(Value::to_string);
+    }
+    if let Some(Value::Object(result)) = record.get_mut("result") {
+        for key in ["failed", "per_fund", "unresolved", "missing", "etf_missing"] {
+            if let Some(Value::Array(items)) = result.get_mut(key) {
+                items.sort_by_cached_key(Value::to_string);
+            }
+        }
+    }
 }
 
 /// Parses an SSE body into `[{event, data}]`, the `done` data as JSON (comments and pings are
@@ -3058,6 +3141,28 @@ mod compare_tests {
         canonical_sync_order(&mut python);
         canonical_sync_order(&mut rust);
         assert_eq!(diffs(python, rust, DEFAULT_TOL).len(), 1);
+    }
+
+    #[test]
+    fn nav_sync_lines_and_lists_compare_as_sets() {
+        let mut python = json!({"logs": ["Syncing NAV history from mfapi.in…", "[1/3] A — failed", "[2/3] C — fetched 2 row(s)", "[3/3] B — fetched 0 row(s)", "Recomputing XIRR…"],
+            "result": {"source": "mfapi", "failed": ["A: x", "B: y"], "per_fund": [{"symbol": "C"}, {"symbol": "B"}], "unresolved": ["A (1)", "B (2)"]}});
+        let mut rust = json!({"logs": ["Syncing NAV history from mfapi.in…", "[1/3] B — fetched 0 row(s)", "[2/3] A — failed", "[3/3] C — fetched 2 row(s)", "Recomputing XIRR…"],
+            "result": {"source": "mfapi", "failed": ["B: y", "A: x"], "per_fund": [{"symbol": "B"}, {"symbol": "C"}], "unresolved": ["B (2)", "A (1)"]}});
+        canonical_nav_order(&mut python);
+        canonical_nav_order(&mut rust);
+        assert_eq!(python, rust);
+        assert_eq!(python["logs"][1], "[?/3] A — failed");
+        assert_eq!(python["logs"][4], "Recomputing XIRR…");
+    }
+
+    #[test]
+    fn nav_sync_outcomes_still_differ_when_the_sets_differ() {
+        let mut python = json!({"logs": ["Syncing NAV history from FinAPI…", "[1/1] A — failed"], "result": null});
+        let mut rust = json!({"logs": ["Syncing NAV history from FinAPI…", "[1/1] A — fetched 1 row(s)"], "result": null});
+        canonical_nav_order(&mut python);
+        canonical_nav_order(&mut rust);
+        assert_ne!(python, rust);
     }
 
     #[test]

@@ -1,26 +1,30 @@
 //! `app/services/job_runners.py`: the body of each job kind this process runs, and the summary
-//! line stored with its result. Stage 8 runs the two Kite kinds; the MF kinds stay in Python
-//! (`jobs::PYTHON_OWNED_KINDS`) until stages 9 and 10.
+//! line stored with its result. The MF disclosures kind stays in Python
+//! (`jobs::PYTHON_OWNED_KINDS`) until stage 10.
 
 use std::time::Duration;
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use tokio::time::Instant;
 
 use crate::error::{AppError, AppResult};
 use crate::jobs::manager::JobContext;
 use crate::progress::Progress;
 use crate::services::kite_client::truthy;
-use crate::services::{kite_historical, kite_sync};
+use crate::services::mfapi_nav::{self, Source};
+use crate::services::{amfi_nav, kite_historical, kite_sync, xirr};
 
+pub const MF_NAV_HISTORY: &str = "mf_nav_history";
 pub const KITE_PRICE_HISTORY: &str = "kite_price_history";
 pub const KITE_INDEX_HISTORY: &str = "kite_index_history";
 pub const KITE_LOGIN_TIMEOUT: Duration = Duration::from_secs(600);
 pub const KITE_LOGIN_POLL: Duration = Duration::from_secs(2);
+/// `NAV_SOURCES`.
+pub const NAV_SOURCES: [&str; 3] = ["mfapi", "finapi", "amfi"];
 
 /// The `RUNNERS` key for `kind`, if this process runs it.
 pub fn runnable(kind: &str) -> Option<&'static str> {
-    [KITE_PRICE_HISTORY, KITE_INDEX_HISTORY]
+    [MF_NAV_HISTORY, KITE_PRICE_HISTORY, KITE_INDEX_HISTORY]
         .into_iter()
         .find(|k| *k == kind)
 }
@@ -34,10 +38,11 @@ pub fn graceful_cancel(kind: &str) -> bool {
 pub async fn run(
     kind: &str,
     ctx: &JobContext,
-    _params: &Value,
+    params: &Value,
     progress: Progress,
 ) -> AppResult<Value> {
     match kind {
+        MF_NAV_HISTORY => run_mf_nav_history(ctx, params, &progress).await,
         KITE_PRICE_HISTORY => run_kite_price_history(ctx, &progress).await,
         KITE_INDEX_HISTORY => run_kite_index_history(ctx, &progress).await,
         other => Err(AppError::BadRequest(format!("Unknown job kind: {other}"))),
@@ -47,10 +52,54 @@ pub async fn run(
 /// The summary line of `kind`'s result.
 pub fn summarize(kind: &str, result: &Value) -> String {
     match kind {
+        MF_NAV_HISTORY => summarize_mf_nav_history(result),
         KITE_PRICE_HISTORY => summarize_kite_price_history(result),
         KITE_INDEX_HISTORY => summarize_kite_index_history(result),
         _ => String::new(),
     }
+}
+
+/// `run_mf_nav_history`: the AMFI daily feed, or NAV history from mfapi.in / finapi (default
+/// mfapi), then XIRR. The result is `{"source": …, **sync result}`.
+async fn run_mf_nav_history(
+    ctx: &JobContext,
+    params: &Value,
+    progress: &Progress,
+) -> AppResult<Value> {
+    let source = match params.get("source") {
+        None => "mfapi",
+        Some(Value::String(s)) if NAV_SOURCES.contains(&s.as_str()) => s.as_str(),
+        other => {
+            return Err(AppError::Invalid(format!(
+                "Unknown NAV source: {}",
+                py_str(other, "mfapi")
+            )));
+        }
+    };
+    let state = &ctx.state;
+    let result = if source == "amfi" {
+        progress.log("Fetching latest NAVs from the AMFI daily feed…");
+        serde_json::to_value(amfi_nav::sync_mf_navs(&state.pool, &state.config).await?)
+    } else {
+        let source = if source == "finapi" {
+            Source::Finapi
+        } else {
+            Source::Mfapi
+        };
+        progress.log(format!("Syncing NAV history from {}…", source.label()));
+        serde_json::to_value(
+            mfapi_nav::sync_nav_history(&state.pool, &state.config, source, progress).await?,
+        )
+    }
+    .map_err(|error| AppError::Internal(error.to_string()))?;
+    progress.log("Recomputing XIRR…");
+    xirr::recompute_and_store_xirr(&state.pool).await?;
+    let mut out = Map::new();
+    out.insert("source".into(), json!(source));
+    if let Value::Object(fields) = result {
+        out.extend(fields);
+    }
+    Ok(Value::Object(out))
 }
 
 async fn kite_token_ready(ctx: &JobContext) -> AppResult<bool> {
@@ -157,6 +206,32 @@ fn py_len(value: Option<&Value>) -> usize {
     }
 }
 
+/// `summarize_mf_nav_history`.
+pub fn summarize_mf_nav_history(result: &Value) -> String {
+    let latest = or_dash(result.get("latest_nav_date"));
+    if result.get("source").and_then(Value::as_str) == Some("amfi") {
+        let missing = py_len(result.get("missing"));
+        let mut text = format!(
+            "AMFI: {} updated · latest {latest}",
+            py_str(result.get("updated"), "0")
+        );
+        if missing > 0 {
+            text.push_str(&format!(" · {missing} missing"));
+        }
+        return text;
+    }
+    let failed = py_len(result.get("failed"));
+    let mut text = format!(
+        "{} funds · {} rows · latest {latest}",
+        py_str(result.get("funds_synced"), "0"),
+        py_str(result.get("rows_added"), "0")
+    );
+    if failed > 0 {
+        text.push_str(&format!(" · {failed} failed"));
+    }
+    text
+}
+
 /// `summarize_kite_price_history`.
 pub fn summarize_kite_price_history(result: &Value) -> String {
     let r = &result["result"];
@@ -192,8 +267,46 @@ pub fn summarize_kite_index_history(result: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    //! `tests/test_job_runners.py`: `TestSummarizeKitePriceHistory`, `TestKiteIndexHistory`.
+    //! `tests/test_job_runners.py`: `TestSummarizeMfNavHistory`, `TestSummarizeKitePriceHistory`,
+    //! `TestKiteIndexHistory`.
     use super::*;
+
+    #[test]
+    fn mf_nav_history_success() {
+        let result = json!({"source": "mfapi", "funds_synced": 12, "rows_added": 340, "latest_nav_date": "2026-11-10", "failed": []});
+        assert_eq!(
+            summarize_mf_nav_history(&result),
+            "12 funds · 340 rows · latest 2026-11-10"
+        );
+    }
+
+    #[test]
+    fn mf_nav_history_with_failures() {
+        let result = json!({"source": "finapi", "funds_synced": 10, "rows_added": 0, "latest_nav_date": null, "failed": ["A: x", "B: y"]});
+        assert_eq!(
+            summarize_mf_nav_history(&result),
+            "10 funds · 0 rows · latest — · 2 failed"
+        );
+    }
+
+    #[test]
+    fn mf_nav_amfi_success() {
+        let result =
+            json!({"source": "amfi", "updated": 9, "missing": [], "latest_nav_date": "2026-11-10"});
+        assert_eq!(
+            summarize_mf_nav_history(&result),
+            "AMFI: 9 updated · latest 2026-11-10"
+        );
+    }
+
+    #[test]
+    fn mf_nav_amfi_missing() {
+        let result = json!({"source": "amfi", "updated": 9, "missing": ["X", "Y", "Z"], "latest_nav_date": "2026-11-10"});
+        assert_eq!(
+            summarize_mf_nav_history(&result),
+            "AMFI: 9 updated · latest 2026-11-10 · 3 missing"
+        );
+    }
 
     #[test]
     fn price_history_success() {
@@ -254,10 +367,16 @@ mod tests {
     }
 
     #[test]
-    fn only_the_kite_kinds_run_here() {
+    fn mf_nav_history_runs_here_without_graceful_cancel() {
+        assert_eq!(runnable("mf_nav_history"), Some(MF_NAV_HISTORY));
+        assert!(!graceful_cancel("mf_nav_history"));
+    }
+
+    #[test]
+    fn mf_disclosures_still_runs_in_python() {
         assert_eq!(runnable("kite_price_history"), Some(KITE_PRICE_HISTORY));
         assert!(graceful_cancel("kite_price_history"));
-        for kind in ["mf_nav_history", "mf_disclosures", "bogus"] {
+        for kind in ["mf_disclosures", "bogus"] {
             assert_eq!(runnable(kind), None, "{kind}");
             assert!(!graceful_cancel(kind), "{kind}");
         }
@@ -272,6 +391,14 @@ mod tests {
         assert_eq!(
             summarize_kite_index_history(&json!({})),
             "No new candles — data is already current"
+        );
+        assert_eq!(
+            summarize_mf_nav_history(&json!({"source": "mfapi"})),
+            "0 funds · 0 rows · latest —"
+        );
+        assert_eq!(
+            summarize_mf_nav_history(&json!({"source": "amfi"})),
+            "AMFI: 0 updated · latest —"
         );
     }
 }

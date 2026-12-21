@@ -19,7 +19,7 @@ from app.time_util import now_ist
 ACTIVE_STATUSES = ("running", "waiting_login")
 # TRANSITIONAL (Rust migration, stages 8-15): the kinds this process still runs. The Rust
 # backend runs the others and sweeps their rows on its own startup.
-PYTHON_OWNED_KINDS = ("mf_nav_history", "mf_disclosures")
+PYTHON_OWNED_KINDS = ("mf_disclosures",)
 READ_RETENTION = timedelta(hours=24)
 INTERRUPTED_MSG = "Interrupted — the server restarted"
 

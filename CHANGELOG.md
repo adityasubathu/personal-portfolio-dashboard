@@ -6,6 +6,7 @@
 - The Rust backend fetches NAV history from mfapi.in and finapi with Python's rules for bad rows, bad payloads and HTTP errors. (2026-12-21-10-50-03)
 - The Rust backend can sync NAV history for every traded or tracked fund, resolving AMFI scheme codes and fetching concurrently like Python. (2026-12-21-10-50-20)
 - The NAV-tracked fund list and its remove button are served by the Rust backend. (2026-12-21-10-55-38)
+- The MF NAV job (all three sources) now runs in Rust; only the Disclosures job is still forwarded to Python. (2026-12-21-11-01-42)
 
 ## 2026-12-21-09-18-31 — Rust backend stage 8: Background jobs and Kite job kinds
 - The parity harness compares the Kite price sync's per-instrument results as a set: their order follows PostgreSQL's heap order in Python too, which made a stage 7 replay fail now and then. (2026-12-21-09-18-31)
