@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21-19-44-17 — Rust backend stage 12: Composition and fund changes
+- The fund list, per-fund breakdown, sector list and unclassified-equity list on the Breakdown page are served by the Rust backend. (2026-12-21-19-44-17)
+
 ## 2026-12-21-18-27-23 — Rust backend stage 11: Allocation and policy tracker
 - The parity harness compares the Kite LTP update's quoted /quote symbols as a set: their order follows PostgreSQL's heap order in both backends. (2026-12-21-18-27-23)
 - The Rust backend has Python's int-or-float arithmetic, Decimal == float, thousands-grouped formatting and Starlette's form items. (2026-12-21-18-27-54)

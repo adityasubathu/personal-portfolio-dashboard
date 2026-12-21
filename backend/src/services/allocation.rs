@@ -57,7 +57,7 @@ pub(crate) async fn load_portfolio_holdings(pool: &PgPool) -> AppResult<Vec<Held
 }
 
 /// `Holding.market_value`: quantity × last price, else the book cost.
-fn market_value(h: &HeldInstrument) -> f64 {
+pub(crate) fn market_value(h: &HeldInstrument) -> f64 {
     match h.last_price.filter(|p| !p.is_zero()).map(to_f64) {
         Some(ltp) if ltp != 0.0 => to_f64(h.quantity) * ltp,
         _ => h.total_cost.map_or(0.0, to_f64),
@@ -66,12 +66,12 @@ fn market_value(h: &HeldInstrument) -> f64 {
 
 /// `_load_amfi_lookups`: AMFI's market-cap category by ISIN and by normalised name. Names keep
 /// Python's dict order (first insertion) for the fuzzy match; a NULL name is a `None` key.
-struct CapLookups {
+pub(crate) struct CapLookups {
     isin_to_cat: HashMap<String, String>,
     name_to_cat: IndexMap<Option<String>, String>,
 }
 
-async fn load_cap_lookups(pool: &PgPool) -> AppResult<CapLookups> {
+pub(crate) async fn load_cap_lookups(pool: &PgPool) -> AppResult<CapLookups> {
     let rows: Vec<(Option<String>, String, Option<String>)> =
         sqlx::query_as("SELECT isin, categorization, name_normalized FROM amfi_market_cap")
             .fetch_all(pool)
@@ -91,7 +91,7 @@ async fn load_cap_lookups(pool: &PgPool) -> AppResult<CapLookups> {
 
 /// `_classify_stock_instrument`: AMFI category by ISIN, else by exact then fuzzy (ratio ≥ 0.85,
 /// first best) normalised name, trying the name and then the tradingsymbol.
-fn classify_stock_instrument(
+pub(crate) fn classify_stock_instrument(
     isin: Option<&str>,
     name: Option<&str>,
     tradingsymbol: Option<&str>,

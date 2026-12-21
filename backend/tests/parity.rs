@@ -177,6 +177,21 @@ const READ_CASES: &[ReadCase] = &[
         ignore_keys: &["generated_at"],
         ..read("/api/v1/policy-tracker")
     },
+    // Stage 12 — composition (more data shapes in `write_parity_scenarios`)
+    read("/api/v1/mf-breakdown/unclassified-equities"),
+    read("/api/v1/mf-breakdown/sector-list"),
+    read("/api/v1/mf-breakdown/sector-list?level=macro_sector"),
+    read("/api/v1/mf-breakdown/sector-list?level=sector"),
+    read("/api/v1/mf-breakdown/sector-list?level=industry"),
+    read("/api/v1/mf-breakdown/sector-list?level=basic_industry"),
+    read("/api/v1/mf-breakdown/sector-list?level=bogus"),
+    read("/api/v1/mf-breakdown/sector-list?level="),
+    read("/api/v1/mf-breakdown/schemes"),
+    read("/api/v1/mf-breakdown/scheme/INF789F01YN0"),
+    read("/api/v1/mf-breakdown/scheme/INF174KA1CK2"),
+    read("/api/v1/mf-breakdown/scheme/INF247L01AP3"),
+    read("/api/v1/mf-breakdown/scheme/INE002A01018"),
+    read("/api/v1/mf-breakdown/scheme/%20x"),
 ];
 
 /// Stage 5: every holdings-table query the dashboard sends (`SORTABLE` in `Dashboard.tsx`).

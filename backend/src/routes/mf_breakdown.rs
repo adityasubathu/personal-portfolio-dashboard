@@ -1,5 +1,5 @@
-//! `app/routers/mf_breakdown.py`: the allocation routes (stage 11). The composition and fund
-//! change routes are still served by Python through the proxy.
+//! `app/routers/mf_breakdown.py`: the allocation routes (stage 11) and the composition, manual
+//! classification and fund change routes (stage 12).
 
 use axum::extract::State;
 use axum::routing::{get, post};
@@ -9,9 +9,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::{AppError, AppResult};
-use crate::extract::{FormItems, Query};
+use crate::extract::{FormItems, Path, Query};
 use crate::num::py_float;
-use crate::services::allocation;
+use crate::services::composition::SchemeListItem;
+use crate::services::{allocation, composition};
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -34,6 +35,28 @@ pub fn router() -> Router<AppState> {
             "/api/v1/mf-breakdown/asset-class-targets",
             post(update_asset_class_targets),
         )
+        .route(
+            "/api/v1/mf-breakdown/unclassified-equities",
+            get(unclassified_equities),
+        )
+        .route("/api/v1/mf-breakdown/sector-list", get(sector_list))
+        .route("/api/v1/mf-breakdown/schemes", get(schemes))
+        .route(
+            "/api/v1/mf-breakdown/scheme/{scheme_isin}",
+            get(scheme_detail),
+        )
+}
+
+/// `level: str = "sector"`.
+#[derive(Deserialize)]
+struct LevelQuery {
+    level: Option<String>,
+}
+
+impl LevelQuery {
+    fn level(&self) -> &str {
+        self.level.as_deref().unwrap_or("sector")
+    }
 }
 
 #[derive(Deserialize)]
@@ -138,4 +161,32 @@ async fn update_asset_class_targets(
     }
     allocation::save_asset_class_targets(&state.pool, &targets, foreign_pct).await?;
     Ok(Json(json!({"ok": true})))
+}
+
+async fn unclassified_equities(State(state): State<AppState>) -> AppResult<Json<Vec<String>>> {
+    Ok(Json(
+        composition::get_unclassified_equity_names(&state.pool).await?,
+    ))
+}
+
+async fn sector_list(
+    State(state): State<AppState>,
+    Query(query): Query<LevelQuery>,
+) -> AppResult<Json<Vec<String>>> {
+    Ok(Json(
+        composition::get_sector_list(&state.pool, query.level()).await?,
+    ))
+}
+
+async fn schemes(State(state): State<AppState>) -> AppResult<Json<Vec<SchemeListItem>>> {
+    Ok(Json(composition::get_available_schemes(&state.pool).await?))
+}
+
+async fn scheme_detail(
+    State(state): State<AppState>,
+    Path(scheme_isin): Path<String>,
+) -> AppResult<Json<Value>> {
+    Ok(Json(
+        composition::get_scheme_breakdown(&state.pool, &scheme_isin).await?,
+    ))
 }

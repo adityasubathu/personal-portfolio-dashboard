@@ -64,3 +64,49 @@ pub const EQUITY_SECTOR_OVERRIDE_COLUMNS: &str = "equity_sector_override.id, \
      equity_sector_override.name_normalized, equity_sector_override.raw_name, \
      equity_sector_override.macro_sector, equity_sector_override.sector, \
      equity_sector_override.industry, equity_sector_override.basic_industry";
+
+/// Row of `mf_scheme_breakdown` (one holding of a fund's latest disclosure, as a % of NAV).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct MfSchemeBreakdown {
+    pub id: i32,
+    pub scheme_isin: String,
+    pub name: String,
+    pub holding_type: String,
+    pub holdings_pct: rust_decimal::Decimal,
+    pub category: String,
+    pub isin: Option<String>,
+    pub macro_sector: Option<String>,
+    pub sector: Option<String>,
+    pub industry: Option<String>,
+    pub basic_industry: Option<String>,
+    pub as_of: Option<chrono::NaiveDate>,
+    pub updated_at: Option<chrono::NaiveDateTime>,
+}
+
+impl MfSchemeBreakdown {
+    /// The four levels in `CLASSIFICATION_LEVELS` order.
+    pub fn levels(&self) -> crate::services::nse_industry::Levels {
+        [
+            self.macro_sector.clone(),
+            self.sector.clone(),
+            self.industry.clone(),
+            self.basic_industry.clone(),
+        ]
+    }
+}
+
+pub const MF_SCHEME_BREAKDOWN_COLUMNS: &str = "mf_scheme_breakdown.id, \
+     mf_scheme_breakdown.scheme_isin, mf_scheme_breakdown.name, mf_scheme_breakdown.holding_type, \
+     mf_scheme_breakdown.holdings_pct, mf_scheme_breakdown.category, mf_scheme_breakdown.isin, \
+     mf_scheme_breakdown.macro_sector, mf_scheme_breakdown.sector, mf_scheme_breakdown.industry, \
+     mf_scheme_breakdown.basic_industry, mf_scheme_breakdown.as_of, mf_scheme_breakdown.updated_at";
+
+/// Row of `mf_disclosure_book` (one raw OpenFin holdings book per fund and disclosure date).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct MfDisclosureBook {
+    pub scheme_isin: String,
+    pub amfi_category: Option<String>,
+    pub as_of: chrono::NaiveDate,
+    pub meta: serde_json::Value,
+    pub holdings: serde_json::Value,
+}
