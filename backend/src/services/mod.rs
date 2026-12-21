@@ -4,6 +4,7 @@ pub mod capital_gains;
 pub mod charts;
 pub mod composition;
 pub mod csv_importer;
+pub mod demo_seed;
 pub mod disclosure_books;
 pub mod disclosure_changes;
 pub mod holdings_engine;

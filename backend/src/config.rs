@@ -14,6 +14,7 @@ pub struct Config {
     pub nse_equity_master_url: String,
     pub nse_quote_url: String,
     pub mf_breakdown_dir: String,
+    pub demo_data_dir: String,
     pub python_backend_url: String,
     pub bind_addr: String,
 }
@@ -52,6 +53,7 @@ impl Config {
                 "https://www.nseindia.com/api/NextApi/apiClient/GetQuoteApi",
             ),
             mf_breakdown_dir: env_or("MF_BREAKDOWN_DIR", "data/mf_portfolio_breakdown"),
+            demo_data_dir: env_or("DEMO_DATA_DIR", "data/demo"),
             python_backend_url: env_or("PYTHON_BACKEND_URL", "http://app:8000"),
             bind_addr: env_or("BIND_ADDR", "0.0.0.0:8000"),
         })

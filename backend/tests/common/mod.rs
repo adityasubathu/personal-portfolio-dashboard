@@ -23,6 +23,7 @@ pub fn test_config(python_backend_url: &str) -> Config {
         nse_equity_master_url: "http://127.0.0.1:1/content/equities/EQUITY_L.csv".to_string(),
         nse_quote_url: "http://127.0.0.1:1/api/NextApi/apiClient/GetQuoteApi".to_string(),
         mf_breakdown_dir: "/nonexistent/mf_portfolio_breakdown".to_string(),
+        demo_data_dir: concat!(env!("CARGO_MANIFEST_DIR"), "/../data/demo").to_string(),
         python_backend_url: python_backend_url.to_string(),
         bind_addr: "127.0.0.1:0".to_string(),
     }

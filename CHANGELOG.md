@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21-23-24-04 — Rust backend stage 13: Demo seed and startup
+- The Rust backend has the demo seed and reset logic; nothing calls it yet. (2026-12-21-23-24-04)
+
 ## 2026-12-21-19-44-17 — Rust backend stage 12: Composition and fund changes
 - The fund list, per-fund breakdown, sector list and unclassified-equity list on the Breakdown page are served by the Rust backend. (2026-12-21-19-44-17)
 - The category and sector rollups and the sector stock breakdown are served by the Rust backend; a parity runner compares them on edge-case data. (2026-12-21-19-45-31)
