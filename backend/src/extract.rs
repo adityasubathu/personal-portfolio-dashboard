@@ -4,6 +4,7 @@ use axum::extract::Request;
 use axum::extract::rejection::{FormRejection, PathRejection, QueryRejection};
 use axum::extract::{FromRequest, FromRequestParts};
 use chrono::NaiveDate;
+use indexmap::IndexMap;
 
 use crate::error::{AppError, AppResult};
 use crate::num::py_float;
@@ -48,6 +49,29 @@ impl<S: Send + Sync> FromRequest<S> for FormFields {
             axum::Form::<Vec<(String, String)>>::from_request(req, state).await?;
         Ok(Self(pairs))
     }
+}
+
+/// An urlencoded body read the way a handler iterates `(await request.form()).items()`: each name
+/// once, at the position of its first occurrence, with its last value (Starlette's
+/// `ImmutableMultiDict`). Empty values are kept.
+pub struct FormItems(pub IndexMap<String, String>);
+
+impl<S: Send + Sync> FromRequest<S> for FormItems {
+    type Rejection = AppError;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let axum::Form(pairs) =
+            axum::Form::<Vec<(String, String)>>::from_request(req, state).await?;
+        Ok(Self(form_items(pairs)))
+    }
+}
+
+fn form_items(pairs: Vec<(String, String)>) -> IndexMap<String, String> {
+    let mut items = IndexMap::new();
+    for (key, value) in pairs {
+        items.insert(key, value);
+    }
+    items
 }
 
 impl FormFields {
@@ -202,6 +226,27 @@ mod tests {
         assert_eq!(form.float_or("missing", 0.0).unwrap(), 0.0);
         assert_eq!(form.float("x").unwrap(), 12.0);
         assert!(!form.bool_or("label", false).unwrap());
+    }
+
+    #[test]
+    fn form_items_follow_starlette() {
+        let pairs = [
+            ("mode", "a"),
+            ("target_X", "1"),
+            ("target_Y", ""),
+            ("target_X", "2"),
+        ];
+        let items = form_items(
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        );
+        let got: Vec<(&str, &str)> = items
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect();
+        assert_eq!(got, [("mode", "a"), ("target_X", "2"), ("target_Y", "")]);
     }
 
     #[test]

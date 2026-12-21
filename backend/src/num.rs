@@ -156,6 +156,143 @@ pub fn py_round_sum(values: impl IntoIterator<Item = f64>, ndigits: usize) -> Py
     }
 }
 
+/// Python arithmetic on `int | float`: `+`, `-` and `*` of two ints stay an int, anything with a
+/// float is a float, and `/` is always a float. Used where Python mixes `dict.get(key, 0)` with
+/// float values, so the int `0` reaches the JSON as `0`.
+impl PyNumber {
+    pub fn as_f64(self) -> f64 {
+        match self {
+            Self::Int(i) => i as f64,
+            Self::Float(x) => x,
+        }
+    }
+
+    /// Python's `round(x, ndigits)`: an int stays the same int.
+    pub fn round(self, ndigits: usize) -> Self {
+        match self {
+            Self::Int(i) => Self::Int(i),
+            Self::Float(x) => Self::Float(py_round(x, ndigits)),
+        }
+    }
+
+    pub fn abs(self) -> Self {
+        match self {
+            Self::Int(i) => Self::Int(i.abs()),
+            Self::Float(x) => Self::Float(x.abs()),
+        }
+    }
+
+    /// A number read back from a JSON value built from a `PyNumber` (`null`, from a NaN, is NaN).
+    pub fn of(value: &serde_json::Value) -> Self {
+        match value.as_i64() {
+            Some(i) => Self::Int(i),
+            None => Self::Float(value.as_f64().unwrap_or(f64::NAN)),
+        }
+    }
+
+    fn combine(self, other: Self, int: fn(i64, i64) -> i64, float: fn(f64, f64) -> f64) -> Self {
+        match (self, other) {
+            (Self::Int(a), Self::Int(b)) => Self::Int(int(a, b)),
+            _ => Self::Float(float(self.as_f64(), other.as_f64())),
+        }
+    }
+}
+
+impl From<f64> for PyNumber {
+    fn from(x: f64) -> Self {
+        Self::Float(x)
+    }
+}
+
+impl std::ops::Add for PyNumber {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        self.combine(other, |a, b| a + b, |a, b| a + b)
+    }
+}
+
+impl std::ops::Sub for PyNumber {
+    type Output = Self;
+    fn sub(self, other: Self) -> Self {
+        self.combine(other, |a, b| a - b, |a, b| a - b)
+    }
+}
+
+impl std::ops::Mul for PyNumber {
+    type Output = Self;
+    fn mul(self, other: Self) -> Self {
+        self.combine(other, |a, b| a * b, |a, b| a * b)
+    }
+}
+
+impl std::ops::Div for PyNumber {
+    type Output = Self;
+    fn div(self, other: Self) -> Self {
+        Self::Float(self.as_f64() / other.as_f64())
+    }
+}
+
+/// Python's built-in `sum()` over `int | float` values: the int `0` when every value is an int
+/// (or there is none), otherwise the compensated float sum.
+pub fn py_sum_numbers(values: impl IntoIterator<Item = PyNumber>) -> PyNumber {
+    let values: Vec<PyNumber> = values.into_iter().collect();
+    if values.iter().all(|v| matches!(v, PyNumber::Int(_))) {
+        PyNumber::Int(
+            values
+                .iter()
+                .map(|v| match v {
+                    PyNumber::Int(i) => *i,
+                    PyNumber::Float(_) => 0,
+                })
+                .sum(),
+        )
+    } else {
+        PyNumber::Float(py_sum(values.into_iter().map(PyNumber::as_f64)))
+    }
+}
+
+/// Python's `Decimal == float`: exact comparison of the two values. SQLAlchemy uses it to skip
+/// the UPDATE when a float is assigned to a `Numeric` attribute that already holds that value
+/// (`Decimal("20.25") == 20.25`, but `Decimal("18.20") != 18.2`).
+pub fn decimal_eq_float(d: Decimal, x: f64) -> bool {
+    if !x.is_finite() {
+        return false;
+    }
+    if x == 0.0 {
+        return d.is_zero();
+    }
+    let exact = exact_decimal(x);
+    let exact = exact.trim_end_matches('0').trim_end_matches('.');
+    exact != "0" && exact != "-0" && exact == d.normalize().to_string()
+}
+
+/// Python's `f"{x:,.{decimals}f}"`: fixed decimals with `,` between thousands.
+pub fn py_format_grouped(x: f64, decimals: usize) -> String {
+    let text = format!("{x:.decimals$}");
+    let (sign, unsigned) = match text.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", text.as_str()),
+    };
+    if !unsigned.starts_with(|c: char| c.is_ascii_digit()) {
+        return text;
+    }
+    let (whole, fraction) = match unsigned.split_once('.') {
+        Some((whole, fraction)) => (whole, Some(fraction)),
+        None => (unsigned, None),
+    };
+    let mut grouped = String::new();
+    for (i, digit) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    match fraction {
+        Some(fraction) => format!("{sign}{grouped}.{fraction}"),
+        None => format!("{sign}{grouped}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -260,6 +397,67 @@ mod tests {
         assert_eq!(json(py_round_sum([], 2)), "0");
         assert_eq!(json(py_round_sum([0.0], 2)), "0.0");
         assert_eq!(json(py_round_sum([0.125, 1.0], 2)), "1.12");
+    }
+
+    #[test]
+    fn py_number_arithmetic_keeps_python_ints() {
+        use PyNumber::{Float, Int};
+        let json = |n: PyNumber| serde_json::to_string(&n).unwrap();
+        assert_eq!(Int(0) + Int(0), Int(0));
+        assert_eq!(Int(0) - Float(1.5), Float(-1.5));
+        assert_eq!(Int(50) * Float(0.5), Float(25.0));
+        assert_eq!(Int(0) / Int(5), Float(0.0));
+        assert_eq!(json(Int(0).round(2)), "0");
+        assert_eq!(json(Float(2.675).round(2)), "2.67");
+        assert_eq!(Float(-2.5).abs(), Float(2.5));
+        assert_eq!(PyNumber::of(&serde_json::json!(0)), Int(0));
+        assert_eq!(PyNumber::of(&serde_json::json!(0.0)), Float(0.0));
+        assert!(PyNumber::of(&serde_json::Value::Null).as_f64().is_nan());
+        // Expected values from CPython 3.14 `sum()`.
+        assert_eq!(json(py_sum_numbers([Int(0), Int(0)])), "0");
+        assert_eq!(json(py_sum_numbers([])), "0");
+        assert_eq!(py_sum_numbers([Int(0), Float(1.5), Int(0)]), Float(1.5));
+        assert_eq!(
+            py_sum_numbers([Float(0.1), Float(0.2), Float(0.3)]),
+            Float(0.6)
+        );
+    }
+
+    #[test]
+    fn decimal_eq_float_matches_python() {
+        // Expected values from CPython 3.14 `Decimal(s) == x`.
+        let d = |s: &str| s.parse::<Decimal>().unwrap();
+        assert!(!decimal_eq_float(d("18.20"), 18.2));
+        assert!(decimal_eq_float(d("20.25"), 20.25));
+        assert!(decimal_eq_float(d("50.00"), 50.0));
+        assert!(decimal_eq_float(d("0.00"), -0.0));
+        assert!(decimal_eq_float(d("-1.50"), -1.5));
+        assert!(!decimal_eq_float(d("0.10"), 0.1));
+        assert!(!decimal_eq_float(d("0.00"), 1e-300));
+        assert!(!decimal_eq_float(d("1.00"), f64::NAN));
+    }
+
+    #[test]
+    fn py_format_grouped_matches_python_format() {
+        // Expected values from CPython 3.14 `f"{x:,.Nf}"`.
+        for (x, decimals, expected) in [
+            (1234567.5, 0, "1,234,568"),
+            (-1234.5, 0, "-1,234"),
+            (0.5, 0, "0"),
+            (999.5, 0, "1,000"),
+            (98499.4, 0, "98,499"),
+            (-0.4, 0, "-0"),
+            (1000000.0, 0, "1,000,000"),
+            (123.0, 0, "123"),
+            (0.0, 0, "0"),
+            (2.5, 0, "2"),
+            (12345678901.0, 0, "12,345,678,901"),
+            (1234.5678, 2, "1,234.57"),
+            (-1234567.891, 1, "-1,234,567.9"),
+        ] {
+            assert_eq!(py_format_grouped(x, decimals), expected, "{x}");
+        }
+        assert_eq!(py_format_grouped(f64::INFINITY, 0), "inf");
     }
 
     #[test]

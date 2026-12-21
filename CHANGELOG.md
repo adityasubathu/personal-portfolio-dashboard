@@ -2,6 +2,7 @@
 
 ## 2026-12-21-18-27-23 — Rust backend stage 11: Allocation and policy tracker
 - The parity harness compares the Kite LTP update's quoted /quote symbols as a set: their order follows PostgreSQL's heap order in both backends. (2026-12-21-18-27-23)
+- The Rust backend has Python's int-or-float arithmetic, Decimal == float, thousands-grouped formatting and Starlette's form items. (2026-12-21-18-27-54)
 
 ## 2026-12-21-14-06-06 — Rust backend stage 10: MF disclosure ingest
 - The Rust backend has Python-compatible JSON helpers, difflib's SequenceMatcher ratio and a session that commits where Python does. (2026-12-21-14-06-06)
