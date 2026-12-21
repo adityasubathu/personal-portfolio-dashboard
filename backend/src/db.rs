@@ -15,7 +15,7 @@ pub async fn ping(pool: &PgPool) -> Result<(), sqlx::Error> {
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Brings the schema to the latest migration. `0001_baseline` is a no-op on a database that
-/// Alembic built, so an existing install only gains its `_sqlx_migrations` row.
+/// Alembic built; `0002_drop_alembic_version` then removes Alembic's bookkeeping table.
 pub async fn migrate(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     MIGRATOR.run(pool).await
 }
@@ -56,11 +56,17 @@ mod tests {
     use super::MIGRATOR;
 
     #[test]
-    fn the_baseline_is_the_only_migration() {
+    fn migrations_are_embedded_in_order() {
         let migrations: Vec<(i64, String)> = MIGRATOR
             .iter()
             .map(|m| (m.version, m.description.to_string()))
             .collect();
-        assert_eq!(migrations, vec![(1, "baseline".to_string())]);
+        assert_eq!(
+            migrations,
+            vec![
+                (1, "baseline".to_string()),
+                (2, "drop alembic version".to_string()),
+            ]
+        );
     }
 }
