@@ -1983,6 +1983,85 @@ const POLICY_STATES_LAST_FY: &[&str] = &["INSERT INTO policy_trigger_state \
      ('ltcg_harvest_fy', true, NULL, '2000-03-31 23:59:59', now()), \
      ('kotak_midcap_audit', true, 'old', '2000-06-01 09:30:00', now())"];
 
+/// Stage 12: every composition read the Breakdown page sends, plus the other levels.
+const COMPOSITION_PATHS: &[&str] = &[
+    "/api/v1/mf-breakdown/unclassified-equities",
+    "/api/v1/mf-breakdown/sector-list?level=sector",
+    "/api/v1/mf-breakdown/sector-list?level=industry",
+    "/api/v1/mf-breakdown/schemes",
+    "/api/v1/mf-breakdown/scheme/INF789F01YN0",
+    "/api/v1/mf-breakdown/scheme/INF174KA1CK2",
+    "/api/v1/mf-breakdown/scheme/INF000ONE001",
+    "/api/v1/mf-breakdown/category-composition",
+    "/api/v1/mf-breakdown/sector-composition?level=sector",
+    "/api/v1/mf-breakdown/sector-composition?level=basic_industry",
+    "/api/v1/mf-breakdown/sector-stock-breakdown?level=sector",
+    "/api/v1/mf-breakdown/sector-stock-breakdown?level=macro_sector",
+];
+
+const fn composition_scenario(name: &'static str, setup_sql: &'static [&'static str]) -> Scenario {
+    Scenario {
+        name,
+        setup_sql,
+        paths: COMPOSITION_PATHS,
+        ignore_keys: &[],
+    }
+}
+
+/// Breakdown rows the demo seed does not have: unclassified equities (two spellings of one
+/// company), blank and "Unknown" levels, a Debt row and a Cash row in the equity rollups, an
+/// arbitrage pair, a category outside `_CAT_ORDER`, a negative weight, a gold row, and a fund with
+/// one row and no instrument.
+const BREAKDOWN_EDGE: &[&str] = &["INSERT INTO mf_scheme_breakdown (scheme_isin, name, \
+     holding_type, holdings_pct, category, isin, macro_sector, sector, industry, basic_industry, \
+     as_of, updated_at) VALUES \
+     ('INF174KA1CK2', 'Zeta Widgets Ltd', 'Equity', 1.25, 'Unclassified Equity', NULL, NULL, \
+      NULL, NULL, NULL, '2026-11-30', '2026-12-01 10:00:00'), \
+     ('INF174KA1CK2', 'Alpha Gears Limited', 'Equity', 0.75, 'Unclassified Equity', \
+      'INE999A01011', NULL, 'Unknown', NULL, NULL, '2026-11-30', '2026-12-01 10:00:00'), \
+     ('INF789F01YN0', 'alpha gears ltd.', 'Equity', 0.5, 'Unclassified Equity', NULL, NULL, \
+      NULL, NULL, NULL, NULL, '2026-12-02 11:30:00.123456'), \
+     ('INF789F01YN0', 'Govt Securities', 'Debt', 4.0, 'Debt', NULL, NULL, NULL, NULL, NULL, \
+      NULL, '2026-12-01 10:00:00'), \
+     ('INF789F01YN0', 'HDFC Bank Ltd', 'Equity', 2.5, 'Equity - Arbitrage', 'INE040A01034', \
+      'Financial Services', 'Financial Services', 'Banks', 'Private Sector Bank', NULL, \
+      '2026-12-01 10:00:00'), \
+     ('INF789F01YN0', 'Nifty Fut', 'Derivative', -2.5, 'Derivatives - Leveraged', NULL, NULL, \
+      NULL, NULL, NULL, NULL, '2026-12-01 10:00:00'), \
+     ('INF789F01YN0', 'Mystery Asset', 'Other', 0.3, 'Weird', NULL, NULL, 'Mystery', NULL, \
+      NULL, NULL, '2026-12-01 10:00:00'), \
+     ('INF174KA1CK2', 'Short Ltd', 'Equity', -0.4, 'Small Cap', NULL, NULL, 'Textiles', NULL, \
+      NULL, NULL, '2026-12-01 10:00:00'), \
+     ('INF174KA1CK2', 'Gold Bees', 'Equity', 0.6, 'Gold', NULL, NULL, 'Gold', NULL, NULL, NULL, \
+      '2026-12-01 10:00:00'), \
+     ('INF174KA1CK2', 'Treps', 'Cash', 0.9, 'Cash', NULL, 'Liquid / Money Market', \
+      'Liquid / Money Market', '', NULL, NULL, '2026-12-01 10:00:00'), \
+     ('INF000ONE001', 'Lonely Ltd', 'Equity', 100, 'Large Cap', NULL, NULL, '', NULL, NULL, \
+      '2026-10-31', NULL)"];
+/// The disclosure freshness record of the last check.
+const FRESHNESS: &[&str] = &["INSERT INTO app_config (key, value_json) VALUES \
+     ('mf_breakdown_last_check', '{\"checked_at\": \"2026-12-20T10:00:00.250000\", \
+     \"server_latest_filing\": \"2026-11-30\", \"server_latest_portfolio_count\": 42, \
+     \"extra\": [1]}')"];
+/// Direct stocks classified by manual override (NSE has no row, or a blank level).
+const STOCK_OVERRIDES: &[&str] = &[
+    "DELETE FROM nse_industry_classification WHERE isin IN ('INE009A01021', 'INE918I01026')",
+    "UPDATE nse_industry_classification SET sector = '', basic_industry = NULL \
+     WHERE isin = 'INE002A01018'",
+    "INSERT INTO equity_sector_override (name_normalized, raw_name, macro_sector, sector, \
+     industry, basic_industry, updated_at) VALUES \
+     ('infosys', 'Infosys Ltd', 'Information Technology', 'Software Services', NULL, NULL, \
+      now()), \
+     ('reliance industries', 'Reliance', NULL, 'Energy', NULL, 'Refineries', now()), \
+     ('central depository services', 'CDSL', '', '', NULL, NULL, now())",
+];
+/// Fund instruments without a tradingsymbol, without any name, and a third fund that holds only
+/// commodities.
+const SCHEME_NAMES: &[&str] = &[
+    "UPDATE instruments SET tradingsymbol = NULL WHERE isin = 'INF174KA1CK2'",
+    "UPDATE instruments SET tradingsymbol = '', name = NULL WHERE isin = 'INF247L01AP3'",
+];
+
 const SCENARIOS: &[Scenario] = &[
     allocation_scenario("stocks matched by name", STOCKS_OFF_AMFI),
     allocation_scenario("null AMFI name", NULL_AMFI_NAME),
@@ -2032,6 +2111,38 @@ const SCENARIOS: &[Scenario] = &[
     policy_scenario(
         "emergency fund intact",
         &["UPDATE manual_assets SET principal = 2000000 WHERE is_emergency_fund"],
+    ),
+    composition_scenario("breakdown edge rows", BREAKDOWN_EDGE),
+    composition_scenario("freshness record", FRESHNESS),
+    composition_scenario(
+        "freshness record not a dict",
+        &["INSERT INTO app_config (key, value_json) VALUES ('mf_breakdown_last_check', '[1]')"],
+    ),
+    composition_scenario(
+        "freshness record empty",
+        &["INSERT INTO app_config (key, value_json) VALUES ('mf_breakdown_last_check', '')"],
+    ),
+    composition_scenario(
+        "breakdown row without updated_at",
+        &[
+            "UPDATE mf_scheme_breakdown SET updated_at = NULL WHERE id = \
+           (SELECT min(id) FROM mf_scheme_breakdown WHERE scheme_isin = 'INF789F01YN0')",
+        ],
+    ),
+    composition_scenario("stocks classified by override", STOCK_OVERRIDES),
+    composition_scenario("stocks matched by name", STOCKS_OFF_AMFI),
+    composition_scenario("null AMFI name", NULL_AMFI_NAME),
+    composition_scenario("scheme names", SCHEME_NAMES),
+    composition_scenario("no holdings or manual assets", NO_HOLDINGS_OR_MANUAL),
+    composition_scenario("no equity or manual assets", NO_EQUITY_OR_MANUAL),
+    composition_scenario("priceless holdings", PRICELESS_HOLDINGS),
+    composition_scenario("bonds and ETFs", BONDS_AND_ETFS),
+    composition_scenario(
+        "no breakdown",
+        &[
+            "DELETE FROM mf_scheme_breakdown",
+            "DELETE FROM nse_industry_classification",
+        ],
     ),
 ];
 

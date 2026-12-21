@@ -40,6 +40,18 @@ pub fn router() -> Router<AppState> {
             get(unclassified_equities),
         )
         .route("/api/v1/mf-breakdown/sector-list", get(sector_list))
+        .route(
+            "/api/v1/mf-breakdown/category-composition",
+            get(category_composition),
+        )
+        .route(
+            "/api/v1/mf-breakdown/sector-composition",
+            get(sector_composition),
+        )
+        .route(
+            "/api/v1/mf-breakdown/sector-stock-breakdown",
+            get(sector_stock_breakdown),
+        )
         .route("/api/v1/mf-breakdown/schemes", get(schemes))
         .route(
             "/api/v1/mf-breakdown/scheme/{scheme_isin}",
@@ -175,6 +187,30 @@ async fn sector_list(
 ) -> AppResult<Json<Vec<String>>> {
     Ok(Json(
         composition::get_sector_list(&state.pool, query.level()).await?,
+    ))
+}
+
+async fn category_composition(State(state): State<AppState>) -> AppResult<Json<Vec<Value>>> {
+    Ok(Json(
+        composition::get_category_composition(&state.pool).await?,
+    ))
+}
+
+async fn sector_composition(
+    State(state): State<AppState>,
+    Query(query): Query<LevelQuery>,
+) -> AppResult<Json<Vec<Value>>> {
+    Ok(Json(
+        composition::get_sector_composition(&state.pool, query.level()).await?,
+    ))
+}
+
+async fn sector_stock_breakdown(
+    State(state): State<AppState>,
+    Query(query): Query<LevelQuery>,
+) -> AppResult<Json<Vec<Value>>> {
+    Ok(Json(
+        composition::get_sector_stock_breakdown(&state.pool, query.level()).await?,
     ))
 }
 

@@ -12,11 +12,19 @@ use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
 use crate::models::mf_breakdown::{MF_SCHEME_BREAKDOWN_COLUMNS, MfSchemeBreakdown};
-use crate::num::{py_round, to_f64};
-use crate::services::allocation::market_value;
+use crate::num::{py_round, py_sum, to_f64};
+use crate::services::allocation::{
+    classify_stock_instrument, load_cap_lookups, load_portfolio_holdings, market_value,
+};
 use crate::services::holdings_engine::HeldInstrument;
-use crate::services::mf_ingest::MF_BREAKDOWN_CHECK_KEY;
-use crate::services::nse_industry::{CLASSIFICATION_LEVELS, SECTOR, level_index};
+use crate::services::manual_assets::get_manual_assets_summary;
+use crate::services::mf_ingest::{
+    COMMODITY_ETF_CATEGORY, MF_BREAKDOWN_CHECK_KEY, SGB_RE, load_level_overrides, lookup,
+    normalize_company_name,
+};
+use crate::services::nse_industry::{
+    CLASSIFICATION_LEVELS, SECTOR, level_index, load_classification_lookup,
+};
 use crate::time::{iso_date, iso_datetime};
 
 /// `_CAT_ORDER`: the category order of every per-category list.
@@ -352,6 +360,477 @@ pub async fn get_sector_list(pool: &PgPool, level: &str) -> AppResult<Vec<String
         .filter(|v| !v.is_empty() && v != "Unknown")
         .collect();
     Ok(values.into_iter().collect())
+}
+
+/// One contributor to a category or sector: the source dict as Python builds it, and its
+/// (rounded) contribution, which the sort and the total read back.
+struct Source {
+    fields: Map<String, Value>,
+    contribution: f64,
+}
+
+impl Source {
+    /// A direct holding or manual asset: `{name, source_type, fund_pct, contribution}`.
+    fn direct(name: &str, source_type: &str, fund_pct: f64, contribution: f64) -> Self {
+        let contribution = py_round(contribution, 2);
+        let mut fields = Map::new();
+        fields.insert("name".into(), json!(name));
+        fields.insert("source_type".into(), json!(source_type));
+        fields.insert("fund_pct".into(), json!(fund_pct));
+        fields.insert("contribution".into(), json!(contribution));
+        Self {
+            fields,
+            contribution,
+        }
+    }
+
+    /// A fund's share: `{name, isin, source_type, fund_pct, contribution, fund_value}`.
+    fn fund(name: &str, isin: &str, pct: f64, contribution: f64, fund_value: f64) -> Self {
+        let contribution = py_round(contribution, 2);
+        let mut fields = Map::new();
+        fields.insert("name".into(), json!(name));
+        fields.insert("isin".into(), json!(isin));
+        fields.insert("source_type".into(), json!("fund"));
+        fields.insert("fund_pct".into(), json!(py_round(pct, 2)));
+        fields.insert("contribution".into(), json!(contribution));
+        fields.insert("fund_value".into(), json!(py_round(fund_value, 2)));
+        Self {
+            fields,
+            contribution,
+        }
+    }
+}
+
+/// `composition` (`setdefault(key, []).append(entry)`): sources per key, first-seen order.
+type Composition = IndexMap<String, Vec<Source>>;
+
+fn add(composition: &mut Composition, key: &str, source: Source) {
+    match composition.get_mut(key) {
+        Some(sources) => sources.push(source),
+        None => {
+            composition.insert(key.to_string(), vec![source]);
+        }
+    }
+}
+
+/// Sorts one key's sources by contribution (largest first, stable), totals them and adds each
+/// source's `share_pct` (the int `0` when the total is zero), as `{<key_name>, total, sources}`.
+fn finish(key_name: &str, key: &str, mut sources: Vec<Source>) -> Value {
+    sources.sort_by(|a, b| {
+        b.contribution
+            .partial_cmp(&a.contribution)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let total = py_sum(sources.iter().map(|s| s.contribution));
+    let sources: Vec<Value> = sources
+        .into_iter()
+        .map(|s| {
+            let mut fields = s.fields;
+            let share = if total != 0.0 {
+                json!(py_round(s.contribution / total * 100.0, 1))
+            } else {
+                json!(0)
+            };
+            fields.insert("share_pct".into(), share);
+            Value::Object(fields)
+        })
+        .collect();
+    let mut out = Map::new();
+    out.insert(key_name.into(), json!(key));
+    out.insert("total".into(), json!(py_round(total, 2)));
+    out.insert("sources".into(), Value::Array(sources));
+    Value::Object(out)
+}
+
+/// `i.name or i.tradingsymbol or <fallback>`.
+fn display_name<'a>(h: &'a HeldInstrument, fallback: &'a str) -> &'a str {
+    non_blank(&h.name)
+        .or(non_blank(&h.tradingsymbol))
+        .unwrap_or(fallback)
+}
+
+/// The held MF/ETF funds (truthy ISIN): commodity ETFs become whole-value `etf` sources under
+/// their metal; every other fund's value and name are returned by ISIN (last holding wins, at the
+/// first one's position).
+fn split_funds(
+    holdings: &[HeldInstrument],
+    composition: &mut Composition,
+) -> IndexMap<String, (f64, String)> {
+    let mut fund_values = IndexMap::new();
+    for h in holdings {
+        let Some(isin) = non_blank(&h.isin) else {
+            continue;
+        };
+        if h.instrument_type != "MF" && h.instrument_type != "ETF" {
+            continue;
+        }
+        let value = market_value(h);
+        let name = display_name(h, isin);
+        match lookup(&COMMODITY_ETF_CATEGORY, isin) {
+            Some(cat) => add(composition, cat, Source::direct(name, "etf", 100.0, value)),
+            None => {
+                fund_values.insert(isin.to_string(), (value, name.to_string()));
+            }
+        }
+    }
+    fund_values
+}
+
+/// `SELECT … FROM mf_scheme_breakdown WHERE scheme_isin IN (…)` plus an optional extra filter.
+async fn breakdown_rows(
+    pool: &PgPool,
+    isins: impl Iterator<Item = &String>,
+    filter: &str,
+) -> AppResult<Vec<MfSchemeBreakdown>> {
+    let mut query = sqlx::QueryBuilder::new(format!(
+        "SELECT {MF_SCHEME_BREAKDOWN_COLUMNS} FROM mf_scheme_breakdown \
+         WHERE mf_scheme_breakdown.scheme_isin IN ("
+    ));
+    let mut list = query.separated(", ");
+    for isin in isins {
+        list.push_bind(isin.clone());
+    }
+    list.push_unseparated(")");
+    query.push(filter);
+    Ok(query.build_query_as().fetch_all(pool).await?)
+}
+
+/// `NOT IN` both non-equity categories, as SQLAlchemy's `~category.in_(_NON_EQUITY_CATEGORIES)`.
+const EQUITY_ONLY_FILTER: &str = " AND (mf_scheme_breakdown.category NOT IN \
+     ('Equity - Arbitrage', 'Derivatives - Leveraged'))";
+
+/// Every fund's share of each key: holding percentages summed per (fund, key) in row order, as
+/// `fund` sources where the contribution (`value * pct / 100`) is positive.
+fn add_fund_shares(
+    composition: &mut Composition,
+    fund_values: &IndexMap<String, (f64, String)>,
+    rows: &[MfSchemeBreakdown],
+    key_of: impl Fn(&MfSchemeBreakdown) -> String,
+) {
+    let mut shares: IndexMap<(String, String), f64> = IndexMap::new();
+    for row in rows {
+        *shares
+            .entry((row.scheme_isin.clone(), key_of(row)))
+            .or_insert(0.0) += to_f64(row.holdings_pct);
+    }
+    for ((isin, key), pct) in shares {
+        let (fund_value, fund_name) = &fund_values[&isin];
+        let contribution = fund_value * pct / 100.0;
+        if contribution <= 0.0 {
+            continue;
+        }
+        add(
+            composition,
+            &key,
+            Source::fund(fund_name, &isin, pct, contribution, *fund_value),
+        );
+    }
+}
+
+/// `get_category_composition`: every allocation category's sources — fund shares, commodity ETFs,
+/// direct stocks by AMFI cap, bonds (SGBs as Gold), FD, PPF, NPS (75% Large Cap, 25% Debt), cash
+/// and foreign equity — in `_CAT_ORDER`.
+pub async fn get_category_composition(pool: &PgPool) -> AppResult<Vec<Value>> {
+    let holdings = load_portfolio_holdings(pool).await?;
+    let lookups = load_cap_lookups(pool).await?;
+    let mut composition = Composition::new();
+
+    let fund_values = split_funds(&holdings, &mut composition);
+    if !fund_values.is_empty() {
+        let rows = breakdown_rows(pool, fund_values.keys(), "").await?;
+        add_fund_shares(&mut composition, &fund_values, &rows, |row| {
+            row.category.clone()
+        });
+    }
+
+    for h in holdings.iter().filter(|h| h.instrument_type == "STOCK") {
+        let value = market_value(h);
+        if value <= 0.0 {
+            continue;
+        }
+        let cat = classify_stock_instrument(
+            h.isin.as_deref(),
+            h.name.as_deref(),
+            h.tradingsymbol.as_deref(),
+            &lookups,
+        )?;
+        let source = Source::direct(display_name(h, "Unknown"), "stock", 100.0, value);
+        add(&mut composition, &cat, source);
+    }
+
+    for h in holdings.iter().filter(|h| h.instrument_type == "BOND") {
+        let value = market_value(h);
+        if value <= 0.0 {
+            continue;
+        }
+        match non_blank(&h.tradingsymbol) {
+            Some(symbol) if SGB_RE.is_match(symbol) => {
+                add(
+                    &mut composition,
+                    "Gold",
+                    Source::direct(symbol, "bond", 100.0, value),
+                );
+            }
+            symbol => {
+                let name = symbol.or(non_blank(&h.name)).unwrap_or("Govt Bond");
+                add(
+                    &mut composition,
+                    "Debt",
+                    Source::direct(name, "bond", 100.0, value),
+                );
+            }
+        }
+    }
+
+    let manual = get_manual_assets_summary(pool).await?;
+    if manual.total_fd > 0.0 {
+        let source = Source::direct("Fixed Deposits", "manual", 100.0, manual.total_fd);
+        add(&mut composition, "Debt", source);
+    }
+    if manual.total_ppf > 0.0 {
+        add(
+            &mut composition,
+            "Debt",
+            Source::direct("PPF", "manual", 100.0, manual.total_ppf),
+        );
+    }
+    if let Some(nps) = &manual.nps
+        && nps.current_value > 0.0
+    {
+        let equity = Source::direct(
+            "NPS (equity portion)",
+            "manual",
+            75.0,
+            nps.current_value * 0.75,
+        );
+        add(&mut composition, "Large Cap", equity);
+        let debt = Source::direct(
+            "NPS (debt portion)",
+            "manual",
+            25.0,
+            nps.current_value * 0.25,
+        );
+        add(&mut composition, "Debt", debt);
+    }
+    if manual.total_cash > 0.0 {
+        let source = Source::direct("Savings / Cash", "manual", 100.0, manual.total_cash);
+        add(&mut composition, "Cash", source);
+    }
+    for fe in &manual.foreign_equities {
+        if fe.value_inr > 0.0 {
+            let source = Source::direct(&fe.label, "manual", 100.0, fe.value_inr);
+            add(&mut composition, "Equity - Foreign", source);
+        }
+    }
+
+    let mut out = Vec::new();
+    for cat in CAT_ORDER {
+        if let Some(sources) = composition.shift_remove(cat) {
+            out.push(finish("category", cat, sources));
+        }
+    }
+    Ok(out)
+}
+
+/// A direct stock's value at `level`: NSE's classification by ISIN, else the manual override for
+/// its normalised name.
+fn stock_level(
+    h: &HeldInstrument,
+    name: &str,
+    level: usize,
+    nse: &HashMap<String, crate::services::nse_industry::Levels>,
+    overrides: &HashMap<String, crate::services::nse_industry::Levels>,
+) -> Option<String> {
+    let from_nse = nse
+        .get(h.isin.as_deref().unwrap_or(""))
+        .and_then(|levels| levels[level].clone())
+        .filter(|v| !v.is_empty());
+    from_nse.or_else(|| {
+        overrides
+            .get(&normalize_company_name(name))
+            .and_then(|levels| levels[level].clone())
+    })
+}
+
+/// `get_sector_composition(equity_only=True)`, the only form the route uses: each value at
+/// `level` with its fund shares (non-equity categories excluded) and direct stocks, largest total
+/// first; commodity ETFs and the non-equity sectors are dropped.
+pub async fn get_sector_composition(pool: &PgPool, level: &str) -> AppResult<Vec<Value>> {
+    let level = resolve_level(level);
+    let holdings = load_portfolio_holdings(pool).await?;
+    let mut conn = pool.acquire().await?;
+    let nse = load_classification_lookup(&mut conn).await?;
+    let mut composition = Composition::new();
+
+    let fund_values = split_funds(&holdings, &mut composition);
+    if !fund_values.is_empty() {
+        let rows = breakdown_rows(pool, fund_values.keys(), EQUITY_ONLY_FILTER).await?;
+        add_fund_shares(&mut composition, &fund_values, &rows, |row| {
+            non_blank(&row.levels()[level])
+                .unwrap_or("Unknown")
+                .to_string()
+        });
+    }
+
+    let overrides = load_level_overrides(&mut conn).await?;
+    for h in holdings.iter().filter(|h| h.instrument_type == "STOCK") {
+        let value = market_value(h);
+        if value <= 0.0 {
+            continue;
+        }
+        let name = display_name(h, "Unknown");
+        let sector = stock_level(h, name, level, &nse, &overrides);
+        let sector = non_blank(&sector).unwrap_or("Unknown").to_string();
+        add(
+            &mut composition,
+            &sector,
+            Source::direct(name, "stock", 100.0, value),
+        );
+    }
+
+    let mut keyed: Vec<(String, Vec<Source>, f64)> = composition
+        .into_iter()
+        .map(|(sector, sources)| {
+            let key = py_sum(sources.iter().map(|s| s.contribution));
+            (sector, sources, key)
+        })
+        .collect();
+    keyed.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+    Ok(keyed
+        .into_iter()
+        .filter(|(sector, _, _)| !NON_EQUITY_SECTORS.contains(&sector.as_str()))
+        .map(|(sector, sources, _)| finish("sector", &sector, sources))
+        .collect())
+}
+
+/// `get_sector_stock_breakdown`: each value at `level` with the underlying companies (by
+/// normalised name, across funds and direct stocks), largest first. Non-equity categories and
+/// sectors are left out.
+pub async fn get_sector_stock_breakdown(pool: &PgPool, level: &str) -> AppResult<Vec<Value>> {
+    let level = resolve_level(level);
+    let funds: Vec<HeldInstrument> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{HELD_INSTRUMENT_SELECT} WHERE instruments.instrument_type IN ($1, $2) \
+         AND instruments.isin IS NOT NULL"
+    )))
+    .bind("MF")
+    .bind("ETF")
+    .fetch_all(pool)
+    .await?;
+    let mut fund_values: IndexMap<String, f64> = IndexMap::new();
+    for h in &funds {
+        let value = market_value(h);
+        if value > 0.0
+            && let Some(isin) = &h.isin
+        {
+            fund_values.insert(isin.clone(), value);
+        }
+    }
+
+    let mut sector_stocks: IndexMap<String, IndexMap<String, f64>> = IndexMap::new();
+    let mut names: HashMap<String, String> = HashMap::new();
+    let amfi: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT amfi_market_cap.company_name, amfi_market_cap.name_normalized \
+         FROM amfi_market_cap",
+    )
+    .fetch_all(pool)
+    .await?;
+    for (company_name, name_normalized) in amfi {
+        if let Some(key) = name_normalized {
+            names.insert(key, company_name);
+        }
+    }
+
+    if !fund_values.is_empty() {
+        let filter = format!(
+            "{EQUITY_ONLY_FILTER} AND (mf_scheme_breakdown.sector IS NULL OR \
+             (mf_scheme_breakdown.sector NOT IN ('Fixed Income', 'Liquid / Money Market', \
+             'Gold', 'Silver')))"
+        );
+        let rows = breakdown_rows(pool, fund_values.keys(), &filter).await?;
+        for row in &rows {
+            let contribution = fund_values[&row.scheme_isin] * to_f64(row.holdings_pct) / 100.0;
+            if contribution <= 0.0 {
+                continue;
+            }
+            let sector = non_blank(&row.levels()[level])
+                .unwrap_or("Unknown")
+                .to_string();
+            let key = normalize_company_name(&row.name);
+            names.entry(key.clone()).or_insert_with(|| row.name.clone());
+            *sector_stocks
+                .entry(sector)
+                .or_default()
+                .entry(key)
+                .or_insert(0.0) += contribution;
+        }
+    }
+
+    let mut conn = pool.acquire().await?;
+    let nse = load_classification_lookup(&mut conn).await?;
+    let overrides = load_level_overrides(&mut conn).await?;
+    let stocks: Vec<HeldInstrument> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{HELD_INSTRUMENT_SELECT} WHERE instruments.instrument_type = $1"
+    )))
+    .bind("STOCK")
+    .fetch_all(&mut *conn)
+    .await?;
+    for h in &stocks {
+        let value = market_value(h);
+        if value <= 0.0 {
+            continue;
+        }
+        let name = display_name(h, "Unknown");
+        let key = normalize_company_name(name);
+        let sector = stock_level(h, name, level, &nse, &overrides);
+        if sector
+            .as_deref()
+            .is_some_and(|s| NON_EQUITY_SECTORS.contains(&s))
+        {
+            continue;
+        }
+        let sector = non_blank(&sector).unwrap_or("Unknown").to_string();
+        names.entry(key.clone()).or_insert_with(|| name.to_string());
+        *sector_stocks
+            .entry(sector)
+            .or_default()
+            .entry(key)
+            .or_insert(0.0) += value;
+    }
+
+    let mut keyed: Vec<(String, IndexMap<String, f64>, f64)> = sector_stocks
+        .into_iter()
+        .map(|(sector, stocks)| {
+            let total = py_sum(stocks.values().copied());
+            (sector, stocks, total)
+        })
+        .collect();
+    keyed.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+    Ok(keyed
+        .into_iter()
+        .map(|(sector, stocks, total)| {
+            let mut holdings: Vec<(f64, Value)> = stocks
+                .iter()
+                .map(|(key, value)| {
+                    let rounded = py_round(*value, 2);
+                    let name = names.get(key).cloned().unwrap_or_else(|| key.clone());
+                    let mut fields = Map::new();
+                    fields.insert("name".into(), json!(name));
+                    fields.insert("value".into(), json!(rounded));
+                    fields.insert("pct".into(), json!(py_round(value / total * 100.0, 1)));
+                    (rounded, Value::Object(fields))
+                })
+                .collect();
+            holdings.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+            let mut out = Map::new();
+            out.insert("sector".into(), json!(sector));
+            out.insert("total".into(), json!(py_round(total, 2)));
+            out.insert(
+                "holdings".into(),
+                Value::Array(holdings.into_iter().map(|(_, h)| h).collect()),
+            );
+            Value::Object(out)
+        })
+        .collect())
 }
 
 #[cfg(test)]
