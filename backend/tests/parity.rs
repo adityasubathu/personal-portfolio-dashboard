@@ -2381,7 +2381,8 @@ impl KiteReplay {
     }
 
     /// Starts a wiremock Kite serving the scenario's `upstream` responses (first listed wins;
-    /// optional `query_i` / `query_from` matchers), resets the demo data and runs `setup_sql`.
+    /// optional `query_i` / `query_from` matchers, optional `delay_ms` before answering), resets
+    /// the demo data and runs `setup_sql`.
     async fn start(&self, scenario: &Value) -> wiremock::MockServer {
         use wiremock::matchers::{method, path, query_param};
         use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -2406,8 +2407,11 @@ impl KiteReplay {
                 Some(f) if f.ends_with(".csv") => "text/csv",
                 _ => "application/json",
             };
-            let response = ResponseTemplate::new(up["status"].as_u64().unwrap() as u16)
+            let mut response = ResponseTemplate::new(up["status"].as_u64().unwrap() as u16)
                 .set_body_raw(body, content_type);
+            if let Some(ms) = up["delay_ms"].as_u64() {
+                response = response.set_delay(std::time::Duration::from_millis(ms));
+            }
             let mut mock = Mock::given(method(up["method"].as_str().unwrap()))
                 .and(path(up["path"].as_str().unwrap()));
             if let Some(value) = up["query_i"].as_str() {
@@ -2618,6 +2622,95 @@ async fn write_parity_kite_history() {
         want.as_object_mut().unwrap().remove("tables");
         canonical_sync_order(&mut want);
         canonical_sync_order(&mut got);
+        compare("$", &want, &got, DEFAULT_TOL, &mut diffs);
+        replay.compare_tables(&scenario, &base, &mut diffs).await;
+        failures.extend(report(name, &diffs));
+    }
+    replay.finish(failures).await;
+}
+
+/// Stage 8: the two Kite job kinds, started with `POST /jobs` on the in-process Rust app against
+/// a wiremock Kite, with the scenario's timed actions (`cancel`, `sql`, `repost`), compared with
+/// `tests/fixtures/kite/jobs_expected.json`, which `gen_kite_jobs_expected.py` (stage 8 subplan
+/// fixtures) recorded from Python's job manager: the start response, the repost answers, the
+/// final job detail (logs, result, summary, error) and tables.
+#[tokio::test]
+#[ignore]
+async fn write_parity_kite_jobs() {
+    use std::time::Duration;
+    use tokio::time::Instant;
+
+    let replay = KiteReplay::load("jobs_").await;
+    let mut failures = Vec::new();
+    for scenario in replay.scenarios() {
+        let name = scenario["name"].as_str().unwrap();
+        let server = replay.start(&scenario).await;
+        let base = server.uri();
+        let rust = replay.spawn_rust(&base).await;
+        let start = serde_json::json!({"kind": scenario["kind"], "params": {}});
+        let post_job = || {
+            replay
+                .client
+                .post(format!("{rust}/api/v1/jobs"))
+                .json(&start)
+        };
+
+        let (status, mut post) = fetch(post_job()).await;
+        assert_eq!(status, 200, "{name}: POST /jobs answered {status} {post}");
+        let id = post["id"].as_i64().unwrap();
+        let started = Instant::now();
+        let mut reposts = Vec::new();
+        for action in scenario["actions"].as_array().unwrap() {
+            let at = Duration::from_secs_f64(action["at"].as_f64().unwrap());
+            tokio::time::sleep_until(started + at).await;
+            if action["cancel"] == true {
+                let url = format!("{rust}/api/v1/jobs/{id}/cancel");
+                let (status, body) = fetch(replay.client.post(url)).await;
+                assert_eq!(status, 200, "{name}: cancel answered {status} {body}");
+            }
+            if let Some(sql) = action["sql"].as_str() {
+                sqlx::query(sqlx::AssertSqlSafe(sql.to_string()))
+                    .execute(&replay.pool)
+                    .await
+                    .unwrap_or_else(|err| panic!("{name}: action SQL failed: {err}"));
+            }
+            if action["repost"] == true {
+                let (status, body) = fetch(post_job()).await;
+                let same_job = body["id"].as_i64() == Some(id);
+                reposts.push(serde_json::json!({"status": status, "same_job": same_job}));
+            }
+        }
+        let deadline = started + Duration::from_secs(120);
+        let mut job = loop {
+            let url = format!("{rust}/api/v1/jobs/{id}");
+            let (_, detail) = fetch(replay.client.get(url)).await;
+            if !matches!(detail["status"].as_str(), Some("running" | "waiting_login")) {
+                break detail;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "{name}: job still {}",
+                detail["status"]
+            );
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        };
+
+        let keys = ignore_keys(&scenario);
+        let post_keys: Vec<&str> = keys
+            .iter()
+            .copied()
+            .chain(["status", "summary", "last_log", "error"])
+            .collect();
+        strip_keys(&mut post, &post_keys);
+        strip_keys(&mut job, &keys);
+        let mut got = serde_json::json!({"post": post, "reposts": reposts, "job": job});
+        normalize_recorded(&mut got, Some(&base));
+        canonical_sync_order(&mut got["job"]);
+
+        let mut diffs = Vec::new();
+        let mut want = replay.expected[name].clone();
+        want.as_object_mut().unwrap().remove("tables");
+        canonical_sync_order(&mut want["job"]);
         compare("$", &want, &got, DEFAULT_TOL, &mut diffs);
         replay.compare_tables(&scenario, &base, &mut diffs).await;
         failures.extend(report(name, &diffs));

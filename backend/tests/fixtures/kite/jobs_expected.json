@@ -1,0 +1,4459 @@
+{
+ "price job": {
+  "post": {
+   "kind": "kite_price_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_price_history",
+   "status": "done",
+   "params": {},
+   "summary": "6 instruments · 15 rows · latest 2026-12-18 · 3 failed · 5 price mismatches",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Resolving instrument tokens…",
+    "Resolved 8 new token(s)",
+    "Syncing 10 instrument(s)…",
+    "[1/10] RELIANCE — +4 row(s) (latest: 2026-07-06)",
+    "[2/10] HDFCBANK — error: kite: Kite historical fetch failed: Insufficient permission for that call.",
+    "[3/10] INFY — +0 row(s) (latest: 2026-07-07)",
+    "[4/10] PERSISTENT — +3 row(s) (latest: 2026-12-18)",
+    "[5/10] CDSL — +3 row(s) (latest: 2026-12-18)",
+    "[6/10] TATAELXSI — skipped (no token)",
+    "[7/10] GOLDBEES — no data from Kite",
+    "[8/10] SILVERIETF — +3 row(s) (latest: 2026-12-18)",
+    "[9/10] SGBAUG29 — skipped (no token)",
+    "[10/10] TATAMOTORS — +2 row(s) (latest: 2025-10-13)",
+    "⚠ CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ PERSISTENT: 1 of 1 fills outside Kite's day range (e.g. 2024-10-14 fill 4350.00 vs 5791.41–6075.85) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ RELIANCE: 2 of 2 fills outside Kite's day range (e.g. 2024-08-05 fill 2420.00 vs 2882.67–2960.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ TATAELXSI: 1 of 1 fills outside Kite's day range (e.g. 2024-08-22 fill 6950.00 vs 6384.02–6697.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "Syncing index price history…",
+    "Index tokens resolved: 3 new",
+    "Index tokens unresolved: NIFTY NEXT 50, NIFTY MIDCAP 150, NIFTY SMLCAP 250, INDIA VIX, NIFTY 500, NIFTY AUTO, NIFTY FIN SERVICE, NIFTY FMCG, NIFTY HEALTHCARE, NIFTY IT, NIFTY MEDIA, NIFTY METAL, NIFTY PHARMA, NIFTY PVT BANK, NIFTY PSU BANK, NIFTY REALTY, NIFTY CONSR DURBL, NIFTY OIL AND GAS",
+    "[1/21] NIFTY 50 — +3 row(s) (latest: 2026-12-18)",
+    "[2/21] NIFTY NEXT 50 — skipped (no token)",
+    "[3/21] NIFTY 100 — +3 row(s) (latest: 2026-12-18)",
+    "[4/21] NIFTY MIDCAP 150 — skipped (no token)",
+    "[5/21] NIFTY SMLCAP 250 — skipped (no token)",
+    "[6/21] INDIA VIX — skipped (no token)",
+    "[7/21] NIFTY 500 — skipped (no token)",
+    "[8/21] NIFTY AUTO — skipped (no token)",
+    "[9/21] NIFTY BANK — +3 row(s) (latest: 2026-12-18)",
+    "[10/21] NIFTY FIN SERVICE — skipped (no token)",
+    "[11/21] NIFTY FMCG — skipped (no token)",
+    "[12/21] NIFTY HEALTHCARE — skipped (no token)",
+    "[13/21] NIFTY IT — skipped (no token)",
+    "[14/21] NIFTY MEDIA — skipped (no token)",
+    "[15/21] NIFTY METAL — skipped (no token)",
+    "[16/21] NIFTY PHARMA — skipped (no token)",
+    "[17/21] NIFTY PVT BANK — skipped (no token)",
+    "[18/21] NIFTY PSU BANK — skipped (no token)",
+    "[19/21] NIFTY REALTY — skipped (no token)",
+    "[20/21] NIFTY CONSR DURBL — skipped (no token)",
+    "[21/21] NIFTY OIL AND GAS — skipped (no token)",
+    "Indices: 3 synced, 9 rows",
+    "Updating LTPs from Kite…",
+    "LTP updated: 3 instruments",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "ltp": {
+     "errors": [],
+     "updated": 3
+    },
+    "index": {
+     "rows_added": 9,
+     "instruments_synced": 3
+    },
+    "result": {
+     "failed": [
+      "HDFCBANK: kite: Kite historical fetch failed: Insufficient permission for that call.",
+      "TATAELXSI: no Kite token (not found in instruments dump)",
+      "SGBAUG29: no Kite token (not found in instruments dump)"
+     ],
+     "no_data": [
+      "GOLDBEES (ETF)"
+     ],
+     "rows_added": 15,
+     "unresolved": [
+      "TATAELXSI (NSE)",
+      "SGBAUG29 (NSE)"
+     ],
+     "per_instrument": [
+      {
+       "symbol": "RELIANCE",
+       "rows_added": 4,
+       "latest_price_date": "2026-07-06"
+      },
+      {
+       "symbol": "INFY",
+       "rows_added": 0,
+       "latest_price_date": "2026-07-07"
+      },
+      {
+       "symbol": "PERSISTENT",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      },
+      {
+       "symbol": "CDSL",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      },
+      {
+       "symbol": "SILVERIETF",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      },
+      {
+       "symbol": "TATAMOTORS",
+       "rows_added": 2,
+       "latest_price_date": "2025-10-13"
+      }
+     ],
+     "resolved_tokens": 8,
+     "price_mismatches": [
+      "CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "PERSISTENT: 1 of 1 fills outside Kite's day range (e.g. 2024-10-14 fill 4350.00 vs 5791.41–6075.85) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "RELIANCE: 2 of 2 fills outside Kite's day range (e.g. 2024-08-05 fill 2420.00 vs 2882.67–2960.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "TATAELXSI: 1 of 1 fills outside Kite's day range (e.g. 2024-08-22 fill 6950.00 vs 6384.02–6697.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS"
+     ],
+     "latest_price_date": "2026-12-18",
+     "instruments_synced": 6
+    }
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 738561
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 341249
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 408065
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 4701441
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 136442372
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": 3693569
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": 2079745
+    },
+    {
+     "isin": null,
+     "name": "Tata Motors",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAMOTORS",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 884737
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 3,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY 100"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 3,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "SILVERIETF"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    },
+    {
+     "n": 2,
+     "exchange": "NSE",
+     "last_date": "2025-10-13",
+     "first_date": "2024-03-14",
+     "tradingsymbol": "TATAMOTORS"
+    }
+   ],
+   "holdings": [
+    {
+     "xirr": 0.028024,
+     "quantity": 8.0,
+     "last_price": 7412.6,
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "xirr": -0.05433,
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "xirr": 0.059087,
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "xirr": 0.034365,
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "xirr": 0.079372,
+     "quantity": 4.0,
+     "last_price": 7466.5,
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "xirr": 0.212865,
+     "quantity": 15.0,
+     "last_price": 3801.4,
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "xirr": 0.068379,
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "xirr": 0.079389,
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "xirr": 0.075467,
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "xirr": 0.106951,
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    }
+   ],
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 91.4825, \"source\": \"CDS:USDINR99JANFUT\", \"fetched_at\": \"?\"}"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_price_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "6 instruments · 15 rows · latest 2026-12-18 · 3 failed · 5 price mismatches",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "price job, index sync fails": {
+  "post": {
+   "kind": "kite_price_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_price_history",
+   "status": "done",
+   "params": {},
+   "summary": "6 instruments · 16 rows · latest 2026-12-18 · 1 failed · 5 price mismatches",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Resolving instrument tokens…",
+    "Syncing 9 instrument(s)…",
+    "[1/9] RELIANCE — +4 row(s) (latest: 2026-07-06)",
+    "[2/9] HDFCBANK — error: kite: Kite historical fetch failed: Insufficient permission for that call.",
+    "[3/9] INFY — +0 row(s) (latest: 2026-07-07)",
+    "[4/9] PERSISTENT — +3 row(s) (latest: 2026-12-18)",
+    "[5/9] CDSL — +3 row(s) (latest: 2026-12-18)",
+    "[6/9] TATAELXSI — +3 row(s) (latest: 2026-12-18)",
+    "[7/9] GOLDBEES — no data from Kite",
+    "[8/9] SILVERIETF — +3 row(s) (latest: 2026-12-18)",
+    "[9/9] SGBAUG29 — no data from Kite",
+    "⚠ CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ PERSISTENT: 1 of 1 fills outside Kite's day range (e.g. 2024-10-14 fill 4350.00 vs 5791.41–6075.85) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ RELIANCE: 2 of 2 fills outside Kite's day range (e.g. 2024-08-05 fill 2420.00 vs 2882.67–2960.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ TATAELXSI: 1 of 1 fills outside Kite's day range (e.g. 2024-08-22 fill 6950.00 vs 6384.02–6697.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "Syncing index price history…",
+    "Index sync skipped: Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+    "Updating LTPs from Kite…",
+    "LTP updated: 1 instruments",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "ltp": {
+     "errors": [],
+     "updated": 1
+    },
+    "index": null,
+    "result": {
+     "failed": [
+      "HDFCBANK: kite: Kite historical fetch failed: Insufficient permission for that call."
+     ],
+     "no_data": [
+      "GOLDBEES (ETF)",
+      "SGBAUG29 (BOND)"
+     ],
+     "rows_added": 16,
+     "unresolved": [],
+     "per_instrument": [
+      {
+       "symbol": "RELIANCE",
+       "rows_added": 4,
+       "latest_price_date": "2026-07-06"
+      },
+      {
+       "symbol": "INFY",
+       "rows_added": 0,
+       "latest_price_date": "2026-07-07"
+      },
+      {
+       "symbol": "PERSISTENT",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      },
+      {
+       "symbol": "CDSL",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      },
+      {
+       "symbol": "TATAELXSI",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      },
+      {
+       "symbol": "SILVERIETF",
+       "rows_added": 3,
+       "latest_price_date": "2026-12-18"
+      }
+     ],
+     "resolved_tokens": 0,
+     "price_mismatches": [
+      "CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "PERSISTENT: 1 of 1 fills outside Kite's day range (e.g. 2024-10-14 fill 4350.00 vs 5791.41–6075.85) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "RELIANCE: 2 of 2 fills outside Kite's day range (e.g. 2024-08-05 fill 2420.00 vs 2882.67–2960.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "TATAELXSI: 1 of 1 fills outside Kite's day range (e.g. 2024-08-22 fill 6950.00 vs 6384.02–6697.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS"
+     ],
+     "latest_price_date": "2026-12-18",
+     "instruments_synced": 6
+    }
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 738561
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 341249
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 408065
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 4701441
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 136442372
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 873217
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": 3693569
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": 2079745
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": 100004354
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 3,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "SILVERIETF"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "holdings": [
+    {
+     "xirr": -0.05433,
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "xirr": 0.059087,
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "xirr": 0.034365,
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "xirr": 0.212865,
+     "quantity": 15.0,
+     "last_price": 3801.4,
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "xirr": 0.068379,
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "xirr": 0.079389,
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "xirr": 0.075467,
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "xirr": 0.106951,
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "xirr": 0.027274,
+     "quantity": 8.0,
+     "last_price": 7400.0,
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "xirr": 0.078318,
+     "quantity": 4.0,
+     "last_price": 7450.0,
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 85.5, \"source\": \"demo\", \"fetched_at\": \"?\"}"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_price_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "6 instruments · 16 rows · latest 2026-12-18 · 1 failed · 5 price mismatches",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "price job, price sync fails": {
+  "post": {
+   "kind": "kite_price_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_price_history",
+   "status": "failed",
+   "params": {},
+   "summary": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "last_log": "Resolving instrument tokens…",
+   "error": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "read_at": null,
+   "logs": [
+    "Resolving instrument tokens…"
+   ],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "holdings": [
+    {
+     "xirr": null,
+     "quantity": 15.0,
+     "last_price": 3750.0,
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "xirr": null,
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "xirr": null,
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "xirr": null,
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "xirr": null,
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    },
+    {
+     "xirr": null,
+     "quantity": 8.0,
+     "last_price": 7400.0,
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "xirr": null,
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "xirr": null,
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "xirr": null,
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "xirr": null,
+     "quantity": 4.0,
+     "last_price": 7450.0,
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    }
+   ],
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 85.5, \"source\": \"demo\", \"fetched_at\": \"?\"}"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_price_history",
+     "error": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "params": {},
+     "status": "failed",
+     "read_at": null,
+     "summary": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "price job, not configured": {
+  "post": {
+   "kind": "kite_price_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_price_history",
+   "status": "failed",
+   "params": {},
+   "summary": "Kite not configured. Add API key and secret first.",
+   "last_log": null,
+   "error": "Kite not configured. Add API key and secret first.",
+   "read_at": null,
+   "logs": [],
+   "result": null
+  },
+  "tables": {
+   "background_job": [
+    {
+     "kind": "kite_price_history",
+     "error": "Kite not configured. Add API key and secret first.",
+     "params": {},
+     "status": "failed",
+     "read_at": null,
+     "summary": "Kite not configured. Add API key and secret first.",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "price job, cancelled while running": {
+  "post": {
+   "kind": "kite_price_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_price_history",
+   "status": "done",
+   "params": {},
+   "summary": "0 instruments · 0 rows · latest — · 5 price mismatches",
+   "last_log": "Recomputing XIRR…",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Resolving instrument tokens…",
+    "Resolved 7 new token(s)",
+    "Syncing 9 instrument(s)…",
+    "⏹ Sync halted by user.",
+    "⚠ CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ PERSISTENT: 1 of 1 fills outside Kite's day range (e.g. 2024-10-14 fill 4350.00 vs 5791.41–6075.85) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ RELIANCE: 2 of 2 fills outside Kite's day range (e.g. 2024-08-05 fill 2420.00 vs 2678.83–2783.50) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "⚠ TATAELXSI: 1 of 1 fills outside Kite's day range (e.g. 2024-08-22 fill 6950.00 vs 6384.02–6697.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+    "Syncing index price history…",
+    "Index tokens resolved: 3 new",
+    "Index tokens unresolved: NIFTY NEXT 50, NIFTY MIDCAP 150, NIFTY SMLCAP 250, INDIA VIX, NIFTY 500, NIFTY AUTO, NIFTY FIN SERVICE, NIFTY FMCG, NIFTY HEALTHCARE, NIFTY IT, NIFTY MEDIA, NIFTY METAL, NIFTY PHARMA, NIFTY PVT BANK, NIFTY PSU BANK, NIFTY REALTY, NIFTY CONSR DURBL, NIFTY OIL AND GAS",
+    "⏹ Index sync halted by user.",
+    "Indices: 0 synced, 0 rows",
+    "Updating LTPs from Kite…",
+    "LTP updated: 3 instruments",
+    "Recomputing XIRR…"
+   ],
+   "result": {
+    "ltp": {
+     "errors": [],
+     "updated": 3
+    },
+    "index": {
+     "rows_added": 0,
+     "instruments_synced": 0
+    },
+    "result": {
+     "failed": [],
+     "no_data": [],
+     "rows_added": 0,
+     "unresolved": [
+      "TATAELXSI (NSE)",
+      "SGBAUG29 (NSE)"
+     ],
+     "per_instrument": [],
+     "resolved_tokens": 7,
+     "price_mismatches": [
+      "CDSL: 2 of 2 fills outside Kite's day range (e.g. 2024-07-10 fill 1580.00 vs 1533.64–1552.82) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "INFY: 2 of 2 fills outside Kite's day range (e.g. 2024-09-02 fill 1390.00 vs 1287.93–1290.55) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "PERSISTENT: 1 of 1 fills outside Kite's day range (e.g. 2024-10-14 fill 4350.00 vs 5791.41–6075.85) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "RELIANCE: 2 of 2 fills outside Kite's day range (e.g. 2024-08-05 fill 2420.00 vs 2678.83–2783.50) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS",
+      "TATAELXSI: 1 of 1 fills outside Kite's day range (e.g. 2024-08-22 fill 6950.00 vs 6384.02–6697.80) — Kite likely rescaled history for a corporate action; add it to KITE_ADJUSTMENTS"
+     ],
+     "latest_price_date": null,
+     "instruments_synced": 0
+    }
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 738561
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 341249
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 408065
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 4701441
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": 136442372
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": 3693569
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": 2079745
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "holdings": [
+    {
+     "xirr": 0.028024,
+     "quantity": 8.0,
+     "last_price": 7412.6,
+     "tradingsymbol": "TATAELXSI",
+     "unrealised_pnl": 3600.0
+    },
+    {
+     "xirr": -0.05433,
+     "quantity": 628.26,
+     "last_price": 171.5,
+     "tradingsymbol": "INF789F01YN0",
+     "unrealised_pnl": -12252.93
+    },
+    {
+     "xirr": 0.059087,
+     "quantity": 192.47,
+     "last_price": 232.8,
+     "tradingsymbol": "INF174KA1CK2",
+     "unrealised_pnl": 4807.1
+    },
+    {
+     "xirr": 0.034365,
+     "quantity": 284.86,
+     "last_price": 75.2,
+     "tradingsymbol": "INF247L01AP3",
+     "unrealised_pnl": 1421.76
+    },
+    {
+     "xirr": 0.079372,
+     "quantity": 4.0,
+     "last_price": 7466.5,
+     "tradingsymbol": "SGBAUG29",
+     "unrealised_pnl": 4680.0
+    },
+    {
+     "xirr": 0.212865,
+     "quantity": 15.0,
+     "last_price": 3801.4,
+     "tradingsymbol": "RELIANCE",
+     "unrealised_pnl": 19150.0
+    },
+    {
+     "xirr": 0.068379,
+     "quantity": 25.0,
+     "last_price": 1820.0,
+     "tradingsymbol": "HDFCBANK",
+     "unrealised_pnl": 7420.0
+    },
+    {
+     "xirr": 0.079389,
+     "quantity": 20.0,
+     "last_price": 1680.0,
+     "tradingsymbol": "INFY",
+     "unrealised_pnl": 5150.0
+    },
+    {
+     "xirr": 0.075467,
+     "quantity": 10.0,
+     "last_price": 5100.0,
+     "tradingsymbol": "PERSISTENT",
+     "unrealised_pnl": 7500.0
+    },
+    {
+     "xirr": 0.106951,
+     "quantity": 30.0,
+     "last_price": 2050.0,
+     "tradingsymbol": "CDSL",
+     "unrealised_pnl": 12700.0
+    }
+   ],
+   "usdinr_rate": [
+    {
+     "key": "usdinr_rate",
+     "value_json": "{\"rate\": 91.4825, \"source\": \"CDS:USDINR99JANFUT\", \"fetched_at\": \"?\"}"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_price_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "0 instruments · 0 rows · latest — · 5 price mismatches",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "price job, cancelled while waiting for login": {
+  "post": {
+   "kind": "kite_price_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [
+   {
+    "status": 200,
+    "same_job": true
+   }
+  ],
+  "job": {
+   "kind": "kite_price_history",
+   "status": "failed",
+   "params": {},
+   "summary": "Cancelled",
+   "last_log": "Kite token expired — waiting up to 10 min for login…",
+   "error": "Cancelled",
+   "read_at": null,
+   "logs": [
+    "Kite token expired — waiting up to 10 min for login…"
+   ],
+   "result": null
+  },
+  "tables": {
+   "background_job": [
+    {
+     "kind": "kite_price_history",
+     "error": "Cancelled",
+     "params": {},
+     "status": "failed",
+     "read_at": null,
+     "summary": "Cancelled",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "index job": {
+  "post": {
+   "kind": "kite_index_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_index_history",
+   "status": "done",
+   "params": {},
+   "summary": "3 indices · 9 rows",
+   "last_log": "[21/21] NIFTY OIL AND GAS — skipped (no token)",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Index tokens resolved: 3 new",
+    "Index tokens unresolved: NIFTY NEXT 50, NIFTY MIDCAP 150, NIFTY SMLCAP 250, INDIA VIX, NIFTY 500, NIFTY AUTO, NIFTY FIN SERVICE, NIFTY FMCG, NIFTY HEALTHCARE, NIFTY IT, NIFTY MEDIA, NIFTY METAL, NIFTY PHARMA, NIFTY PVT BANK, NIFTY PSU BANK, NIFTY REALTY, NIFTY CONSR DURBL, NIFTY OIL AND GAS",
+    "[1/21] NIFTY 50 — +3 row(s) (latest: 2026-12-18)",
+    "[2/21] NIFTY NEXT 50 — skipped (no token)",
+    "[3/21] NIFTY 100 — +3 row(s) (latest: 2026-12-18)",
+    "[4/21] NIFTY MIDCAP 150 — skipped (no token)",
+    "[5/21] NIFTY SMLCAP 250 — skipped (no token)",
+    "[6/21] INDIA VIX — skipped (no token)",
+    "[7/21] NIFTY 500 — skipped (no token)",
+    "[8/21] NIFTY AUTO — skipped (no token)",
+    "[9/21] NIFTY BANK — +3 row(s) (latest: 2026-12-18)",
+    "[10/21] NIFTY FIN SERVICE — skipped (no token)",
+    "[11/21] NIFTY FMCG — skipped (no token)",
+    "[12/21] NIFTY HEALTHCARE — skipped (no token)",
+    "[13/21] NIFTY IT — skipped (no token)",
+    "[14/21] NIFTY MEDIA — skipped (no token)",
+    "[15/21] NIFTY METAL — skipped (no token)",
+    "[16/21] NIFTY PHARMA — skipped (no token)",
+    "[17/21] NIFTY PVT BANK — skipped (no token)",
+    "[18/21] NIFTY PSU BANK — skipped (no token)",
+    "[19/21] NIFTY REALTY — skipped (no token)",
+    "[20/21] NIFTY CONSR DURBL — skipped (no token)",
+    "[21/21] NIFTY OIL AND GAS — skipped (no token)"
+   ],
+   "result": {
+    "rows_added": 9,
+    "instruments_synced": 3
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 3,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY 100"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_index_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "3 indices · 9 rows",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "index job, no new candles": {
+  "post": {
+   "kind": "kite_index_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_index_history",
+   "status": "done",
+   "params": {},
+   "summary": "No new candles — data is already current",
+   "last_log": "[21/21] NIFTY OIL AND GAS — skipped (no token)",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Index tokens resolved: 3 new",
+    "Index tokens unresolved: NIFTY NEXT 50, NIFTY MIDCAP 150, NIFTY SMLCAP 250, INDIA VIX, NIFTY 500, NIFTY AUTO, NIFTY FIN SERVICE, NIFTY FMCG, NIFTY HEALTHCARE, NIFTY IT, NIFTY MEDIA, NIFTY METAL, NIFTY PHARMA, NIFTY PVT BANK, NIFTY PSU BANK, NIFTY REALTY, NIFTY CONSR DURBL, NIFTY OIL AND GAS",
+    "[1/21] NIFTY 50 — +0 row(s) (latest: 2026-07-07)",
+    "[2/21] NIFTY NEXT 50 — skipped (no token)",
+    "[3/21] NIFTY 100 — +0 row(s)",
+    "[4/21] NIFTY MIDCAP 150 — skipped (no token)",
+    "[5/21] NIFTY SMLCAP 250 — skipped (no token)",
+    "[6/21] INDIA VIX — skipped (no token)",
+    "[7/21] NIFTY 500 — skipped (no token)",
+    "[8/21] NIFTY AUTO — skipped (no token)",
+    "[9/21] NIFTY BANK — +0 row(s) (latest: 2026-07-07)",
+    "[10/21] NIFTY FIN SERVICE — skipped (no token)",
+    "[11/21] NIFTY FMCG — skipped (no token)",
+    "[12/21] NIFTY HEALTHCARE — skipped (no token)",
+    "[13/21] NIFTY IT — skipped (no token)",
+    "[14/21] NIFTY MEDIA — skipped (no token)",
+    "[15/21] NIFTY METAL — skipped (no token)",
+    "[16/21] NIFTY PHARMA — skipped (no token)",
+    "[17/21] NIFTY PVT BANK — skipped (no token)",
+    "[18/21] NIFTY PSU BANK — skipped (no token)",
+    "[19/21] NIFTY REALTY — skipped (no token)",
+    "[20/21] NIFTY CONSR DURBL — skipped (no token)",
+    "[21/21] NIFTY OIL AND GAS — skipped (no token)"
+   ],
+   "result": {
+    "rows_added": 0,
+    "instruments_synced": 3
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_index_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "No new candles — data is already current",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "index job, dump down": {
+  "post": {
+   "kind": "kite_index_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_index_history",
+   "status": "failed",
+   "params": {},
+   "summary": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "last_log": null,
+   "error": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+   "read_at": null,
+   "logs": [],
+   "result": null
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_index_history",
+     "error": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "params": {},
+     "status": "failed",
+     "read_at": null,
+     "summary": "Server error '500 Internal Server Error' for url '{KITE}/instruments'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "index job, login detected": {
+  "post": {
+   "kind": "kite_index_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_index_history",
+   "status": "done",
+   "params": {},
+   "summary": "3 indices · 9 rows",
+   "last_log": "[21/21] NIFTY OIL AND GAS — skipped (no token)",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Kite token expired — waiting up to 10 min for login…",
+    "Kite login detected — starting sync.",
+    "Index tokens resolved: 3 new",
+    "Index tokens unresolved: NIFTY NEXT 50, NIFTY MIDCAP 150, NIFTY SMLCAP 250, INDIA VIX, NIFTY 500, NIFTY AUTO, NIFTY FIN SERVICE, NIFTY FMCG, NIFTY HEALTHCARE, NIFTY IT, NIFTY MEDIA, NIFTY METAL, NIFTY PHARMA, NIFTY PVT BANK, NIFTY PSU BANK, NIFTY REALTY, NIFTY CONSR DURBL, NIFTY OIL AND GAS",
+    "[1/21] NIFTY 50 — +3 row(s) (latest: 2026-12-18)",
+    "[2/21] NIFTY NEXT 50 — skipped (no token)",
+    "[3/21] NIFTY 100 — +3 row(s) (latest: 2026-12-18)",
+    "[4/21] NIFTY MIDCAP 150 — skipped (no token)",
+    "[5/21] NIFTY SMLCAP 250 — skipped (no token)",
+    "[6/21] INDIA VIX — skipped (no token)",
+    "[7/21] NIFTY 500 — skipped (no token)",
+    "[8/21] NIFTY AUTO — skipped (no token)",
+    "[9/21] NIFTY BANK — +3 row(s) (latest: 2026-12-18)",
+    "[10/21] NIFTY FIN SERVICE — skipped (no token)",
+    "[11/21] NIFTY FMCG — skipped (no token)",
+    "[12/21] NIFTY HEALTHCARE — skipped (no token)",
+    "[13/21] NIFTY IT — skipped (no token)",
+    "[14/21] NIFTY MEDIA — skipped (no token)",
+    "[15/21] NIFTY METAL — skipped (no token)",
+    "[16/21] NIFTY PHARMA — skipped (no token)",
+    "[17/21] NIFTY PVT BANK — skipped (no token)",
+    "[18/21] NIFTY PSU BANK — skipped (no token)",
+    "[19/21] NIFTY REALTY — skipped (no token)",
+    "[20/21] NIFTY CONSR DURBL — skipped (no token)",
+    "[21/21] NIFTY OIL AND GAS — skipped (no token)"
+   ],
+   "result": {
+    "rows_added": 9,
+    "instruments_synced": 3
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 3,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY 100"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 506,
+     "exchange": "NSE",
+     "last_date": "2026-12-18",
+     "first_date": "2017-12-15",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_index_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "3 indices · 9 rows",
+     "finished": true
+    }
+   ]
+  }
+ },
+ "index job, cancelled while running": {
+  "post": {
+   "kind": "kite_index_history",
+   "params": {},
+   "read_at": null
+  },
+  "reposts": [],
+  "job": {
+   "kind": "kite_index_history",
+   "status": "done",
+   "params": {},
+   "summary": "No new candles — data is already current",
+   "last_log": "⏹ Index sync halted by user.",
+   "error": null,
+   "read_at": null,
+   "logs": [
+    "Index tokens resolved: 3 new",
+    "Index tokens unresolved: NIFTY NEXT 50, NIFTY MIDCAP 150, NIFTY SMLCAP 250, INDIA VIX, NIFTY 500, NIFTY AUTO, NIFTY FIN SERVICE, NIFTY FMCG, NIFTY HEALTHCARE, NIFTY IT, NIFTY MEDIA, NIFTY METAL, NIFTY PHARMA, NIFTY PVT BANK, NIFTY PSU BANK, NIFTY REALTY, NIFTY CONSR DURBL, NIFTY OIL AND GAS",
+    "⏹ Index sync halted by user."
+   ],
+   "result": {
+    "rows_added": 0,
+    "instruments_synced": 0
+   }
+  },
+  "tables": {
+   "instruments": [
+    {
+     "isin": "INE002A01018",
+     "name": "Reliance Industries Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "RELIANCE",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE040A01034",
+     "name": "HDFC Bank Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "HDFCBANK",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE009A01021",
+     "name": "Infosys Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "INFY",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE262H01021",
+     "name": "Persistent Systems Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "PERSISTENT",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE918I01026",
+     "name": "Central Depository Services Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "CDSL",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INE670A01012",
+     "name": "Tata Elxsi Ltd",
+     "exchange": "NSE",
+     "tradingsymbol": "TATAELXSI",
+     "instrument_type": "STOCK",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF789F01YN0",
+     "name": "UTI Nifty 50 Index Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF789F01YN0",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF174KA1CK2",
+     "name": "Kotak Emerging Equity Fund - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF174KA1CK2",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF247L01AP3",
+     "name": "Motilal Oswal Nasdaq 100 FOF - Direct Growth",
+     "exchange": "BSE",
+     "tradingsymbol": "INF247L01AP3",
+     "instrument_type": "MF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF204KB17I5",
+     "name": "Nippon India ETF Gold BeES",
+     "exchange": "NSE",
+     "tradingsymbol": "GOLDBEES",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": "INF109KC1Y56",
+     "name": "Nippon India Silver ETF",
+     "exchange": "NSE",
+     "tradingsymbol": "SILVERIETF",
+     "instrument_type": "ETF",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Sovereign Gold Bond Aug 2029",
+     "exchange": "NSE",
+     "tradingsymbol": "SGBAUG29",
+     "instrument_type": "BOND",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Next 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY NEXT 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Midcap 150",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MIDCAP 150",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Smallcap 250",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY SMLCAP 250",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "India VIX",
+     "exchange": "NSE",
+     "tradingsymbol": "INDIA VIX",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 500",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 500",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty IT",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY IT",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Pharma",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PHARMA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Auto",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY AUTO",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty FMCG",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FMCG",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Financial Services",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY FIN SERVICE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Healthcare",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY HEALTHCARE",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Media",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY MEDIA",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Metal",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY METAL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Private Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PVT BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty PSU Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY PSU BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Realty",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY REALTY",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Consumer Durables",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY CONSR DURBL",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty Oil & Gas",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY OIL AND GAS",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": null
+    },
+    {
+     "isin": null,
+     "name": "Nifty 50",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 50",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 256265
+    },
+    {
+     "isin": null,
+     "name": "Nifty Bank",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY BANK",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 260105
+    },
+    {
+     "isin": null,
+     "name": "Nifty 100",
+     "exchange": "NSE",
+     "tradingsymbol": "NIFTY 100",
+     "instrument_type": "INDEX",
+     "kite_instrument_token": 257801
+    }
+   ],
+   "price_history_counts": [
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "CDSL"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "HDFCBANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INDIA VIX"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "INFY"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY 500"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY AUTO"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY BANK"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY FMCG"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY IT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY MIDCAP 150"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY NEXT 50"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY PHARMA"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "NIFTY SMLCAP 250"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "PERSISTENT"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "RELIANCE"
+    },
+    {
+     "n": 504,
+     "exchange": "NSE",
+     "last_date": "2026-07-07",
+     "first_date": "2024-07-08",
+     "tradingsymbol": "TATAELXSI"
+    }
+   ],
+   "background_job": [
+    {
+     "kind": "kite_index_history",
+     "error": null,
+     "params": {},
+     "status": "done",
+     "read_at": null,
+     "summary": "No new candles — data is already current",
+     "finished": true
+    }
+   ]
+  }
+ }
+}
