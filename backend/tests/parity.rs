@@ -1093,6 +1093,7 @@ fn write_cases() -> Vec<WriteCase> {
     .chain(stage6_write_cases())
     .chain(stage8_write_cases())
     .chain(stage9_write_cases())
+    .chain(stage11_write_cases())
     .collect()
 }
 
@@ -1911,6 +1912,201 @@ const SCENARIOS: &[Scenario] = &[
     allocation_scenario("no emergency FD", NO_EMERGENCY_FD),
     allocation_scenario("bonds and ETFs", BONDS_AND_ETFS),
 ];
+
+/// Stage 11: target saves. A control row in another mode is inserted, then every target row is
+/// rewritten in a later transaction, so `rewritten` tells which rows the call itself wrote (Python
+/// skips the UPDATE of a target whose value does not change).
+const TARGETS_TRACKED: &[&str] = &[
+    "INSERT INTO allocation_targets (category, alloc_mode, target_pct) \
+     VALUES ('Control', 'control', 1)",
+    "UPDATE asset_class_targets SET target_pct = target_pct",
+    "UPDATE allocation_targets SET target_pct = target_pct",
+];
+const FOREIGN_TARGET_MISSING: &[&str] = &[
+    TARGETS_TRACKED[0],
+    TARGETS_TRACKED[1],
+    TARGETS_TRACKED[2],
+    "DELETE FROM allocation_targets WHERE category = 'Equity - Foreign'",
+];
+const ALLOCATION_TARGETS: Table = Table {
+    name: "(SELECT category, alloc_mode, target_pct, xmin::text::bigint > \
+           (SELECT xmin::text::bigint FROM allocation_targets WHERE alloc_mode = 'control') \
+           AS rewritten FROM allocation_targets)",
+    ignore_columns: &[],
+};
+const ASSET_CLASS_TARGETS: Table = Table {
+    name: "(SELECT asset_class, target_pct, xmin::text::bigint > \
+           (SELECT xmin::text::bigint FROM allocation_targets WHERE alloc_mode = 'control') \
+           AS rewritten FROM asset_class_targets)",
+    ignore_columns: &[],
+};
+
+/// `POST /mf-breakdown/allocation-targets` or `/asset-class-targets` (urlencoded, as sent).
+fn targets_case(
+    name: &'static str,
+    path: &'static str,
+    fields: &'static [(&'static str, &'static str)],
+    setup_sql: &'static [&'static str],
+) -> WriteCase {
+    WriteCase {
+        name,
+        method: Method::POST,
+        path,
+        body: CaseBody::Form(fields),
+        setup_sql,
+        ignore_response_keys: &[],
+        tables: &[ALLOCATION_TARGETS, ASSET_CLASS_TARGETS],
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+fn stage11_write_cases() -> Vec<WriteCase> {
+    let alloc = "/api/v1/mf-breakdown/allocation-targets";
+    let asset = "/api/v1/mf-breakdown/asset-class-targets";
+    vec![
+        targets_case(
+            "allocation targets, some unchanged",
+            alloc,
+            &[
+                ("mode", "anchored"),
+                ("target_Large Cap", "50"),
+                ("target_Mid Cap", "18.2"),
+                ("target_Small Cap", "20.25"),
+                ("target_Equity - Foreign", "0"),
+            ],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, all changed",
+            alloc,
+            &[
+                ("mode", "anchored"),
+                ("target_Large Cap", "45"),
+                ("target_Mid Cap", "30"),
+                ("target_Small Cap", "25"),
+                ("target_Equity - Foreign", "20"),
+            ],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, first free float save",
+            alloc,
+            &[
+                ("mode", "free_float"),
+                ("target_Large Cap", "26"),
+                ("target_Mid Cap", "18.2"),
+                ("target_Small Cap", "7.8"),
+                ("target_Equity - Foreign", "13"),
+                ("target_Debt", "25"),
+                ("target_Precious Metals", "10"),
+            ],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, odd form",
+            alloc,
+            &[
+                ("mode", "x"),
+                ("target_A", "1.005"),
+                ("target_B", "0.125"),
+                ("target_C", "2.675"),
+                ("target_D", "1e2"),
+                ("target_E", " 1_0 "),
+                ("target_F", ""),
+                ("target_G", "abc"),
+                ("target_A", "1.015"),
+                ("other", "5"),
+            ],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, mode only",
+            alloc,
+            &[("mode", "anchored")],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, empty form",
+            alloc,
+            &[],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, empty mode",
+            alloc,
+            &[("mode", ""), ("target_Large Cap", "10")],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, overflow",
+            alloc,
+            &[("mode", "anchored"), ("target_Large Cap", "10000")],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "allocation targets, infinity",
+            alloc,
+            &[("mode", "anchored"), ("target_Large Cap", "inf")],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "asset class targets, unchanged",
+            asset,
+            &[
+                ("target_Equity", "65"),
+                ("target_Debt", "30"),
+                ("target_Precious_Metals", "5"),
+                ("target_Equity_-_Foreign", "20"),
+            ],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "asset class targets, changed",
+            asset,
+            &[
+                ("target_Equity", "60"),
+                ("target_Debt", "30.5"),
+                ("target_Precious_Metals", "9.5"),
+                ("target_Equity_-_Foreign", "25"),
+            ],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "asset class targets, no foreign",
+            asset,
+            &[("target_Equity", "70"), ("target_Debt", "30")],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "asset class targets, foreign only",
+            asset,
+            &[("target_Equity_-_Foreign", "12.5")],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "asset class targets, foreign target inserted",
+            asset,
+            &[("target_Equity_-_Foreign", "12.5")],
+            FOREIGN_TARGET_MISSING,
+        ),
+        targets_case(
+            "asset class targets, empty form",
+            asset,
+            &[],
+            TARGETS_TRACKED,
+        ),
+        targets_case(
+            "asset class targets, odd form",
+            asset,
+            &[
+                ("target_Gold_ETF", "3"),
+                ("target_Gold ETF", "4"),
+                ("target_Equity", "x"),
+            ],
+            TARGETS_TRACKED,
+        ),
+    ]
+}
 
 /// Stage 6: `GET /kite/auth/callback` answers with a redirect; status and `Location` must match.
 /// None of these reaches Kite (see `write_parity_kite` for the token exchange).

@@ -11,7 +11,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::error::{AppError, AppResult};
-use crate::num::{py_round, py_round_sum, to_f64};
+use crate::models::allocation_target::{AllocationTarget, AssetClassTarget};
+use crate::num::{decimal_eq_float, exact_decimal, py_round, py_round_sum, to_f64};
 use crate::services::holdings_engine::HeldInstrument;
 use crate::services::manual_assets::get_manual_assets_summary;
 use crate::services::mf_ingest::{
@@ -264,4 +265,201 @@ pub async fn get_breakdown_chart_data(pool: &PgPool) -> AppResult<Value> {
     }
     let total = py_round_sum(values.iter().copied(), 2);
     Ok(json!({"labels": labels, "values": values, "total": total}))
+}
+
+/// `DEFAULT_TARGETS`, by allocation mode.
+const DEFAULT_ANCHORED: [(&str, f64); 4] = [
+    ("Large Cap", 50.0),
+    ("Mid Cap", 30.0),
+    ("Small Cap", 20.0),
+    ("Equity - Foreign", 0.0),
+];
+const DEFAULT_FREE_FLOAT: [(&str, f64); 6] = [
+    ("Large Cap", 26.0),
+    ("Mid Cap", 18.2),
+    ("Small Cap", 7.8),
+    ("Equity - Foreign", 13.0),
+    ("Debt", 25.0),
+    ("Precious Metals", 10.0),
+];
+
+fn targets_from(pairs: &[(&str, f64)]) -> IndexMap<String, f64> {
+    pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+}
+
+/// `get_allocation_targets`: the saved targets of `mode` in table order, else the defaults of
+/// `mode` (or of `anchored` for an unknown mode).
+pub async fn get_allocation_targets(pool: &PgPool, mode: &str) -> AppResult<IndexMap<String, f64>> {
+    let rows: Vec<AllocationTarget> = sqlx::query_as(
+        "SELECT id, category, alloc_mode, target_pct FROM allocation_targets \
+         WHERE alloc_mode = $1",
+    )
+    .bind(mode)
+    .fetch_all(pool)
+    .await?;
+    if rows.is_empty() {
+        return Ok(match mode {
+            "free_float" => targets_from(&DEFAULT_FREE_FLOAT),
+            _ => targets_from(&DEFAULT_ANCHORED),
+        });
+    }
+    Ok(rows
+        .into_iter()
+        .map(|r| (r.category, to_f64(r.target_pct)))
+        .collect())
+}
+
+/// `save_allocation_targets`: per category in form order, update the stored target only when its
+/// value changes (SQLAlchemy skips an unchanged attribute, so the row keeps its place in the table)
+/// or insert it; then delete the mode's other categories (all of them for an empty form).
+pub async fn save_allocation_targets(
+    pool: &PgPool,
+    targets: &IndexMap<String, f64>,
+    mode: &str,
+) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    for (category, pct) in targets {
+        let existing: Option<AllocationTarget> = sqlx::query_as(
+            "SELECT id, category, alloc_mode, target_pct FROM allocation_targets \
+             WHERE category = $1 AND alloc_mode = $2",
+        )
+        .bind(category)
+        .bind(mode)
+        .fetch_optional(&mut *tx)
+        .await?;
+        match existing {
+            Some(row) if decimal_eq_float(row.target_pct, *pct) => {}
+            Some(row) => {
+                sqlx::query("UPDATE allocation_targets SET target_pct = $1::numeric WHERE id = $2")
+                    .bind(exact_decimal(*pct))
+                    .bind(row.id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            None => {
+                sqlx::query(
+                    "INSERT INTO allocation_targets (category, alloc_mode, target_pct) \
+                     VALUES ($1, $2, $3::numeric)",
+                )
+                .bind(category)
+                .bind(mode)
+                .bind(exact_decimal(*pct))
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
+    }
+    let keys: Vec<&str> = targets.keys().map(String::as_str).collect();
+    sqlx::query("DELETE FROM allocation_targets WHERE alloc_mode = $1 AND category <> ALL($2)")
+        .bind(mode)
+        .bind(keys)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// `DEFAULT_ASSET_CLASS_TARGETS`.
+const DEFAULT_ASSET_CLASS_TARGETS: [(&str, f64); 3] =
+    [("Equity", 65.0), ("Debt", 30.0), ("Precious Metals", 5.0)];
+
+/// `get_asset_class_targets`: the saved targets in table order, else the defaults.
+pub async fn get_asset_class_targets(pool: &PgPool) -> AppResult<IndexMap<String, f64>> {
+    let rows: Vec<AssetClassTarget> =
+        sqlx::query_as("SELECT id, asset_class, target_pct FROM asset_class_targets")
+            .fetch_all(pool)
+            .await?;
+    if rows.is_empty() {
+        return Ok(targets_from(&DEFAULT_ASSET_CLASS_TARGETS));
+    }
+    Ok(rows
+        .into_iter()
+        .map(|r| (r.asset_class, to_f64(r.target_pct)))
+        .collect())
+}
+
+/// `_foreign_target_upsert`: the anchored-mode `Equity - Foreign` target, saved with the asset-class
+/// targets. Binds: category, mode, target (`exact_decimal`).
+const FOREIGN_TARGET_UPSERT: &str = "INSERT INTO allocation_targets \
+     (category, alloc_mode, target_pct) VALUES ($1, $2, $3::numeric) \
+     ON CONFLICT (category, alloc_mode) DO UPDATE SET target_pct = $3::numeric";
+
+/// The bind values of `FOREIGN_TARGET_UPSERT`.
+fn foreign_target_row(pct: f64) -> (&'static str, &'static str, String) {
+    (EQUITY_FOREIGN, "anchored", exact_decimal(pct))
+}
+
+/// `save_asset_class_targets`: like `save_allocation_targets` for `asset_class_targets`, then the
+/// foreign-equity target (when the form had one) is upserted into `allocation_targets`.
+pub async fn save_asset_class_targets(
+    pool: &PgPool,
+    targets: &IndexMap<String, f64>,
+    foreign_pct: Option<f64>,
+) -> AppResult<()> {
+    let mut tx = pool.begin().await?;
+    for (asset_class, pct) in targets {
+        let existing: Option<AssetClassTarget> = sqlx::query_as(
+            "SELECT id, asset_class, target_pct FROM asset_class_targets WHERE asset_class = $1",
+        )
+        .bind(asset_class)
+        .fetch_optional(&mut *tx)
+        .await?;
+        match existing {
+            Some(row) if decimal_eq_float(row.target_pct, *pct) => {}
+            Some(row) => {
+                sqlx::query(
+                    "UPDATE asset_class_targets SET target_pct = $1::numeric WHERE id = $2",
+                )
+                .bind(exact_decimal(*pct))
+                .bind(row.id)
+                .execute(&mut *tx)
+                .await?;
+            }
+            None => {
+                sqlx::query(
+                    "INSERT INTO asset_class_targets (asset_class, target_pct) \
+                     VALUES ($1, $2::numeric)",
+                )
+                .bind(asset_class)
+                .bind(exact_decimal(*pct))
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
+    }
+    let keys: Vec<&str> = targets.keys().map(String::as_str).collect();
+    sqlx::query("DELETE FROM asset_class_targets WHERE asset_class <> ALL($1)")
+        .bind(keys)
+        .execute(&mut *tx)
+        .await?;
+    if let Some(pct) = foreign_pct {
+        let (category, mode, value) = foreign_target_row(pct);
+        sqlx::query(FOREIGN_TARGET_UPSERT)
+            .bind(category)
+            .bind(mode)
+            .bind(value)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Ported from tests/test_allocation_targets.py.
+    #[test]
+    fn conflict_target_matches_category_mode_unique_constraint() {
+        assert!(FOREIGN_TARGET_UPSERT.contains("ON CONFLICT (category, alloc_mode) DO UPDATE"));
+    }
+
+    #[test]
+    fn writes_anchored_foreign_row() {
+        let (category, mode, value) = foreign_target_row(12.5);
+        assert_eq!(category, "Equity - Foreign");
+        assert_eq!(mode, "anchored");
+        assert_eq!(value.parse::<f64>().unwrap(), 12.5);
+    }
 }
