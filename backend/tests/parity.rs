@@ -1088,6 +1088,7 @@ fn write_cases() -> Vec<WriteCase> {
     ]
     .into_iter()
     .chain(stage6_write_cases())
+    .chain(stage8_write_cases())
     .collect()
 }
 
@@ -1607,6 +1608,81 @@ fn stage6_write_cases() -> Vec<WriteCase> {
             &[KITE_EXPIRED],
             &[USDINR_RATE],
         ),
+    ]
+}
+
+const BACKGROUND_JOB: Table = Table {
+    name: "background_job",
+    ignore_columns: &[],
+};
+/// `read_at` is stamped with the time of the call, so only whether it is set is compared.
+const BACKGROUND_JOB_READ: Table = Table {
+    name: "(SELECT id, status, read_at IS NOT NULL AS is_read FROM background_job)",
+    ignore_columns: &[],
+};
+
+/// Stage 8: one job row per status and kind, at fixed ids, none of them running in either
+/// process. 900005 was read an hour ago (kept); 900006 was read in 2020 (purged by `GET /jobs`).
+const JOB_ROWS: &[&str] = &[
+    "INSERT INTO background_job (id, kind, status, params, logs, summary, result, error, started_at, finished_at, read_at) VALUES \
+     (900001, 'kite_price_history', 'done', '{}', '[\"Resolving instrument tokens…\", \"Syncing 2 instrument(s)…\", \"[1/2] RELIANCE — +4 row(s) (latest: 2026-07-06)\", \"Recomputing XIRR…\"]', \
+      '2 instruments · 4 rows · latest 2026-07-06 · 1 failed', \
+      '{\"result\": {\"instruments_synced\": 2, \"rows_added\": 4, \"latest_price_date\": \"2026-07-06\", \"failed\": [\"HDFCBANK: kite: x\"], \"no_data\": [], \"price_mismatches\": []}, \"index\": null, \"ltp\": {\"updated\": 3, \"timestamp\": \"2026-12-20T10:05:00.5\", \"errors\": []}}', \
+      NULL, '2026-12-20 10:00:00.123456', '2026-12-20 10:05:00', NULL), \
+     (900002, 'kite_index_history', 'failed', '{}', '[]', 'Kite not configured. Add API key and secret first.', NULL, 'Kite not configured. Add API key and secret first.', '2026-12-20 11:00:00', '2026-12-20 11:00:00.000001', NULL), \
+     (900003, 'kite_price_history', 'running', '{}', '[\"Resolving instrument tokens…\"]', NULL, NULL, NULL, '2026-12-20 12:00:00', NULL, NULL), \
+     (900004, 'mf_nav_history', 'running', '{\"source\": \"mfapi\"}', '[\"Syncing NAV history from mfapi.in…\"]', NULL, NULL, NULL, '2026-12-20 12:30:00', NULL, NULL), \
+     (900007, 'kite_index_history', 'waiting_login', '{}', '[\"Kite token expired — waiting up to 10 min for login…\"]', NULL, NULL, NULL, '2026-12-20 13:00:00', NULL, NULL), \
+     (900006, 'mf_nav_history', 'done', '{\"source\": \"amfi\"}', '[\"Fetching latest NAVs from the AMFI daily feed…\"]', 'AMFI: 9 updated · latest 2026-11-10', '{\"source\": \"amfi\", \"updated\": 9, \"missing\": [], \"latest_nav_date\": \"2026-11-10\"}', NULL, '2019-12-31 10:00:00', '2019-12-31 10:01:00', '2020-01-01 10:00:00')",
+    "INSERT INTO background_job (id, kind, status, params, logs, summary, result, error, started_at, finished_at, read_at) VALUES \
+     (900005, 'mf_disclosures', 'done', '{}', '[\"Loading AMFI classification…\", \"Done ✓\"]', 'All schemes up to date', '{\"amfi\": {}, \"ingest\": {\"already_current\": true, \"unmatched_equities\": []}, \"books\": {}, \"nse\": {\"note\": \"é ₹ \\\\u00e9\"}}', NULL, \
+      '2026-12-19 09:00:00', '2026-12-19 09:10:00', date_trunc('hour', now() AT TIME ZONE 'Asia/Kolkata') - interval '1 hour')",
+];
+
+fn job_case(name: &'static str, method: Method, path: &'static str) -> WriteCase {
+    WriteCase {
+        name,
+        method,
+        path,
+        body: CaseBody::None,
+        setup_sql: JOB_ROWS,
+        ignore_response_keys: &[],
+        tables: &[BACKGROUND_JOB],
+        rel_tol: DEFAULT_TOL,
+    }
+}
+
+/// Stage 8: the jobs routes on rows that no process is running.
+fn stage8_write_cases() -> Vec<WriteCase> {
+    use Method as M;
+    vec![
+        job_case("jobs list purges old read jobs", M::GET, "/api/v1/jobs"),
+        WriteCase {
+            setup_sql: &[],
+            ..job_case("jobs list, empty", M::GET, "/api/v1/jobs")
+        },
+        job_case("job detail, done", M::GET, "/api/v1/jobs/900001"),
+        job_case("job detail, failed", M::GET, "/api/v1/jobs/900002"),
+        job_case("job detail, running", M::GET, "/api/v1/jobs/900003"),
+        job_case("job detail, read", M::GET, "/api/v1/jobs/900005"),
+        job_case("job detail, missing", M::GET, "/api/v1/jobs/999999"),
+        job_case("job detail, bad id", M::GET, "/api/v1/jobs/abc"),
+        WriteCase {
+            ignore_response_keys: &["read_at"],
+            tables: &[BACKGROUND_JOB_READ],
+            ..job_case("job read", M::POST, "/api/v1/jobs/900001/read")
+        },
+        job_case("job read, running", M::POST, "/api/v1/jobs/900003/read"),
+        job_case(
+            "job read, already read",
+            M::POST,
+            "/api/v1/jobs/900005/read",
+        ),
+        job_case("job read, missing", M::POST, "/api/v1/jobs/999999/read"),
+        job_case("job delete", M::DELETE, "/api/v1/jobs/900002"),
+        job_case("job delete, waiting", M::DELETE, "/api/v1/jobs/900007"),
+        job_case("job delete, missing", M::DELETE, "/api/v1/jobs/999999"),
+        job_case("jobs clear", M::DELETE, "/api/v1/jobs"),
     ]
 }
 

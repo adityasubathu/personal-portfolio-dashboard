@@ -1,3 +1,4 @@
+pub mod background_job;
 pub mod holding;
 pub mod import_log;
 pub mod instrument;

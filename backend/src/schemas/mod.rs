@@ -1,5 +1,6 @@
 pub mod capital_gains;
 pub mod charts;
+pub mod jobs;
 pub mod kite;
 pub mod manual_assets;
 pub mod market_sentiment;
