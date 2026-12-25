@@ -1,6 +1,4 @@
 venv
-__pycache__
-*.pyc
 data/
 !data/demo/
 !data/demo/**
@@ -17,3 +15,4 @@ rebuild.sh
 .agents
 CLAUDE_BLUF_STYLE.md
 docs
+backend/target

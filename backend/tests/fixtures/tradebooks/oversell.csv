@@ -1,0 +1,3 @@
+symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time
+OVERCO,INE000O01015,2026-01-05,NSE,EQ,EQ,buy,false,10.000000,100.000000,1,1300000000000301,2026-01-05T09:15:00
+OVERCO,INE000O01015,2026-01-06,NSE,EQ,EQ,sell,false,25.000000,110.000000,2,1300000000000302,2026-01-06T09:15:00

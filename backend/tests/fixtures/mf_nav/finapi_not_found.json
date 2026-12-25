@@ -1,0 +1,1 @@
+{"status":"error","statusCode":404,"message":"Mutual Fund record not found","error":{"code":"MF_NOT_FOUND","details":"No mutual fund found with ISIN: INF000000000"}}

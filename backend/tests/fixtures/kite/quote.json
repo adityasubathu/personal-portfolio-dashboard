@@ -1,0 +1,12 @@
+{
+  "status": "success",
+  "data": {
+    "738561": {"instrument_token": 738561, "timestamp": "2020-06-12 15:59:59", "last_trade_time": "2020-06-12 15:29:59", "last_price": 3801.4, "last_quantity": 5, "volume": 1234567, "average_price": 3790.11, "ohlc": {"open": 3780.0, "high": 3810.0, "low": 3775.5, "close": 3772.1}, "net_change": 0, "oi": 0},
+    "NSE:HDFCBANK": {"instrument_token": 341249, "timestamp": "2020-06-12 15:59:00", "last_trade_time": null, "last_price": 1833.05},
+    "NSE:INFY": {"instrument_token": 408065, "last_price": 1702.0},
+    "NSE:TATAELXSI": {"instrument_token": 873217, "timestamp": "2020-06-12 15:59:59", "last_trade_time": "2020-06-12 15:29:58", "last_price": "7412.6"},
+    "NSE:CDSL": {"instrument_token": 5420545, "timestamp": "2020-06-12 15:59:59", "last_trade_time": "2020-06-12 15:29:57"},
+    "NSE:UNKNOWN": {"instrument_token": 1, "last_trade_time": "2020-06-12 15:29:56", "last_price": 10.0},
+    "NSE:SGBAUG29": {"instrument_token": 100004354, "timestamp": "2020-06-12 15:59:59", "last_trade_time": "2020-06-12T15:29:59.250000", "last_price": 7466.5}
+  }
+}

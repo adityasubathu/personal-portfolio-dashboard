@@ -1,0 +1,2 @@
+date,type,symbol,isin,exchange,segment,quantity,price,brokerage,notes
+2026-01-15,BUY,R,,NSE,EQ,1,2,0,a2026-01-16,SELL,R,,NSE,EQ,1,3,0,b

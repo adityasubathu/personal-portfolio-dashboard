@@ -1,5 +1,135 @@
 # Changelog
 
+## 2026-12-22-01-52-49 — Backend query speed-ups
+- Fuzzy company-name matching skips candidates that cannot beat the best match, so `/mf-breakdown/changes` answers in ~80 ms instead of ~1 s with identical output. (2026-12-22-01-52-49)
+- A migration drops six indexes that duplicated unique constraints on `price_history`, `nav_history`, `equity_sector_override` and `mf_disclosure_book`, so writes maintain fewer indexes. (2026-12-22-01-54-15)
+
+## 2026-12-22-01-03-11 — Rust backend stage 15: Decommission Python
+- The Rust backend no longer proxies unknown paths or forwards jobs to Python; unknown paths answer 404. (2026-12-22-01-03-11)
+- A migration drops Alembic's leftover `alembic_version` table, and a smoke test checks every GET route on demo data. (2026-12-22-01-05-17)
+- The Python backend, Alembic and the Rust-vs-Python parity stack are deleted; Docker Compose runs db, api, frontend and pgAdmin. (2026-12-22-01-05-46)
+- README describes the Rust-only backend. (2026-12-22-01-06-14)
+
+## 2026-12-22-00-02-15 — Rust backend stage 14: Schema ownership to sqlx
+- The Rust backend applies a sqlx baseline migration at startup, identical to the Alembic schema, in place of waiting for Python to create it. (2026-12-22-00-02-15)
+- The Python app no longer runs Alembic; the Rust api starts first and reports health, and the Python app waits for it. (2026-12-22-00-03-43)
+- README describes sqlx schema ownership. (2026-12-22-00-19-47)
+
+## 2026-12-21-23-24-04 — Rust backend stage 13: Demo seed and startup
+- The Rust backend has the demo seed: every demo table, written exactly as Python writes it. (2026-12-21-23-24-04)
+- Resetting demo data is served by the Rust backend; a parity test compares the whole database after a reset. (2026-12-21-23-25-01)
+- The Rust backend seeds demo data at startup; the Python app no longer does. (2026-12-21-23-26-08)
+- The demo fixtures are refreshed by a Rust binary (Yahoo Finance chart API and mfapi.in), with Python's random-walk fallback reproduced exactly. (2026-12-21-23-27-05)
+- README describes the demo seed port; every route is served by Rust. (2026-12-21-23-36-49)
+
+## 2026-12-21-19-44-17 — Rust backend stage 12: Composition and fund changes
+- The fund list, per-fund breakdown, sector list and unclassified-equity list on the Breakdown page are served by the Rust backend. (2026-12-21-19-44-17)
+- The category and sector rollups and the sector stock breakdown are served by the Rust backend; a parity runner compares them on edge-case data. (2026-12-21-19-45-31)
+- Manual category and sector classification is saved by the Rust backend, writing exactly the rows Python writes. (2026-12-21-19-52-00)
+- The Rust backend has the Fund Changes maths (positions, trade/drift split, rollup) with Python's tests. (2026-12-21-19-52-36)
+- Fund Changes is served by the Rust backend; every Breakdown route is Rust. (2026-12-21-19-53-58)
+- README describes the composition and Fund Changes port and the stage 12 parity checks. (2026-12-21-20-03-43)
+
+## 2026-12-21-18-27-23 — Rust backend stage 11: Allocation and policy tracker
+- The parity harness compares the Kite LTP update's quoted /quote symbols as a set: their order follows PostgreSQL's heap order in both backends. (2026-12-21-18-27-23)
+- The Rust backend has Python's int-or-float arithmetic, Decimal == float, thousands-grouped formatting and Starlette's form items. (2026-12-21-18-27-54)
+- The allocation donut on the Breakdown page is served by the Rust backend; a parity runner compares reads on edge-case data. (2026-12-21-18-28-50)
+- Saving allocation and asset-class targets is served by the Rust backend, writing exactly the rows Python writes. (2026-12-21-18-34-32)
+- The market-cap and asset-class comparisons are served by the Rust backend. (2026-12-21-18-35-21)
+- The rebalance plan is served by the Rust backend; every allocation route is Rust. (2026-12-21-18-36-06)
+- The Policy Tracker is served by the Rust backend. (2026-12-21-18-37-05)
+- Saving Policy Tracker state is served by the Rust backend. (2026-12-21-18-43-04)
+- README describes the allocation and Policy Tracker port and the stage 11 parity checks. (2026-12-21-18-52-03)
+
+## 2026-12-21-14-06-06 — Rust backend stage 10: MF disclosure ingest
+- The Rust backend has Python-compatible JSON helpers, difflib's SequenceMatcher ratio and a session that commits where Python does. (2026-12-21-14-06-06)
+- The Rust backend can classify held stocks with NSE's four-level industry taxonomy, like the Python service; OpenFin, NSE and the breakdown directory can be overridden for tests. (2026-12-21-14-06-28)
+- The Rust backend normalises company names, classifies fund holdings through the AMFI lookups and maps OpenFin disclosures exactly like Python, checked on AMFI's full company list. (2026-12-21-14-06-46)
+- The Rust backend can load AMFI's market-cap workbook (keeping company_master.csv aliases) and ingest newer OpenFin disclosures into the fund breakdowns. (2026-12-21-14-07-18)
+- The Disclosures job now runs in Rust; every background job is Rust and none is forwarded to Python. (2026-12-21-14-08-00)
+- A parity test replays 11 recorded Python runs of the Disclosures job, including its company_master.csv; the parity stack has its own breakdown directories. (2026-12-21-14-14-13)
+- README describes the MF disclosures port and the stage 10 parity checks. (2026-12-21-14-31-20)
+
+
+## 2026-12-21-10-49-28 — Rust backend stage 9: MF NAV sync
+- The Kite job replay no longer goes stale the day after its recording: it checks that XIRR was recomputed, not the day's value. (2026-12-21-10-49-28)
+- The Rust backend parses AMFI's daily NAV feed and can price MF holdings and store ETF NAVs from it; the AMFI, mfapi.in and finapi URLs can be overridden for tests. (2026-12-21-10-49-49)
+- The Rust backend fetches NAV history from mfapi.in and finapi with Python's rules for bad rows, bad payloads and HTTP errors. (2026-12-21-10-50-03)
+- The Rust backend can sync NAV history for every traded or tracked fund, resolving AMFI scheme codes and fetching concurrently like Python. (2026-12-21-10-50-20)
+- The NAV-tracked fund list and its remove button are served by the Rust backend. (2026-12-21-10-55-38)
+- The MF NAV job (all three sources) now runs in Rust; only the Disclosures job is still forwarded to Python. (2026-12-21-11-01-42)
+- README describes the MF NAV port, the remaining Python-owned job and the stage 9 parity checks. (2026-12-21-11-11-47)
+
+## 2026-12-21-09-18-31 — Rust backend stage 8: Background jobs and Kite job kinds
+- The parity harness compares the Kite price sync's per-instrument results as a set: their order follows PostgreSQL's heap order in Python too, which made a stage 7 replay fail now and then. (2026-12-21-09-18-31)
+- The Rust backend now serves the job list, job detail, mark-read and delete routes from the shared jobs table. (2026-12-21-09-23-23)
+- The Rust backend can run the Kite price and index history jobs as server-owned tasks, with Python's log, summary and cancel behaviour. (2026-12-21-09-23-44)
+- Starting and cancelling jobs is now Rust: Kite jobs run in Rust, MF jobs are forwarded to the Python app, and each backend's startup sweep only touches its own job kinds. (2026-12-21-09-28-40)
+- A parity test replays 11 Kite job scenarios (halts, login wait, failures) against results recorded from Python's job manager. (2026-12-21-09-31-24)
+- README describes the Rust job manager, the job-kind split and the stage 8 parity checks. (2026-12-21-09-38-23)
+
+## 2026-12-21-00-41-32 — Rust backend stage 7: Kite historical prices and SSE
+- The Rust backend has Kite's corporate-action price restoration, the price-mismatch report and the 2-per-second instrument pacing, with the Python tests ported. (2026-12-21-00-41-32)
+- The Rust backend ports the Kite price and index history syncs (token resolution, windowed candle fetch, upsert), ready for stage 8's jobs. (2026-12-21-00-41-57)
+- A parity test replays 9 Kite price/index sync scenarios against a mocked Kite and compares them with results recorded from the Python backend. (2026-12-21-00-43-11)
+- The Rust backend can stream a job's progress as server-sent events and refresh LTPs and XIRR after a price fetch. (2026-12-21-00-43-35)
+- The Rust backend now serves the Fetch OHLC stream; the whole /api/v1/portfolio router is Rust. (2026-12-21-00-44-50)
+- The parity harness compares the Fetch OHLC stream with Python on every path that does not reach Kite; README lists the stage. (2026-12-21-00-56-03)
+
+## 2026-12-20-23-44-30 — Rust backend stage 6: Kite core, USD/INR, manual assets
+- The Rust backend now serves the manual-assets summary (FD values, USD conversion at the stored USD/INR rate). (2026-12-20-23-44-30)
+- The Rust backend now serves the manual-asset write routes and the manual USD/INR rate, reading forms the way FastAPI does. (2026-12-20-23-45-52)
+- The Rust backend has a Kite Connect client (token exchange, holdings, positions, quotes, instruments dump, historical candles) with httpx-compatible error messages. (2026-12-20-23-46-24)
+- The Kite client is tested against a wiremock Kite serving synthetic Kite Connect payloads. (2026-12-20-23-46-54)
+- The Rust backend now serves the Kite config, status and login callback routes. (2026-12-20-23-47-52)
+- The Rust backend now serves Kite holdings sync with reconciliation against local holdings. (2026-12-20-23-48-26)
+- The Rust backend now serves the LTP update and the USD/INR refresh from Kite; all stage-6 routes are Rust. (2026-12-20-23-49-05)
+- A parity test replays 15 Kite scenarios against a mocked Kite and compares them with results recorded from the Python backend. (2026-12-20-23-49-31)
+- The parity harness covers every stage-6 route, including the login redirects; README lists the new routes and tests. (2026-12-20-23-53-57)
+
+## 2026-12-20-22-33-08 — Rust backend stage 5: holdings and trade import
+- The Rust backend has the FIFO holdings ledger and serves the quantity-discrepancy check. (2026-12-20-22-33-08)
+- The Rust backend now serves the dashboard holdings table (every sort, sections and compare mode). (2026-12-20-22-34-11)
+- The Rust backend now serves the summary cards and the traded-instruments list. (2026-12-20-22-34-37)
+- The Rust backend rebuilds holdings and serves split credits and import rollbacks. (2026-12-20-22-45-58)
+- The Rust backend has Python-compatible float parsing/repr, strptime, UTF-8 decoding errors and a CSV tokenizer (CPython csv and pandas dialects). (2026-12-20-22-46-15)
+- The Rust backend now serves manual OHLC CSV uploads. (2026-12-20-22-46-44)
+- The Rust backend parses Kite (legacy and current) and generic tradebooks exactly like the pandas-based Python importer, checked on 35 reference files. (2026-12-20-22-47-01)
+- The Rust backend now serves trade CSV imports (instrument matching, row errors, import log, holdings and XIRR refresh). (2026-12-20-22-48-21)
+- The parity harness covers every holdings and trade-import route, with file uploads and placeholders; README lists the new routes. (2026-12-20-22-52-21)
+
+## 2026-12-20-19-18-15 — Rust backend stage 4: XIRR, NAV history, capital gains
+- The Rust backend has a port of the XIRR service (solver, holding-cycle detection, cashflows, stored per-holding XIRR), checked against Python on 419 reference cashflow sets and on the parity database. (2026-12-20-19-18-15)
+- The Rust backend now serves the portfolio NAV history (value, invested, unit NAV and rebased Nifty benchmarks). (2026-12-20-19-18-48)
+- The Rust backend has the capital-gains tax classification (CII, fund orientation, FY helpers, tax buckets). (2026-12-20-19-19-11)
+- The Rust backend now also ports capital-gains FIFO matching, grandfathering, indexation, set-off and the §112A exemption. (2026-12-20-19-19-25)
+- The Rust backend now serves the Capital Gains page (available FYs and per-FY report). (2026-12-20-19-19-46)
+- The parity harness covers capital gains for every listed FY, NAV history and 18 setup-data cases; README lists the new routes. (2026-12-20-19-21-51)
+
+## 2026-12-20-18-33-24 — Rust backend stage 3: market sentiment
+- The Rust backend has pandas-exact ports of the EWM and rolling-window kernels and the moving-average and momentum indicators, tested against pandas reference fixtures. (2026-12-20-18-33-24)
+- The Rust backend now also ports the trend, volatility, drawdown, gap and return indicators. (2026-12-20-18-33-39)
+- The Rust backend now serves the Market Sentiment summary. (2026-12-20-18-34-08)
+- The Rust backend now serves the Market Sentiment price/indicator series and the market breadth panel. (2026-12-20-18-34-38)
+- The Rust backend now serves the sector trends table; the whole Market Sentiment page is Rust. (2026-12-20-18-34-57)
+- The parity harness covers every Market Sentiment variant, including trimmed-data branches; README lists the new routes. (2026-12-20-18-36-09)
+
+## 2026-12-20-18-01-30 — Rust backend stage 2: data layer and simple routes
+- Added Python-compatible number and time helpers and FastAPI-style 422 extractors to the Rust backend. (2026-12-20-18-01-30)
+- The Rust backend now serves the Settings routes (database info and the five delete actions) and has row models for instruments, trades, price history, NAV history and import logs. (2026-12-20-18-02-19)
+- The Rust backend now serves the four Charts routes (price and NAV instrument lists, price and NAV chart data with trade markers). (2026-12-20-18-02-50)
+- The Rust backend now serves the read-only Trades routes (grouped trade list with search and paging, import history, CSV template download). (2026-12-20-18-03-13)
+- The Rust-vs-Python parity harness now covers all 13 migrated routes, with id-expanded reads, raw (CSV) comparison and setup SQL for delete cases. (2026-12-20-18-03-41)
+- README lists the 13 routes now served by Rust, the new backend modules and the parity command with its thread rule. (2026-12-20-18-04-37)
+
+## 2026-12-20-17-32-35 — Rust backend foundation and strangler proxy
+- The demo seed now works on a fresh database (dates parsed for asyncpg, MF breakdown rows inserted plainly), so a `DEMO_MODE` app starts and `/demo/reset` succeeds. (2026-12-20-17-32-35)
+- Added the Rust `backend/` service: it serves `GET /api/v1/status` itself and forwards every other request to the Python app through a streaming proxy. (2026-12-20-17-34-00)
+- Added integration tests for the proxy (streaming, uploads, redirects, CORS, 502). (2026-12-20-17-34-29)
+- Docker Compose now runs the Rust `api` on port 8000 in front of the Python `app`, which moved to host port 8001 and gained a healthcheck. (2026-12-20-17-36-19)
+- Added an isolated demo-mode parity stack and a Rust-vs-Python comparison harness (reads and writes) for checking each migrated route. (2026-12-20-17-37-28)
+- README now documents the hybrid Rust/Python backend: service ports, migration status, host workflow, parity checks and the new `backend/` layout. (2026-12-20-17-38-03)
+
 ## 2026-12-20-16-06-57 — USD/INR rate from the monthly future
 - The USD/INR rate now comes from the nearest monthly NSE future (e.g. `USDINR26DECFUT`) instead of the nearest weekly one, which rarely trades and could report a stale price (97.31 against a real 92.52). (2026-12-20-16-06-57 · 4a1c651)
 

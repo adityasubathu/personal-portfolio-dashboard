@@ -1,0 +1,13 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
+	
+Open Ended Schemes(Equity Scheme - Large Cap Fund)
+UTI Mutual Fund
+120716;INF789F01XX0;INF789F01YN0;UTI Nifty 50 Index Fund - IDCW Reinvestment ;171.6185;19-dec-2026
+120717; INF174KA1CK2 ;-;Kotak Emerging Equity Fund;Direct Plan;Growth;N.A.;19-Dec-2026
+120718;INF174KA1CK2;-;Kotak Emerging Equity Fund;Direct Plan;Growth;152.19;2026-12-19
+120719;INF174KA1CK2;-;Kotak Emerging Equity Fund;Direct Plan;Growth;150.5;18-Dec-2026
+ 120720 ;INF174KA1CK2;-; Kotak Emerging Equity Fund - Direct Growth ;Direct Plan;Growth; 152.4 ;  19-Dec-2026  
+;INF204KB17I5;-;Nippon India ETF Gold BeES (no code);;;102.5;19-Dec-2026
+short;line;only
+140089;-;-;No ISIN;;;1;19-Dec-2026
+999999;INF247L01AP3;-;Motilal Oswal Nasdaq 100 FOF;x;y;z;1_000.5;19-Dec-2026

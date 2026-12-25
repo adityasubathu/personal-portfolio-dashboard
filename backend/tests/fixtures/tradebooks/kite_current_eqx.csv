@@ -1,0 +1,5 @@
+symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time,expiry_date
+NEWIPO,,2026-01-12,UNKNOWN,EQ,EQ,buy,false,30.000000,450.000000,IPO,IPO,2026-01-12T08:44:00
+INFY,,2026-01-13,UNKNOWN,EQ,EQ,buy,false,2.000000,1490.000000,IPO,IPO,2026-01-13T08:44:00
+734GOI2064,,2026-01-14,UNKNOWN,EQ,EQ,buy,false,10.000000,101.250000,IPO,IPO,2026-01-14T08:44:00
+SGBAUG29,,2026-01-15,UNKNOWN,EQ,GB,buy,false,1.000000,7200.000000,IPO,IPO,2026-01-15T08:44:00

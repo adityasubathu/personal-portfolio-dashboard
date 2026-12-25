@@ -1,0 +1,13 @@
+{
+  "status": "success",
+  "data": [
+    {"tradingsymbol": "RELIANCE", "exchange": "NSE", "instrument_token": 738561, "isin": "INE002A01018", "product": "CNC", "price": 0, "quantity": 15, "used_quantity": 0, "t1_quantity": 0, "realised_quantity": 15, "authorised_quantity": 0, "authorised_date": "2020-06-12 00:00:00", "opening_quantity": 15, "collateral_quantity": 0, "collateral_type": "", "discrepancy": false, "average_price": 2473.3333, "last_price": 3790.5, "close_price": 3772.1, "pnl": 19747.5, "day_change": 18.4, "day_change_percentage": 0.487792},
+    {"tradingsymbol": "HDFCBANK", "exchange": "NSE", "instrument_token": 341249, "isin": "INE040A01034", "product": "CNC", "price": 0, "quantity": 25, "t1_quantity": 0, "average_price": 1523.2, "last_price": "1830.75", "close_price": 1825.0, "pnl": null, "day_change": 5.75, "day_change_percentage": 0.315068},
+    {"tradingsymbol": "INFY", "exchange": "NSE", "instrument_token": 408065, "isin": "INE009A01021", "product": "CNC", "price": 0, "quantity": 20, "t1_quantity": 0, "average_price": 1422.5, "last_price": 1698.3, "close_price": 1690.0, "pnl": 5516.0, "day_change": 8.3, "day_change_percentage": 0.491124},
+    {"tradingsymbol": "PERSISTENT", "exchange": "NSE", "instrument_token": 4701441, "isin": "INE262H01021", "product": "CNC", "price": 0, "quantity": 10, "t1_quantity": 0, "average_price": 4350.0, "last_price": 5123.45, "close_price": 5100.0, "pnl": 7734.5, "day_change": 23.45, "day_change_percentage": 0.459804},
+    {"tradingsymbol": "CDSL", "exchange": "NSE", "instrument_token": 5420545, "isin": "INE918I01026", "product": "CNC", "price": 0, "quantity": 30, "t1_quantity": 0, "average_price": 1626.6667, "last_price": 2061.2, "close_price": 2050.0, "pnl": 13036.0, "day_change": 11.2, "day_change_percentage": 0.546341},
+    {"tradingsymbol": "TATAELXSI", "exchange": "NSE", "instrument_token": 873217, "isin": "INE670A01012", "product": "CNC", "price": 0, "quantity": 8, "t1_quantity": 0, "average_price": 6950.0, "last_price": 7388.0, "close_price": 7400.0, "pnl": 3504.0, "day_change": -12.0, "day_change_percentage": -0.162162},
+    {"tradingsymbol": "SGBAUG29-GB", "exchange": "NSE", "instrument_token": 100004354, "isin": "", "product": "CNC", "price": 0, "quantity": 4, "t1_quantity": 0, "average_price": 6280.0, "last_price": 7461.0, "close_price": 7450.0, "pnl": 4724.0, "day_change": 11.0, "day_change_percentage": 0.147651},
+    {"tradingsymbol": "TCS", "exchange": "NSE", "instrument_token": 2953217, "isin": "INE467B01029", "product": "CNC", "price": 0, "quantity": 0, "t1_quantity": 2, "average_price": 3410.123456789, "last_price": 3455.0, "close_price": 3440.0, "pnl": 0, "day_change": 15.0, "day_change_percentage": 0.436046}
+  ]
+}
