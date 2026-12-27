@@ -466,6 +466,14 @@ export function LwChart({
     const dateEl = dateElRef.current
     if (!chart || !compareLines) return
 
+    // The markers plugin caches each marker's time-scale index and only recomputes it when the
+    // main series' own data changes. Adding or removing a series with other dates shifts those
+    // indices, so markers would drift onto the wrong dates without a refresh.
+    const refreshMarkers = () => {
+      const plugin = markersPluginRef.current
+      plugin?.setMarkers([...plugin.markers()])
+    }
+
     const series = compareLines.map(({ data, color, label }) => {
       const s = chart.addSeries(LineSeries, { color, lineWidth: 2 })
       s.setData(data.map((p) => ({ time: p.time as Time, value: p.value })) as LineData<Time>[])
@@ -481,6 +489,7 @@ export function LwChart({
 
       return s
     })
+    refreshMarkers()
 
     if (defaultZoomDays) {
       const lastTimes = compareLines
@@ -507,6 +516,7 @@ export function LwChart({
           seriesMeta.delete(s)
           chart.removeSeries(s)
         })
+        refreshMarkers()
       }
     }
   }, [compareLines, defaultZoomDays])

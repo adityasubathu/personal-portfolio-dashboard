@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-27-14-43-17 — Fund NAV chart marker dates
+- ETF trade markers on the Fund NAV chart sit on their real trade dates again; adding the close-price line had shifted them earlier, and off-screen for NIFTYBEES. (2026-12-27-14-43-17)
+
 ## 2026-12-22-01-52-49 — Backend query speed-ups
 - Fuzzy company-name matching skips candidates that cannot beat the best match, so `/mf-breakdown/changes` answers in ~80 ms instead of ~1 s with identical output. (2026-12-22-01-52-49)
 - A migration drops six indexes that duplicated unique constraints on `price_history`, `nav_history`, `equity_sector_override` and `mf_disclosure_book`, so writes maintain fewer indexes. (2026-12-22-01-54-15)
