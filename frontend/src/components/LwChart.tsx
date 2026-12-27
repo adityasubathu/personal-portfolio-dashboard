@@ -415,12 +415,10 @@ export function LwChart({
       s.setData(line.map((p) => ({ time: p.time as Time, value: p.value })) as any[])
     }
 
-    if (markers?.length) {
-      if (markersPluginRef.current) {
-        markersPluginRef.current.setMarkers(toMarkers(markers))
-      } else {
-        markersPluginRef.current = createSeriesMarkers(s, toMarkers(markers))
-      }
+    if (markersPluginRef.current) {
+      markersPluginRef.current.setMarkers(toMarkers(markers ?? []))
+    } else if (markers?.length) {
+      markersPluginRef.current = createSeriesMarkers(s, toMarkers(markers))
     }
 
     // Always show the full selected range, regardless of how narrow the

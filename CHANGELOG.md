@@ -2,6 +2,7 @@
 
 ## 2026-12-27-14-43-17 — Fund NAV chart marker dates
 - ETF trade markers on the Fund NAV chart sit on their real trade dates again; adding the close-price line had shifted them earlier, and off-screen for NIFTYBEES. (2026-12-27-14-43-17)
+- Switching a chart to an instrument with no trades clears the previous instrument's trade markers instead of leaving them on the new chart. (2026-12-27-14-45-13)
 
 ## 2026-12-22-01-52-49 — Backend query speed-ups
 - Fuzzy company-name matching skips candidates that cannot beat the best match, so `/mf-breakdown/changes` answers in ~80 ms instead of ~1 s with identical output. (2026-12-22-01-52-49)
